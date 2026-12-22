@@ -69,11 +69,11 @@ describe('couche données — 2 ans d’historique', () => {
     const exercises = await db.exercises.toArray();
     const { ms } = await time(() => {
       for (let i = 0; i < 40; i++) {
-        const h = exerciseHistory(sessions, LIBRARY[i]!.id, 2.3);
+        const h = exerciseHistory(sessions, LIBRARY[i]!.id);
         personalRecords(h);
       }
       for (const w of ['2025-03-03', '2025-09-15', '2026-01-05']) weeklyMuscleLoad(sessions, exercises, weekStartOf(w));
-      suggestNext({ lastSets: sessions[0]!.exercises[0]!.sets, plusKg: 2.3, step: 2.5 });
+      suggestNext({ lastSets: sessions[0]!.exercises[0]!.sets, steps: null, step: 2.5 });
     });
     expect(ms).toBeLessThan(budget(100));
   });

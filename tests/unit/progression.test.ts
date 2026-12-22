@@ -1,25 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { suggestNext, defaultStep } from '../../src/domain/progression';
+import { DUMBBELL_STEPS, STACK_STEPS } from '../../src/domain/weights';
 import type { SetEntry } from '../../src/domain/types';
 
 const w = (weight: number, reps: number | null, o: Partial<SetEntry> = {}): SetEntry => ({
-  kind: 'work', weight, plus: 0, reps, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
+  kind: 'work', weight, reps, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
 });
 const range = { min: 8, max: 12 };
 
 describe('defaultStep', () => {
-  it('poulie/machine : un micro-disque ; barre et haltères : 2,5 ; poids du corps : 0', () => {
-    expect(defaultStep('cable', 2.3)).toBe(2.3);
-    expect(defaultStep('machine', 2.3)).toBe(2.3);
-    expect(defaultStep('barbell', 2.3)).toBe(2.5);
-    expect(defaultStep('dumbbell', 2.3)).toBe(2);
-    expect(defaultStep('bodyweight', 2.3)).toBe(0);
-    expect(defaultStep(null, 2.3)).toBe(2.5);
+  it('pas par défaut du poids libre : 2,5 (barre, machine, poulie sans échelle), 2 (haltères), 0 (poids du corps)', () => {
+    expect(defaultStep('cable')).toBe(2.5); // sans échelle connue seulement
+    expect(defaultStep('machine')).toBe(2.5);
+    expect(defaultStep('barbell')).toBe(2.5);
+    expect(defaultStep('dumbbell')).toBe(2);
+    expect(defaultStep('bodyweight')).toBe(0);
+    expect(defaultStep(null)).toBe(2.5);
   });
 });
 
 describe('suggestNext (double progression)', () => {
-  const base = { plusKg: 2.3, step: 2.5, range };
+  const base = { steps: null, step: 2.5, range };
 
   it('pas d’historique : rien à suggérer', () => {
     expect(suggestNext({ ...base, lastSets: [] })).toEqual({ action: 'start', weight: null, reps: null, reason: expect.any(String) });
@@ -54,12 +55,21 @@ describe('suggestNext (double progression)', () => {
     expect(s).toMatchObject({ action: 'increase', weight: 102.5 });
   });
 
-  it('compte les micro-disques dans la charge de référence', () => {
-    const s = suggestNext({
-      plusKg: 2.3, step: 2.3, range,
-      lastSets: [w(25, 12, { plus: 1 }), w(25, 12, { plus: 1 })],
-    });
-    expect(s.weight).toBeCloseTo(25 + 2.3 + 2.3, 5);
+  it('poulie : monte à l’échelon suivant du stack (23 → 27, pas de +2,5)', () => {
+    const s = suggestNext({ steps: STACK_STEPS, step: 2.5, range, lastSets: [w(23, 12), w(23, 12)] });
+    expect(s).toMatchObject({ action: 'increase', weight: 27 });
+  });
+  it('poulie : le tag « to increase » passe aussi à l’échelon suivant', () => {
+    const s = suggestNext({ steps: STACK_STEPS, step: 2.5, range, lastSets: [w(45, 10, { tags: ['to_increase'] })] });
+    expect(s).toMatchObject({ action: 'increase', weight: 50 });
+  });
+  it('tout en haut du stack : on ne peut plus monter, on ajoute des reps', () => {
+    const s = suggestNext({ steps: STACK_STEPS, step: 2.5, range, lastSets: [w(91, 12), w(91, 12)] });
+    expect(s).toMatchObject({ action: 'add_reps', weight: 91 });
+  });
+  it('haltères : échelon de 2 kg', () => {
+    const s = suggestNext({ steps: DUMBBELL_STEPS, step: 2, range, lastSets: [w(16, 12), w(16, 12)] });
+    expect(s).toMatchObject({ action: 'increase', weight: 18 });
   });
 
   it('sans reps connues : garde la charge', () => {
@@ -68,7 +78,7 @@ describe('suggestNext (double progression)', () => {
   });
 
   it('poids du corps (pas de 0) : ajoute des reps puis reste', () => {
-    const s = suggestNext({ plusKg: 2.3, step: 0, range, lastSets: [w(0, 12), w(0, 12)] });
+    const s = suggestNext({ steps: null, step: 0, range, lastSets: [w(0, 12), w(0, 12)] });
     expect(s).toMatchObject({ action: 'add_reps' });
   });
 

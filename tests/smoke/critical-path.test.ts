@@ -37,8 +37,8 @@ describe('fumée — parcours critique', () => {
     const last = sessions[0]!.exercises.find((x) => x.exerciseId === legExt.id)!;
     const sug = suggestNext({
       lastSets: last.sets,
-      plusKg: legExt.plusKg,
-      step: defaultStep(legExt.equipment, legExt.plusKg),
+      steps: legExt.weightSteps,
+      step: defaultStep(legExt.equipment),
     });
     expect(sug.reason.length).toBeGreaterThan(5);
     expect(formatSet(last.sets.find((s) => s.kind === 'work')!)).toMatch(/\d/);

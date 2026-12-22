@@ -4,6 +4,6 @@
   L3 Cbum method [/] :: W32  •6×38  •8×34
   L6 Lat vertical pull [/] :: W?  •10-12×86  •8-10×86  •~10×73[very_slow]
   L9 Cable fly {h7} [/] :: W18  •10×27  •10×23  •10×18
-  L12 Low rowing unilateral [/] :: W18  •25+  •25+  ↳18+
+  L12 Low rowing unilateral [/] :: W18  •25«+»  •25«+»  ↳18«+»
   L15 Dips pdc [/] :: W12×?  •7×?  •7×?
   L18 Seated row [/] :: W66  •73  ↳66[max]

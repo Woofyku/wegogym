@@ -46,11 +46,11 @@ describe('import des carnets', () => {
     const r = importDocuments(allFixtures());
     await repo.applyImport(r);
     const e = (await db.exercises.toArray()).find((x) => x.libraryId === 'lib-leg-extension')!;
-    await repo.upsertExercise({ ...e, name: 'Mon leg ext', plusKg: 1.5 });
+    await repo.upsertExercise({ ...e, name: 'Mon leg ext', weightSteps: [5, 10, 15] });
     await repo.applyImport(r);
     const after = await db.exercises.get(e.id);
     expect(after?.name).toBe('Mon leg ext');
-    expect(after?.plusKg).toBe(1.5);
+    expect(after?.weightSteps).toEqual([5, 10, 15]);
   });
 
   it('fusionne la bibliothèque et l’import sans doublon', async () => {

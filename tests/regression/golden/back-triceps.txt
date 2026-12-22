@@ -1,23 +1,23 @@
 # BACK / TRICEPS  (blocs 1, principes 0, orphelines 0)
 ## bloc sans date
   L2 Pulldown prise dorsaux [/] :: •86  •10-12×86  •8-10×73  ↳?
-  L3 Pulldown prise arc [/] :: •11-12×86  •8-10×86  •8-10×73+«fully extended»  ↳?
+  L3 Pulldown prise arc [/] :: •11-12×86  •8-10×86  •8-10×73«+ fully extended»  ↳?
   L6 Pulldown prise large [/] :: •8×86  •9-10×79  •10-11×66  NOTES:["focus phase négative sur chaque rep"]
-  L9 Poulie barre / corde {h17} [/] :: •64  •10×59+«correctement»  •10×54«BIEN ETIRER DORSAUX»
+  L9 Poulie barre / corde {h17} [/] :: •64  •10×59«+ correctement»  •10×54«BIEN ETIRER DORSAUX»
   L10 Barbell bend row [/] :: •20  •20  •25  •20«sans banc»
-  L12 OU Rowing horizontal au bout du banc [/] :: •11+  •18
+  L12 OU Rowing horizontal au bout du banc [/] :: •11«+»  •18
   L13 Sur le banc [/] :: •18  •25[squeeze]
 ! L15 OU Sur le banc {hauteur 3 banc hauteur 15 poulie} [/] :: •54  •54  •8-10×50  ⚠ Alternative: name taken from the previous exercise, please check
-  L16 Rear delt poulie [/] :: •20×4.5  •4.5+  •4.5+  ↳?
+  L16 Rear delt poulie [/] :: •20×4.5  •4.5«+»  •4.5«+»  ↳?
   L18 Seated row [/TRICEPS] :: •79  •10-12×79[tempo]
-  L19 Seated row prise sup [/TRICEPS] :: •66  •59+[tempo]
+  L19 Seated row prise sup [/TRICEPS] :: •66  •59[tempo]«+»
   L25 Poulie corde haute [/TRICEPS] :: •45  •50
   L27 OU Poulie haute V {18} [/TRICEPS] :: •54  •54  •64[to_increase]
 ! L29 OU Poulie barre haute [/TRICEPS] :: •11×77  •11×77  •10×68[squeeze]  ⚠ Unclosed parenthesis
   L31 OU Seated dip prise verticale [/TRICEPS] :: •64  •73  •11-12×77
-  L32 Poulie basse corde {5} [/TRICEPS] :: •10-12×36+  •10-12×36+  •32[squeeze]
+  L32 Poulie basse corde {5} [/TRICEPS] :: •10-12×36«+»  •10-12×36«+»  •32[squeeze]
   L33 Bench prise serrée [/TRICEPS] :: •10×25  •8×25
-  L34 Poulie unilatérale [/TRICEPS] :: •8-10×18+  •10-12×14+  •14
+  L34 Poulie unilatérale [/TRICEPS] :: •8-10×18«+»  •10-12×14«+»  •14
   L35 Poulie corde unilatérale {h14} [/TRICEPS] :: •18  •18[assisted]«2 dernières reps»  •10×18
-  L40 Poulie unilatérale preach [/TRICEPS] :: •9+  •14
+  L40 Poulie unilatérale preach [/TRICEPS] :: •9«+»  •14
   L41 Barre au front [/TRICEPS] :: •30  •8-10×30  •6-8×30

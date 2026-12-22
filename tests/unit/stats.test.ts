@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  effectiveWeight,
   setVolume,
   estimate1RM,
   exerciseHistory,
@@ -14,7 +13,6 @@ import type { Exercise, Session, SetEntry } from '../../src/domain/types';
 const set = (o: Partial<SetEntry> = {}): SetEntry => ({
   kind: 'work',
   weight: null,
-  plus: 0,
   reps: null,
   repsMax: null,
   approx: false,
@@ -38,29 +36,18 @@ const session = (id: string, date: string | null, exId: string, sets: SetEntry[]
   endedAt: null,
 });
 
-describe('effectiveWeight', () => {
-  it('ajoute le poids poulie (+)', () => {
-    expect(effectiveWeight({ weight: 45, plus: 1 }, 2.3)).toBeCloseTo(47.3);
-    expect(effectiveWeight({ weight: 52, plus: 2 }, 2.3)).toBeCloseTo(56.6);
-    expect(effectiveWeight({ weight: 45, plus: 0 }, 2.3)).toBe(45);
-  });
-  it('null si le poids est inconnu', () => {
-    expect(effectiveWeight({ weight: null, plus: 1 }, 2.3)).toBeNull();
-  });
-});
-
 describe('setVolume', () => {
-  it('poids × reps, micro-disques inclus', () => {
-    expect(setVolume(set({ weight: 100, reps: 10 }), 2.3)).toBe(1000);
-    expect(setVolume(set({ weight: 25, plus: 1, reps: 10 }), 2.3)).toBeCloseTo(273);
+  it('poids × reps', () => {
+    expect(setVolume(set({ weight: 100, reps: 10 }))).toBe(1000);
+    expect(setVolume(set({ weight: 27, reps: 10 }))).toBe(270);
   });
   it('0 pour une chauffe, ou sans poids/reps', () => {
-    expect(setVolume(set({ kind: 'warmup', weight: 50, reps: 10 }), 2.3)).toBe(0);
-    expect(setVolume(set({ weight: 50 }), 2.3)).toBe(0);
-    expect(setVolume(set({ reps: 10 }), 2.3)).toBe(0);
+    expect(setVolume(set({ kind: 'warmup', weight: 50, reps: 10 }))).toBe(0);
+    expect(setVolume(set({ weight: 50 }))).toBe(0);
+    expect(setVolume(set({ reps: 10 }))).toBe(0);
   });
   it('compte les séries dégressives', () => {
-    expect(setVolume(set({ weight: 40, reps: 8, drop: true }), 2.3)).toBe(320);
+    expect(setVolume(set({ weight: 40, reps: 8, drop: true }))).toBe(320);
   });
 });
 
@@ -85,11 +72,11 @@ describe('exerciseHistory', () => {
     session('x', '2026-03-01', 'other', [set({ weight: 10, reps: 10 })]),
   ];
   it('trie : historique sans date d’abord, puis chronologique', () => {
-    const h = exerciseHistory(sessions, 'e1', 2.3);
+    const h = exerciseHistory(sessions, 'e1');
     expect(h.map((x) => x.sessionId)).toEqual(['u', 'a', 'b']);
   });
   it('calcule séries de travail, volume et meilleur poids (chauffes exclues)', () => {
-    const h = exerciseHistory(sessions, 'e1', 2.3);
+    const h = exerciseHistory(sessions, 'e1');
     const b = h.find((x) => x.sessionId === 'b')!;
     expect(b.workSets).toBe(2);
     expect(b.volume).toBe(100 * 8 + 100 * 6);
@@ -97,7 +84,7 @@ describe('exerciseHistory', () => {
     expect(b.bestE1RM).toBeCloseTo(100 * (1 + 8 / 30), 1);
   });
   it('ignore les autres exos', () => {
-    expect(exerciseHistory(sessions, 'zzz', 2.3)).toEqual([]);
+    expect(exerciseHistory(sessions, 'zzz')).toEqual([]);
   });
 });
 
@@ -110,7 +97,6 @@ describe('personalRecords', () => {
         session('c', '2026-03-01', 'e1', [set({ weight: 95, reps: 8 }), set({ weight: 95, reps: 8 })]),
       ],
       'e1',
-      2.3,
     );
     const pr = personalRecords(h);
     expect(pr.maxWeight).toEqual({ value: 100, date: '2026-02-10' });
@@ -132,7 +118,7 @@ describe('semaine et charge par muscle', () => {
   it('compte séries et volume par muscle sur une semaine', () => {
     const ex = (id: string, muscle: Exercise['muscle']): Exercise => ({
       id, name: id, aliases: [], muscle, secondary: [], equipment: 'machine', bodyweight: false,
-      plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, goalKg: null, description: null, imageId: null,
+      weightSteps: null, defaultSetup: null, libraryId: null, custom: true, goalKg: null, description: null, imageId: null,
     });
     const exercises = [ex('quad', 'quads'), ex('chest', 'chest'), ex('none', null)];
     const sessions = [
@@ -152,28 +138,28 @@ describe('lastHeavySets — mes 1 ou 2 séries de travail les plus lourdes de la
   const s1 = session('s1', '2026-03-02', 'e', [set({ weight: 40, reps: 12 }), set({ weight: 40, reps: 10 })]);
   const s2 = session('s2', '2026-03-09', 'e', [
     set({ kind: 'warmup', weight: 20, reps: 15 }),
-    set({ weight: 45, plus: 1, reps: 12 }),
-    set({ weight: 45, plus: 1, reps: 11 }),
+    set({ weight: 45, reps: 12 }),
+    set({ weight: 45, reps: 11 }),
     set({ weight: 35, reps: 8, drop: true }),
-    set({ weight: 45, plus: 1, reps: 10 }),
+    set({ weight: 45, reps: 10 }),
   ]);
   it('prend la séance la plus récente où l’exo a des séries de travail', () => {
-    const r = lastHeavySets([s2, s1], 'e', 2.3)!;
+    const r = lastHeavySets([s2, s1], 'e')!;
     expect(r.sessionId).toBe('s2');
     expect(r.date).toBe('2026-03-09');
   });
-  it('2 séries les plus lourdes (charge réelle), à charge égale les plus de reps, affichées dans l’ordre de la séance', () => {
-    const r = lastHeavySets([s1, s2], 'e', 2.3)!;
+  it('2 séries les plus lourdes (charge), à charge égale les plus de reps, affichées dans l’ordre de la séance', () => {
+    const r = lastHeavySets([s1, s2], 'e')!;
     expect(r.sets.map((x) => x.reps)).toEqual([12, 11]);
   });
   it('n personnalisable ; warm-up exclus ; les dégressives comptent comme séries de travail', () => {
-    expect(lastHeavySets([s2], 'e', 2.3, 1)!.sets).toHaveLength(1);
-    expect(lastHeavySets([s2], 'e', 2.3, 9)!.sets.map((x) => x.kind)).not.toContain('warmup');
+    expect(lastHeavySets([s2], 'e', 1)!.sets).toHaveLength(1);
+    expect(lastHeavySets([s2], 'e', 9)!.sets.map((x) => x.kind)).not.toContain('warmup');
   });
   it('une séance sans date vient après toute séance datée ; aucune donnée → null', () => {
     const undated = session('u', null, 'e', [set({ weight: 99, reps: 5 })], 0);
-    expect(lastHeavySets([undated, s1], 'e', 2.3)!.sessionId).toBe('s1');
-    expect(lastHeavySets([s1], 'autre', 2.3)).toBeNull();
+    expect(lastHeavySets([undated, s1], 'e')!.sessionId).toBe('s1');
+    expect(lastHeavySets([s1], 'autre')).toBeNull();
     expect(lastHeavySets([session('w', '2026-03-01', 'e', [set({ kind: 'warmup', weight: 20, reps: 10 })])], 'e', 2.3)).toBeNull();
   });
   it('les séries sans charge ni reps (vides) sont ignorées', () => {

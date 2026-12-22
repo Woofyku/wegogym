@@ -14,7 +14,7 @@ import type { Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
 
 const exercises = [
-  mkExercise('bench', 'Bench press', { muscle: 'chest', equipment: 'barbell', plusKg: 2.3 }),
+  mkExercise('bench', 'Bench press', { muscle: 'chest', equipment: 'barbell' }),
   mkExercise('row', 'Seated row', { muscle: 'lats', equipment: 'cable' }),
   mkExercise('curl', 'Curl', { muscle: 'biceps', equipment: 'dumbbell' }),
   mkExercise('nomuscle', 'Mystère', { muscle: null }),
@@ -134,17 +134,17 @@ describe('exerciseSeries — courbes d’un exercice', () => {
     sess('x', '2026-03-09', 'p', { row: sets([50, 10]) }),
   ];
   it('un point par séance, anciennes notes (sans date) d’abord', () => {
-    const s = exerciseSeries(list, 'bench', 2.3);
+    const s = exerciseSeries(list, 'bench');
     expect(s.points.map((p) => [p.sessionId, p.date])).toEqual([['old', null], ['a', '2026-03-01'], ['b', '2026-03-08']]);
     expect(s.points[1]).toMatchObject({ topWeight: 60, volume: 1080 });
     expect(s.points[1]!.e1rm).toBeCloseTo(80, 1);
   });
   it('évolution de la charge max entre la première et la dernière séance datée', () => {
-    expect(exerciseSeries(list, 'bench', 2.3).change).toEqual({ from: 60, to: 62.5, pct: 4.2 });
+    expect(exerciseSeries(list, 'bench').change).toEqual({ from: 60, to: 62.5, pct: 4.2 });
   });
   it('pas d’évolution avec moins de deux séances datées', () => {
-    expect(exerciseSeries(list, 'row', 2.3).change).toBeNull();
-    expect(exerciseSeries(list, 'inconnu', 2.3).points).toEqual([]);
+    expect(exerciseSeries(list, 'row').change).toBeNull();
+    expect(exerciseSeries(list, 'inconnu').points).toEqual([]);
   });
 });
 
@@ -222,6 +222,20 @@ describe('homeSummary — l’essentiel sur l’écran d’accueil', () => {
     expect(h.toIncrease.map((x) => x.exerciseId)).toEqual(['bench']);
     expect(h.toIncrease[0]!.weight).toBeGreaterThan(60);
   });
+  it('aperçu de la prochaine séance : ses premiers exos, avec les 2 séries lourdes de la dernière fois', () => {
+    expect(h.nextPreview.map((x) => x.exerciseId)).toEqual(['bench', 'curl']);
+    const bench = h.nextPreview[0]!;
+    expect(bench).toMatchObject({ name: 'Bench press', muscle: 'chest', lastDate: '2026-03-09' });
+    expect(bench.lastSets.map((x) => [x.reps, x.weight])).toEqual([[12, 60], [12, 60]]);
+    expect(bench.suggestion).toMatchObject({ action: 'increase' });
+    expect(h.nextPreview[1]!.suggestion?.action).not.toBe('increase');
+  });
+  it('aperçu limité à 3 exos ; exo jamais fait : pas de séries ni de conseil', () => {
+    const many = { ...playlists[0]!, slots: ['bench', 'curl', 'row', 'bench', 'curl'].map((id, i) => ({ ...playlists[0]!.slots[0]!, id: `s${i}`, exerciseIds: [id] })) };
+    const r = homeSummary({ plan, sessions: [], exercises, playlists: [many, ...playlists.slice(1)], today });
+    expect(r.nextPreview).toHaveLength(3);
+    expect(r.nextPreview[0]).toMatchObject({ lastSets: [], lastDate: null, suggestion: null });
+  });
   it('records récents (30 jours)', () => {
     const withPr = [...history, sess('p4', '2026-03-17', 'pl-back', { row: sets([60, 10]) })];
     const r = homeSummary({ plan, sessions: withPr, exercises, playlists, today }).recentRecords;
@@ -233,6 +247,7 @@ describe('homeSummary — l’essentiel sur l’écran d’accueil', () => {
     expect(e.next).toBeNull();
     expect(e.lastSession).toBeNull();
     expect(e.toIncrease).toEqual([]);
+    expect(e.nextPreview).toEqual([]);
     expect(e.recentRecords).toEqual([]);
     expect(e.volumeChangePct).toBeNull();
   });

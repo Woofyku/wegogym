@@ -1,12 +1,12 @@
 import type { Exercise, Playlist, Session, SetEntry } from '../../src/domain/types';
 
 export const mkSet = (o: Partial<SetEntry> = {}): SetEntry => ({
-  kind: 'work', weight: 50, plus: 0, reps: 10, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
+  kind: 'work', weight: 50, reps: 10, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
 });
 
 export const mkExercise = (id: string, name = id, o: Partial<Exercise> = {}): Exercise => ({
   id, name, aliases: [], muscle: 'chest', secondary: [], equipment: 'machine', bodyweight: false,
-  plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, goalKg: null, description: null, imageId: null, ...o,
+  weightSteps: null, defaultSetup: null, libraryId: null, custom: true, goalKg: null, description: null, imageId: null, ...o,
 });
 
 export const mkSession = (id: string, date: string | null, exerciseIds: string[], o: Partial<Session> = {}): Session => ({

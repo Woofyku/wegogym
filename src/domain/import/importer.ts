@@ -6,8 +6,8 @@
 import { parseDocument } from '../parser/document';
 import { findLibraryExercise, guessEquipment, guessMuscle } from '../library';
 import { distance, nameKey, slug } from '../names';
+import { defaultSteps, onLadder } from '../weights';
 import {
-  DEFAULT_PLUS_KG,
   type Exercise,
   type ParsedDocument,
   type ParsedExercise,
@@ -122,7 +122,7 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
           secondary: [],
           equipment: guessEquipment(ex.name),
           bodyweight: ex.bodyweight,
-          plusKg: DEFAULT_PLUS_KG,
+          weightSteps: defaultSteps(guessEquipment(ex.name)),
           defaultSetup: null,
           libraryId: null,
           custom: true,
@@ -248,6 +248,16 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
   }
 
   const exercises = [...new Map([...byKey.values()].map((e) => [e.id, e])).values()];
+
+  // Une échelle (stack de poulie, haltères) n'est gardée que si TOUS les poids relevés dans les carnets y figurent ;
+  // sinon l'exo passe en poids libre plutôt que de proposer de faux échelons (ex. une machine aux stacks différents).
+  const used = new Map<string, Set<number>>();
+  for (const s of sessions) for (const x of s.exercises) for (const set of x.sets) {
+    if (set.weight !== null) (used.get(x.exerciseId) ?? used.set(x.exerciseId, new Set()).get(x.exerciseId)!).add(set.weight);
+  }
+  for (const e of exercises) {
+    if (e.weightSteps && [...(used.get(e.id) ?? [])].some((w) => !onLadder(e.weightSteps!, w))) e.weightSteps = null;
+  }
 
   const mergeSuggestions: MergeSuggestion[] = [];
   for (let i = 0; i < exercises.length; i++) {

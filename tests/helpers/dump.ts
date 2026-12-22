@@ -1,7 +1,7 @@
 import type { ParsedDocument, SetEntry } from '../../src/domain/types';
 
 const fmtSet = (s: SetEntry): string => {
-  const w = s.weight === null ? '?' : `${s.weight}${'+'.repeat(s.plus)}`;
+  const w = s.weight === null ? '?' : `${s.weight}`;
   const r =
     s.reps === null ? '' : `${s.approx ? '~' : ''}${s.reps}${s.repsMax ? `-${s.repsMax}` : ''}×`;
   const lead = s.kind === 'warmup' ? 'W' : s.drop ? '↳' : '•';

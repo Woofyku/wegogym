@@ -259,10 +259,12 @@ function resolveWR(
 /* Séries                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Valeurs lues pour une série ; `plus` (le « + » du carnet) n'est plus un champ : il est gardé tel quel dans la note de la série. */
+type SetInit = Partial<SetEntry> & { plus?: number };
+
 const blank = (): SetEntry => ({
   kind: 'work',
   weight: null,
-  plus: 0,
   reps: null,
   repsMax: null,
   approx: false,
@@ -303,7 +305,8 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
 
   const lastKind = (): SetKind => sets[sets.length - 1]?.kind ?? 'work';
 
-  function emit(count: number, init: Partial<SetEntry>, forceKind?: SetKind): SetEntry[] {
+  function emit(count: number, init: SetInit, forceKind?: SetKind): SetEntry[] {
+    const { plus = 0, ...rest } = init;
     const cls = classifyWords(pending);
     pending = [];
     const kind: SetKind =
@@ -312,11 +315,11 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
     for (let k = 0; k < Math.max(1, count); k++) {
       const s: SetEntry = {
         ...blank(),
-        ...init,
+        ...rest,
         kind: cls.warm ? 'warmup' : kind,
         drop: chain,
         tags: [...cls.tags],
-        note: cls.note,
+        note: mergeNote(cls.note, plus > 0 ? '+'.repeat(plus) : null),
       };
       sets.push(s);
       g.push(s);
@@ -536,7 +539,7 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
           const pt = at(pi);
           const p = pt?.t === 'paren' ? parseParen(pt.text) : null;
           const Alead: Lead = { v: A.v, max: A.max, plus: A.plus, approx: A.approx };
-          let init: Partial<SetEntry>;
+          let init: SetInit;
           let count: number;
           if (p?.lead && !p.chainWarn) {
             if (N >= 5) {

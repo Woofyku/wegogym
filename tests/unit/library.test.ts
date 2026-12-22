@@ -25,7 +25,7 @@ describe('bibliothèque d’exercices', () => {
     for (const e of LIBRARY) {
       expect(e.muscle, e.name).not.toBeNull();
       expect(e.equipment, e.name).not.toBeNull();
-      expect(e.plusKg).toBeGreaterThan(0);
+      expect(e.weightSteps === null || e.weightSteps.length > 0, e.name).toBe(true);
       expect(e.custom).toBe(false);
       expect(e.libraryId).toBe(e.id);
     }

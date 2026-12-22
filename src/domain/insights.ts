@@ -3,26 +3,22 @@
  * Fonctions pures : aucune donnée brute n'est affichée telle quelle, on calcule des résumés.
  */
 import { addDays, nextPlanned, quotaProgress, sanitizePlan, weekProgress, type QuotaProgress, type WeekProgress } from './planning';
-import { defaultStep, suggestNext } from './progression';
+import { defaultStep, suggestNext, type Suggestion } from './progression';
 import { sessionDurationMin } from './session-builder';
 import {
   ALL_MUSCLES,
   compareSessions,
   exerciseHistory,
+  lastHeavySets,
   setVolume,
   weekStartOf,
   type ExerciseSessionStats,
 } from './stats';
-import type { Exercise, Muscle, Plan, Playlist, Run, Session } from './types';
+import type { Exercise, Muscle, Plan, Playlist, Run, Session, SetEntry } from './types';
 import { runProgress, type RunProgress } from './runs';
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-const DEFAULT_PLUS_KG = 2.3;
-
-const plusKgOf = (exercises: readonly Exercise[]): Map<string, number> =>
-  new Map(exercises.map((e) => [e.id, e.plusKg]));
-
 /* ------------------------------------------------------------------ recap */
 
 export interface RecordHit {
@@ -45,16 +41,14 @@ export interface SessionRecap {
   vsPrevious: { sessionId: string; date: string; volumeDelta: number; volumePct: number | null; setsDelta: number } | null;
 }
 
-function totals(s: Session, exercises: readonly Exercise[]): { workSets: number; volume: number } {
-  const plus = plusKgOf(exercises);
+function totals(s: Session): { workSets: number; volume: number } {
   let workSets = 0;
   let volume = 0;
   for (const e of s.exercises) {
-    const p = plus.get(e.exerciseId) ?? DEFAULT_PLUS_KG;
     for (const x of e.sets) {
       if (x.kind !== 'work') continue;
       workSets += 1;
-      volume += setVolume(x, p);
+      volume += setVolume(x);
     }
   }
   return { workSets, volume: r2(volume) };
@@ -66,13 +60,12 @@ function priorTo(s: Session, history: readonly Session[]): Session[] {
   return history.filter((h) => h.id !== s.id && h.date !== null && compareSessions(h, s) < 0);
 }
 
-function recordsOf(s: Session, prior: readonly Session[], plus: Map<string, number>): RecordHit[] {
+function recordsOf(s: Session, prior: readonly Session[]): RecordHit[] {
   const out: RecordHit[] = [];
   for (const e of s.exercises) {
-    const p = plus.get(e.exerciseId) ?? DEFAULT_PLUS_KG;
-    const before = exerciseHistory(prior as Session[], e.exerciseId, p);
+    const before = exerciseHistory(prior as Session[], e.exerciseId);
     if (before.length === 0) continue;
-    const cur = exerciseHistory([s], e.exerciseId, p)[0];
+    const cur = exerciseHistory([s], e.exerciseId)[0];
     if (!cur) continue;
     const prevTop = Math.max(0, ...before.map((b) => b.topWeight ?? 0));
     const prevE1 = Math.max(0, ...before.map((b) => b.bestE1RM ?? 0));
@@ -88,7 +81,7 @@ function recordsOf(s: Session, prior: readonly Session[], plus: Map<string, numb
 
 export function sessionRecap(s: Session, exercises: readonly Exercise[], history: readonly Session[]): SessionRecap {
   const byId = new Map(exercises.map((e) => [e.id, e]));
-  const { workSets, volume } = totals(s, exercises);
+  const { workSets, volume } = totals(s);
   const sets = new Map<Muscle, number>();
   for (const e of s.exercises) {
     const m = byId.get(e.exerciseId)?.muscle;
@@ -105,7 +98,7 @@ export function sessionRecap(s: Session, exercises: readonly Exercise[], history
   if (s.playlistId !== null) {
     const prev = prior.filter((h) => h.playlistId === s.playlistId).sort(compareSessions).at(-1);
     if (prev && prev.date !== null) {
-      const t = totals(prev, exercises);
+      const t = totals(prev);
       vsPrevious = {
         sessionId: prev.id,
         date: prev.date,
@@ -121,7 +114,7 @@ export function sessionRecap(s: Session, exercises: readonly Exercise[], history
     workSets,
     volume,
     muscles,
-    records: recordsOf(s, prior, plusKgOf(exercises)),
+    records: recordsOf(s, prior),
     vsPrevious,
   };
 }
@@ -165,8 +158,8 @@ export interface ExerciseSeries {
   change: { from: number; to: number; pct: number } | null;
 }
 
-export function exerciseSeries(sessions: readonly Session[], exerciseId: string, plusKg: number): ExerciseSeries {
-  const stats: ExerciseSessionStats[] = exerciseHistory(sessions as Session[], exerciseId, plusKg);
+export function exerciseSeries(sessions: readonly Session[], exerciseId: string): ExerciseSeries {
+  const stats: ExerciseSessionStats[] = exerciseHistory(sessions as Session[], exerciseId);
   const points = stats.map((h) => ({
     sessionId: h.sessionId,
     date: h.date,
@@ -221,7 +214,7 @@ export function weeklySeries(
       for (const x of e.sets) {
         if (x.kind !== 'work') continue;
         w.sets += 1;
-        w.volume += setVolume(x, ex?.plusKg ?? DEFAULT_PLUS_KG);
+        w.volume += setVolume(x);
         if (ex?.muscle) w.byMuscle[ex.muscle] += 1;
       }
     }
@@ -307,6 +300,21 @@ export function weekDetail(sessions: readonly Session[], exercises: readonly Exe
 
 /* ----------------------------------------------------------------- accueil */
 
+/** Un exercice de la prochaine séance, tel qu'il s'affiche sur l'accueil. */
+export interface NextWorkoutItem {
+  exerciseId: string;
+  name: string;
+  muscle: Muscle | null;
+  /** Les 2 séries de travail les plus lourdes de la dernière fois (vide si jamais fait). */
+  lastSets: SetEntry[];
+  lastDate: string | null;
+  /** Ce que la progression conseille aujourd'hui (null si jamais fait). */
+  suggestion: { action: Suggestion['action']; weight: number | null; reps: number | null } | null;
+}
+
+/** Combien d'exercices de la prochaine séance montrer sur l'accueil. */
+export const NEXT_PREVIEW_COUNT = 3;
+
 export interface HomeSummary {
   next: { date: string; playlistId: string; playlistName: string; isToday: boolean } | null;
   weekStart: string;
@@ -316,6 +324,8 @@ export interface HomeSummary {
   volumeLastWeek: number;
   volumeChangePct: number | null;
   lastSession: { id: string; title: string; date: string; recap: SessionRecap } | null;
+  /** Les premiers exercices de la prochaine séance, pour savoir ce qui m'attend. */
+  nextPreview: NextWorkoutItem[];
   /** Exos de la prochaine séance où la progression conseille d'augmenter la charge. */
   toIncrease: { exerciseId: string; name: string; weight: number | null; reps: number | null; reason: string }[];
   recentRecords: (RecordHit & { date: string; sessionId: string })[];
@@ -364,6 +374,7 @@ export function homeSummary(input: HomeInput): HomeSummary {
     : null;
 
   const toIncrease: HomeSummary['toIncrease'] = [];
+  const nextPreview: NextWorkoutItem[] = [];
   const playlist = next ? playlists.find((p) => p.id === next.playlistId) : undefined;
   if (playlist) {
     const ordered = [...sessions].sort(compareSessions);
@@ -372,19 +383,28 @@ export function homeSummary(input: HomeInput): HomeSummary {
       if (!ex) continue;
       const lastTime = ordered.filter((s) => s.exercises.some((e) => e.exerciseId === ex.id)).at(-1);
       const lastSets = lastTime?.exercises.find((e) => e.exerciseId === ex.id)?.sets;
-      if (!lastSets) continue;
-      const sug = suggestNext({ lastSets, plusKg: ex.plusKg, step: defaultStep(ex.equipment, ex.plusKg) });
-      if (sug.action === 'increase') {
+      const sug = lastSets ? suggestNext({ lastSets, steps: ex.weightSteps, step: defaultStep(ex.equipment) }) : null;
+      if (sug?.action === 'increase') {
         toIncrease.push({ exerciseId: ex.id, name: ex.name, weight: sug.weight, reps: sug.reps, reason: sug.reason });
+      }
+      if (nextPreview.length < NEXT_PREVIEW_COUNT) {
+        const heavy = lastHeavySets(sessions, ex.id);
+        nextPreview.push({
+          exerciseId: ex.id,
+          name: ex.name,
+          muscle: ex.muscle,
+          lastSets: heavy?.sets ?? [],
+          lastDate: heavy?.date ?? null,
+          suggestion: sug ? { action: sug.action, weight: sug.weight, reps: sug.reps } : null,
+        });
       }
     }
   }
 
   const since = addDays(today, -30);
-  const plus = plusKgOf(exercises);
   const recentRecords: HomeSummary['recentRecords'] = [];
   for (const s of dated.filter((x) => (x.date as string) >= since)) {
-    for (const r of recordsOf(s, priorTo(s, sessions), plus)) {
+    for (const r of recordsOf(s, priorTo(s, sessions))) {
       recentRecords.push({ ...r, date: s.date as string, sessionId: s.id });
     }
   }
@@ -399,6 +419,7 @@ export function homeSummary(input: HomeInput): HomeSummary {
     volumeLastWeek: lastWeek.volume,
     volumeChangePct,
     lastSession,
+    nextPreview,
     toIncrease,
     recentRecords: recentRecords.slice(0, 5),
     quota: quotaProgress(plan, sessions, weekStart),

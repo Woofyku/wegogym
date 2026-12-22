@@ -3,7 +3,8 @@
  * avec les noms et alias que l'utilisateur emploie dans son carnet.
  * Les identifiants sont déterministes : `lib-<slug du nom>`.
  */
-import { DEFAULT_PLUS_KG, type Equipment, type Exercise, type Muscle } from './types';
+import { type Equipment, type Exercise, type Muscle } from './types';
+import { defaultSteps } from './weights';
 import { nameKey, slug } from './names';
 import { INFO_BY_NAME } from './library-info.data';
 
@@ -140,7 +141,7 @@ export const LIBRARY: readonly Exercise[] = ROWS.map(([name, muscle, equipment, 
   secondary: [...(INFO_BY_NAME[name]?.secondary ?? [])],
   equipment,
   bodyweight: equipment === 'bodyweight',
-  plusKg: DEFAULT_PLUS_KG,
+  weightSteps: defaultSteps(equipment),
   defaultSetup: null,
   libraryId: `lib-${slug(name)}`,
   custom: false,

@@ -173,13 +173,13 @@ describe('format pipe "reps xpoids | …" (GYM // …)', () => {
       work(32, { drop: true, tags: ['max'] }),
     ]);
   });
-  it('lit les "+" collés comme micro-disques', () => {
+  it('garde les "+" collés dans la note de la série (plus de poids poulie)', () => {
     const e = ex('Low rowing unilateral : x18 | x25+ | x25+ > x18+');
     expect(e.sets).toMatchObject([
-      warm(18, { plus: 0 }),
-      work(25, { plus: 1 }),
-      work(25, { plus: 1 }),
-      work(18, { plus: 1, drop: true }),
+      warm(18),
+      work(25, { note: '+' }),
+      work(25, { note: '+' }),
+      work(18, { drop: true, note: '+' }),
     ]);
   });
   it('lit "A MONTER" comme objectif de progression', () => {
@@ -250,13 +250,13 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
   });
   it('lit "73+ (8-10 fully extended)"', () => {
     const e = ex('Pulldown prise arc : 1x 86 (11-12) 1x 86 (8-10) 1x 73+ (8-10 fully extended) > dégressive');
-    expect(e.sets[2]).toMatchObject(work(73, { plus: 1, reps: 8, repsMax: 10, note: 'fully extended' }));
+    expect(e.sets[2]).toMatchObject(work(73, { reps: 8, repsMax: 10, note: '+ fully extended' }));
   });
   it('lit "(10 correctement)" et mots finaux', () => {
     const e = ex('- Poulie barre / corde (h17) : 1x 64 1x 59+ (10 correctement) 1x 54 (10) BIEN ETIRER DORSAUX');
     expect(e.sets).toMatchObject([
       work(64),
-      work(59, { plus: 1, reps: 10, note: 'correctement' }),
+      work(59, { reps: 10, note: '+ correctement' }),
       work(54, { reps: 10, note: 'BIEN ETIRER DORSAUX' }),
     ]);
   });
@@ -268,17 +268,17 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
     const e = ex('Rear delt poulie : 20x 4.5 2x 4.5+ > dégressive');
     expect(e.sets).toMatchObject([
       work(4.5, { reps: 20 }),
-      work(4.5, { plus: 1 }),
-      work(4.5, { plus: 1 }),
+      work(4.5, { note: '+' }),
+      work(4.5, { note: '+' }),
       { weight: null, drop: true },
     ]);
   });
   it('lit "1x 12 (39+)" comme 12 reps à 39+ (ancien style)', () => {
     const e = ex('Hip Adduction : 1x 12 (39+) 1x 12 (45) 1x 12 (45+) 1x 12 (52)');
     expect(e.sets).toMatchObject([
-      work(39, { plus: 1, reps: 12 }),
+      work(39, { reps: 12, note: '+' }),
       work(45, { reps: 12 }),
-      work(45, { plus: 1, reps: 12 }),
+      work(45, { reps: 12, note: '+' }),
       work(52, { reps: 12 }),
     ]);
     expect(e.status).toBe('ok');
@@ -289,7 +289,7 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
   });
   it('lit "1x 10 (52+)" comme 10 reps à 52+', () => {
     const e = ex('Hip Abduction : 1x 12 (39) 1x 12 (45) 1x 12 (52) 1x 10 (52+)');
-    expect(e.sets[3]).toMatchObject(work(52, { plus: 1, reps: 10 }));
+    expect(e.sets[3]).toMatchObject(work(52, { reps: 10, note: '+' }));
   });
   it('lit "4x 12 (80)" = 4 séries de 12 reps à 80 kg + commentaire', () => {
     const e = ex('Presse oblique : 4x 12 (80) -- 4s descent');
@@ -314,9 +314,9 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
       work(70, { reps: 6 }),
     ]);
     expect(ex('Hip Adduction : 15x 45+ 1x 52+ (10-12) 1x 52++').sets).toMatchObject([
-      work(45, { plus: 1, reps: 15 }),
-      work(52, { plus: 1, reps: 10, repsMax: 12 }),
-      work(52, { plus: 2 }),
+      work(45, { reps: 15, note: '+' }),
+      work(52, { reps: 10, repsMax: 12, note: '+' }),
+      work(52, { note: '++' }),
     ]);
   });
   it('lit "1x X144 A MONTER" (double x)', () => {
@@ -331,7 +331,7 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
     const a = ex('Hip adduction : warm up + 15x 45+ + 2x 12x 59');
     expect(a.sets).toMatchObject([
       warm(),
-      work(45, { plus: 1, reps: 15 }),
+      work(45, { reps: 15, note: '+' }),
       work(59, { reps: 12 }),
       work(59, { reps: 12 }),
     ]);
@@ -356,7 +356,7 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
       warm(),
       work(52),
       work(59),
-      work(59, { plus: 1, note: 'marteau' }),
+      work(59, { note: '+ marteau' }),
     ]);
   });
   it('lit une dégressive longue avec reps et "slow"', () => {
@@ -418,8 +418,8 @@ describe('format "1x poids (reps)" (Back / Biceps / Triceps)', () => {
     expect(e.sets).toMatchObject([
       warm(),
       work(18),
-      work(18, { plus: 1, reps: 8, repsMax: 10 }),
-      work(18, { plus: 1, reps: 8, repsMax: 10 }),
+      work(18, { reps: 8, repsMax: 10, note: '+' }),
+      work(18, { reps: 8, repsMax: 10, note: '+' }),
     ]);
   });
   it('lit "(échauffement)" et "tempo" finaux', () => {
@@ -496,9 +496,9 @@ describe('corrections issues de la relecture des vrais documents', () => {
   it('"15x 39+ 45+ 52+" : les nombres nus reprennent les reps de la série précédente (à vérifier)', () => {
     const e = ex('Hip Adduction : 15x 39+ 45+ 52+');
     expect(e.sets).toMatchObject([
-      work(39, { plus: 1, reps: 15 }),
-      work(45, { plus: 1, reps: 15 }),
-      work(52, { plus: 1, reps: 15 }),
+      work(39, { reps: 15, note: '+' }),
+      work(45, { reps: 15, note: '+' }),
+      work(52, { reps: 15, note: '+' }),
     ]);
     expect(e.status).toBe('review');
   });

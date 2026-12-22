@@ -6,17 +6,10 @@ export const ALL_MUSCLES: readonly Muscle[] = [
   'abductors', 'calves', 'abs', 'lower_back',
 ];
 
-/** Charge réelle en kg, poids poulie (+) inclus. null si le poids est inconnu. */
-export function effectiveWeight(s: Pick<SetEntry, 'weight' | 'plus'>, plusKg: number): number | null {
-  if (s.weight === null) return null;
-  return Math.round((s.weight + s.plus * plusKg) * 100) / 100;
-}
-
 /** Volume d'une série de travail (dégressives incluses, warm-up exclus). */
-export function setVolume(s: SetEntry, plusKg: number): number {
-  if (s.kind !== 'work' || s.reps === null) return 0;
-  const w = effectiveWeight(s, plusKg);
-  return w === null ? 0 : Math.round(w * s.reps * 100) / 100;
+export function setVolume(s: SetEntry): number {
+  if (s.kind !== 'work' || s.reps === null || s.weight === null) return 0;
+  return Math.round(s.weight * s.reps * 100) / 100;
 }
 
 /** 1RM estimé (Epley). Fiable jusqu'à ~20 reps. */
@@ -50,7 +43,7 @@ export interface ExerciseSessionStats {
 }
 
 /** Historique d'un exo : séances sans date d'abord (ordre du carnet), puis chronologique. */
-export function exerciseHistory(sessions: Session[], exerciseId: string, plusKg: number): ExerciseSessionStats[] {
+export function exerciseHistory(sessions: Session[], exerciseId: string): ExerciseSessionStats[] {
   const out: ExerciseSessionStats[] = [];
   for (const s of sessions) {
     const sets = s.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets);
@@ -61,14 +54,14 @@ export function exerciseHistory(sessions: Session[], exerciseId: string, plusKg:
     let maxReps: number | null = null;
     let volume = 0;
     for (const x of work) {
-      const w = effectiveWeight(x, plusKg);
+      const w = x.weight;
       if (w !== null && (top === null || w > top)) top = w;
       if (w !== null && x.reps !== null) {
         const e = estimate1RM(w, x.reps);
         if (e !== null && (best === null || e > best)) best = e;
       }
       if (x.reps !== null && (maxReps === null || x.reps > maxReps)) maxReps = x.reps;
-      volume += setVolume(x, plusKg);
+      volume += setVolume(x);
     }
     out.push({
       sessionId: s.id,
@@ -145,7 +138,7 @@ export function weeklyMuscleLoad(
       for (const x of se.sets) {
         if (x.kind !== 'work') continue;
         out[ex.muscle].sets += 1;
-        out[ex.muscle].volume += setVolume(x, ex.plusKg);
+        out[ex.muscle].volume += setVolume(x);
       }
     }
   }
@@ -165,7 +158,7 @@ export interface LastHeavySets {
  * de la dernière séance qui contient cet exo (charge réelle, puis nombre de reps).
  * Les séances sans date passent avant toutes les séances datées (ordre du carnet).
  */
-export function lastHeavySets(sessions: readonly Session[], exerciseId: string, plusKg: number, n = 2): LastHeavySets | null {
+export function lastHeavySets(sessions: readonly Session[], exerciseId: string, n = 2): LastHeavySets | null {
   const ordered = [...sessions].sort(compareSessions);
   for (let i = ordered.length - 1; i >= 0; i--) {
     const s = ordered[i]!;
@@ -174,7 +167,7 @@ export function lastHeavySets(sessions: readonly Session[], exerciseId: string, 
       .flatMap((e) => e.sets)
       .filter((x) => x.kind === 'work' && (x.weight !== null || x.reps !== null));
     if (work.length === 0) continue;
-    const rank = (x: SetEntry) => [effectiveWeight(x, plusKg) ?? -1, x.reps ?? -1] as const;
+    const rank = (x: SetEntry) => [x.weight ?? -1, x.reps ?? -1] as const;
     const top = [...work.entries()]
       .sort(([ai, a], [bi, b]) => rank(b)[0] - rank(a)[0] || rank(b)[1] - rank(a)[1] || ai - bi)
       .slice(0, Math.max(1, n))

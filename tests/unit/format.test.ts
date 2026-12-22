@@ -5,6 +5,7 @@ import {
   equipmentLabel,
   formatReps,
   formatSet,
+  formatSetParts,
   formatSets,
   formatWeight,
   muscleLabel,
@@ -12,16 +13,14 @@ import {
 import type { SetEntry } from '../../src/domain/types';
 
 const s = (o: Partial<SetEntry>): SetEntry => ({
-  kind: 'work', weight: null, plus: 0, reps: null, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
+  kind: 'work', weight: null, reps: null, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
 });
 
 describe('format', () => {
-  it('formatWeight : micro-disques en "+"', () => {
-    expect(formatWeight(45, 0)).toBe('45');
-    expect(formatWeight(45, 1)).toBe('45+');
-    expect(formatWeight(52, 2)).toBe('52++');
-    expect(formatWeight(57.5, 0)).toBe('57.5');
-    expect(formatWeight(null, 0)).toBe('–');
+  it('formatWeight : le poids tel quel, – si inconnu', () => {
+    expect(formatWeight(45)).toBe('45');
+    expect(formatWeight(57.5)).toBe('57.5');
+    expect(formatWeight(null)).toBe('–');
   });
   it('formatReps : fourchette, approx, inconnu', () => {
     expect(formatReps(10, null, false)).toBe('10');
@@ -29,26 +28,34 @@ describe('format', () => {
     expect(formatReps(10, null, true)).toBe('~10');
     expect(formatReps(null, null, false)).toBe('');
   });
-  it('formatSet : « reps *poids » (séparateur collé au poids, + pour le poids poulie)', () => {
-    expect(formatSet(s({ weight: 100, reps: 10 }))).toBe('10 *100');
-    expect(formatSet(s({ weight: 25, plus: 1, reps: 8, repsMax: 10 }))).toBe('8-10 *25+');
-    expect(formatSet(s({ weight: 14 }))).toBe('*14');
-    expect(formatSet(s({ weight: 45, plus: 2, reps: 12 }))).toBe('12 *45++');
+  it('formatSetParts : repère W / D, reps et poids dans deux colonnes ; vide si non saisi', () => {
+    expect(formatSetParts(s({ weight: 100, reps: 10 }))).toEqual({ prefix: null, reps: '10', weight: '100' });
+    expect(formatSetParts(s({ weight: 25, reps: 8, repsMax: 10 }))).toEqual({ prefix: null, reps: '8-10', weight: '25' });
+    expect(formatSetParts(s({ kind: 'warmup', weight: 20, reps: 15 }))).toEqual({ prefix: 'W', reps: '15', weight: '20' });
+    expect(formatSetParts(s({ drop: true, weight: 35, reps: 8 }))).toEqual({ prefix: 'D', reps: '8', weight: '35' });
+    expect(formatSetParts(s({}))).toEqual({ prefix: null, reps: '', weight: '' });
   });
-  it('formatSet : tags et dégressive', () => {
-    expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 *80 · slow');
-    expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ *27.5 · max');
-    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up *20');
-    expect(formatSet(s({ kind: 'warmup', weight: 20, reps: 15 }))).toBe('warm-up 15 *20');
+  it('formatSet : une ligne de texte « 12 reps · 45 kg » (export, lecteur d’écran)', () => {
+    expect(formatSet(s({ weight: 100, reps: 10 }))).toBe('10 reps · 100 kg');
+    expect(formatSet(s({ weight: 25, reps: 8, repsMax: 10 }))).toBe('8-10 reps · 25 kg');
+    expect(formatSet(s({ weight: 14 }))).toBe('14 kg');
+    expect(formatSet(s({ reps: 12 }))).toBe('12 reps');
+    expect(formatSet(s({}))).toBe('–');
   });
-  it('formatSet : jamais de « × » ni d’espace après le séparateur', () => {
+  it('formatSet : tags, dégressive, warm-up', () => {
+    expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 reps · 80 kg · slow');
+    expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ 27.5 kg · max');
+    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up 20 kg');
+    expect(formatSet(s({ kind: 'warmup', weight: 20, reps: 15 }))).toBe('warm-up 15 reps · 20 kg');
+  });
+  it('formatSet : jamais de « × », de « * » ni de « x »', () => {
     for (const x of [s({ weight: 100, reps: 10 }), s({ weight: 14 }), s({ kind: 'warmup', weight: 20, reps: 12 }), s({ weight: 5, drop: true })]) {
-      expect(formatSet(x)).not.toMatch(/×|\* | x/);
+      expect(formatSet(x)).not.toMatch(/×|\*|\bx\b/);
     }
   });
-  it('formatSets : une série après l’autre, comme dans le carnet', () => {
-    expect(formatSets([s({ kind: 'warmup', weight: 20, reps: 15 }), s({ weight: 45, plus: 1, reps: 12 }), s({ weight: 45, plus: 1, reps: 11 })]))
-      .toBe('warm-up 15 *20 | 12 *45+ | 11 *45+');
+  it('formatSets : une série après l’autre, séparées par « | »', () => {
+    expect(formatSets([s({ kind: 'warmup', weight: 20, reps: 15 }), s({ weight: 45, reps: 12 }), s({ weight: 45, reps: 11 })]))
+      .toBe('warm-up 15 reps · 20 kg | 12 reps · 45 kg | 11 reps · 45 kg');
   });
 });
 

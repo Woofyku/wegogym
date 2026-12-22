@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { importDocuments } from '../../src/domain/import/importer';
+import { DUMBBELL_STEPS, STACK_STEPS } from '../../src/domain/weights';
 
 const docs = (...d: [string, string][]) => d.map(([name, text]) => ({ name, text }));
 
@@ -60,9 +61,12 @@ describe('importDocuments — dictionnaire', () => {
     expect(r.exercises.find((e) => e.libraryId === 'lib-dips')?.bodyweight).toBe(true);
   });
 
-  it('applique 2,3 kg par "+" par défaut', () => {
+  it('le « + » du carnet n\'est plus un poids : il reste dans la note de la série', () => {
     const r = importDocuments(docs(['a', 'T\nTruc : x25+']));
-    expect(r.exercises.find((e) => e.name === 'Truc')?.plusKg).toBe(2.3);
+    const set = r.sessions[0]!.exercises[0]!.sets[0]!;
+    expect(set).toMatchObject({ weight: 25, note: '+' });
+    expect(set).not.toHaveProperty('plus');
+    expect(r.exercises.find((e) => e.name === 'Truc')).not.toHaveProperty('plusKg');
   });
 
   it('propose une fusion pour les quasi-doublons sans les fusionner', () => {
@@ -223,5 +227,28 @@ describe('importDocuments — revue et idempotence', () => {
   it('résume les chiffres de l’import', () => {
     const r = importDocuments(docs(['a', 'T\nA : x10 | 10 x20\nB : 1x 30']));
     expect(r.stats).toMatchObject({ documents: 1, exercises: 2, sessions: 1, playlists: 1, sets: 3 });
+  });
+});
+
+describe('importDocuments — échelons de poids', () => {
+  const steps = (line: string) => importDocuments(docs(['a', `T\n${line}`])).exercises[0]!.weightSteps;
+  it('poulie dont tous les poids sont sur le stack : garde l’échelle du stack', () => {
+    expect(steps('Truc bizarre poulie : x23 | x27 | x36')).toEqual(STACK_STEPS);
+  });
+  it('haltères sur des poids pairs : garde l’échelle des haltères', () => {
+    expect(steps('Curl haltères : x14 | x16 | x18')).toEqual(DUMBBELL_STEPS);
+  });
+  it('un seul poids hors échelle (machine à pas différent) : poids libre, aucune fausse échelle', () => {
+    expect(steps('Truc bizarre poulie : x23 | x39')).toBeNull();
+    expect(steps('Curl haltères : x14 | x15')).toBeNull();
+  });
+  it('un exo de bibliothèque suit la même règle', () => {
+    expect(steps('Poulie basse corde : x23 | x27 | x36')).toEqual(STACK_STEPS);
+    expect(steps('Poulie basse corde : x23 | x39')).toBeNull();
+  });
+  it('les échelles importées sont des copies : modifier l’une ne touche pas les constantes', () => {
+    const e = importDocuments(docs(['a', 'T\nTruc bizarre poulie : x23'])).exercises[0]!;
+    e.weightSteps!.push(999);
+    expect(STACK_STEPS).not.toContain(999);
   });
 });

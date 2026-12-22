@@ -157,10 +157,10 @@ describe('modulable : OU, ajout, suppression, ordre, superset', () => {
 describe('séries : ajout, modification, suppression, dégressive', () => {
   it('addSet ajoute une série de travail ou de warm-up', () => {
     let s = ok(addSet(start(), 0, { kind: 'warmup', weight: 20, reps: 15 })).session;
-    s = ok(addSet(s, 0, { weight: 45, reps: 12, plus: 1, tags: ['slow'] })).session;
+    s = ok(addSet(s, 0, { weight: 45, reps: 12, tags: ['slow'] })).session;
     expect(s.exercises[0]!.sets).toEqual([
       mkSet({ kind: 'warmup', weight: 20, reps: 15 }),
-      mkSet({ weight: 45, reps: 12, plus: 1, tags: ['slow'] }),
+      mkSet({ weight: 45, reps: 12, tags: ['slow'] }),
     ]);
   });
 
@@ -170,7 +170,6 @@ describe('séries : ajout, modification, suppression, dégressive', () => {
       { weight: 1001, reps: 10 },
       { weight: 50, reps: 1.5 },
       { weight: 50, reps: -2 },
-      { weight: 50, reps: 10, plus: 11 },
       { weight: Number.NaN, reps: 10 },
     ]) {
       expect(addSet(start(), 0, bad)).toMatchObject({ ok: false });
@@ -267,10 +266,10 @@ describe('addTypedSet — ajouter une série : warm-up, dégressive ou de travai
   const withSets = (): Session => {
     let s = start();
     s = ok(addSet(s, 0, { kind: 'warmup', weight: 20, reps: 15 })).session;
-    s = ok(addSet(s, 0, { weight: 45, plus: 1, reps: 12 })).session;
+    s = ok(addSet(s, 0, { weight: 45, reps: 12 })).session;
     return s;
   };
-  const blank = { weight: null, plus: 0, reps: null, repsMax: null };
+  const blank = { weight: null, reps: null, repsMax: null };
   it('warm-up : série vide insérée avant les séries de travail', () => {
     const s = ok(addTypedSet(withSets(), 0, 'warmup')).session;
     expect(s.exercises[0]!.sets.map((x) => [x.kind, x.weight])).toEqual([['warmup', 20], ['warmup', null], ['work', 45]]);

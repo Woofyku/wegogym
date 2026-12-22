@@ -12,7 +12,6 @@ type SessionResult = Result<{ session: Session }>;
 const MAX_NOTE = 500;
 const MAX_WEIGHT = 1000;
 const MAX_REPS = 1000;
-const MAX_PLUS = 10;
 const MAX_EXERCISES = 60;
 const MAX_SETS = 50;
 
@@ -184,7 +183,6 @@ export function setExerciseSetup(s: Session, index: number, setup: string | null
 export interface SetInput {
   kind?: SetKind;
   weight?: number | null;
-  plus?: number;
   reps?: number | null;
   repsMax?: number | null;
   approx?: boolean;
@@ -201,9 +199,6 @@ function checkSet(i: SetInput): string | null {
       return `Invalid reps (whole number from 0 to ${MAX_REPS}).`;
     }
   }
-  if (i.plus !== undefined && !(Number.isInteger(i.plus) && i.plus >= 0 && i.plus <= MAX_PLUS)) {
-    return `Invalid cable weight (0 to ${MAX_PLUS}).`;
-  }
   if (i.note != null && i.note.length > 200) return 'Set note too long.';
   return null;
 }
@@ -211,7 +206,6 @@ function checkSet(i: SetInput): string | null {
 const toSet = (i: SetInput, drop: boolean): SetEntry => ({
   kind: i.kind ?? 'work',
   weight: i.weight ?? null,
-  plus: i.plus ?? 0,
   reps: i.reps ?? null,
   repsMax: i.repsMax ?? null,
   approx: i.approx ?? false,
@@ -244,7 +238,7 @@ export function addDropSet(s: Session, index: number, input: SetInput): SessionR
 
 export type SetType = 'warmup' | 'work' | 'drop';
 
-const BLANK: SetInput = { weight: null, plus: 0, reps: null };
+const BLANK: SetInput = { weight: null, reps: null };
 
 /**
  * Ajoute une série VIDE d'un type donné : warm-up, dégressive ou série de travail.
@@ -275,7 +269,6 @@ export function updateSet(s: Session, index: number, setIndex: number, patch: Se
     ...old,
     ...(patch.kind !== undefined && { kind: patch.kind }),
     ...(patch.weight !== undefined && { weight: patch.weight }),
-    ...(patch.plus !== undefined && { plus: patch.plus }),
     ...(patch.reps !== undefined && { reps: patch.reps }),
     ...(patch.repsMax !== undefined && { repsMax: patch.repsMax }),
     ...(patch.approx !== undefined && { approx: patch.approx }),

@@ -46,7 +46,6 @@ export const SetSchema = z
   .object({
     kind: z.enum(['warmup', 'work']),
     weight: z.number().finite().min(0).max(1000).nullable(),
-    plus: z.number().int().min(0).max(10),
     reps: z.number().int().min(0).max(1000).nullable(),
     repsMax: z.number().int().min(0).max(1000).nullable(),
     approx: z.boolean(),
@@ -65,7 +64,12 @@ export const ExerciseSchema = z
     secondary: z.array(muscle).max(8),
     equipment: equipment.nullable(),
     bodyweight: z.boolean(),
-    plusKg: z.number().finite().min(0).max(20),
+    weightSteps: z
+      .array(z.number().finite().gt(0).max(1000))
+      .min(1)
+      .max(60)
+      .refine((a) => a.every((v, i) => i === 0 || a[i - 1]! < v), 'weight steps must be strictly increasing')
+      .nullable(),
     defaultSetup: text(200).nullable(),
     libraryId: id.nullable(),
     custom: z.boolean(),

@@ -15,9 +15,8 @@ export const TAG_LABEL: Record<SetTag, string> = {
   to_increase: 'to increase',
 };
 
-export function formatWeight(weight: number | null, plus: number): string {
-  if (weight === null) return '–';
-  return `${weight}${'+'.repeat(Math.max(0, plus))}`;
+export function formatWeight(weight: number | null): string {
+  return weight === null ? '–' : `${weight}`;
 }
 
 export function formatReps(reps: number | null, repsMax: number | null, approx: boolean): string {
@@ -26,15 +25,21 @@ export function formatReps(reps: number | null, repsMax: number | null, approx: 
   return approx ? `~${body}` : body;
 }
 
-/** Séparateur entre reps et poids à l'affichage : « 10 *100 ». (Le parseur lit toujours le « x » des carnets.) */
-export const SET_SEP = '*';
+export type SetPrefix = 'W' | 'D' | null;
 
-/** Affichage d'une série : "10 *100", "8-10 *25+", "↳ *27.5 · max" (séparateur collé au poids, + = poids poulie). */
+/** Une série en deux colonnes pour l'affichage : repère (W = warm-up, D = drop set), reps, poids. Vide si non saisi. */
+export function formatSetParts(s: SetEntry): { prefix: SetPrefix; reps: string; weight: string } {
+  return {
+    prefix: s.kind === 'warmup' ? 'W' : s.drop ? 'D' : null,
+    reps: formatReps(s.reps, s.repsMax, s.approx),
+    weight: s.weight === null ? '' : formatWeight(s.weight),
+  };
+}
+
+/** Série en une ligne de texte (export, lecteur d'écran) : "12 reps · 45 kg", "warm-up 15 reps · 20 kg", "↳ 8 reps · 35 kg". */
 export function formatSet(s: SetEntry): string {
-  const reps = formatReps(s.reps, s.repsMax, s.approx);
-  let body: string;
-  if (s.weight === null) body = reps ? `${reps} reps` : '–';
-  else body = reps ? `${reps} ${SET_SEP}${formatWeight(s.weight, s.plus)}` : `${SET_SEP}${formatWeight(s.weight, s.plus)}`;
+  const { reps, weight } = formatSetParts(s);
+  const body = [reps ? `${reps} reps` : '', weight ? `${weight} kg` : ''].filter(Boolean).join(' · ') || '–';
   let out = body;
   if (s.kind === 'warmup') out = `warm-up ${body}`.replace(/ –$/, '');
   else if (s.drop) out = `↳ ${body}`;
@@ -42,7 +47,7 @@ export function formatSet(s: SetEntry): string {
   return out;
 }
 
-/** Plusieurs séries sur une ligne, séparées par « | » comme dans le carnet. */
+/** Plusieurs séries sur une ligne, séparées par « | ». */
 export function formatSets(sets: readonly SetEntry[]): string {
   return sets.map(formatSet).join(' | ');
 }

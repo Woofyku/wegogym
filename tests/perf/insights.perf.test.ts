@@ -43,7 +43,7 @@ describe('performance des résumés', () => {
 
   it('courbe d’un exo + volume sur 52 semaines < 500 ms', async () => {
     const { ms } = await time(() => {
-      exerciseSeries(sessions, exercises[0]!.id, 2.3);
+      exerciseSeries(sessions, exercises[0]!.id);
       return weeklySeries(sessions, exercises, '2026-12-14', 52);
     });
     expect(ms).toBeLessThan(budget(500));

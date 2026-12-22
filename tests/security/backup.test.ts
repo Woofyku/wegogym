@@ -32,6 +32,36 @@ describe('parseBackup — accepte une sauvegarde valide', () => {
   });
 });
 
+describe('parseBackup — échelons de poids (weightSteps)', () => {
+  const steps = (v: unknown) => mutate((b) => (b.exercises[0].weightSteps = v));
+  it('accepte null (poids libre) et une échelle croissante', () => {
+    expect(parseBackup(steps(null)).ok).toBe(true);
+    expect(parseBackup(steps([4.5, 9, 14, 18, 23])).ok).toBe(true);
+    expect(parseBackup(steps([5])).ok).toBe(true);
+  });
+  it('rejette une échelle absente, vide, non croissante, avec doublon ou hors bornes', () => {
+    rejects(mutate((b) => delete b.exercises[0].weightSteps));
+    rejects(steps([]));
+    rejects(steps([9, 4.5]));
+    rejects(steps([4.5, 4.5]));
+    rejects(steps([0, 5]));
+    rejects(steps([-5, 5]));
+    rejects(steps([5, 1001]));
+    rejects(steps([5, 1e9]));
+  });
+  it('rejette les valeurs non numériques ou un mauvais type', () => {
+    rejects(steps(['5', '10']));
+    rejects(steps([5, null]));
+    rejects(steps('4.5,9'));
+    rejects(steps({ 0: 5 }));
+    rejects(steps([5, 'Infinity']));
+  });
+  it('rejette une échelle de plus de 60 échelons', () => {
+    rejects(steps(Array.from({ length: 61 }, (_, i) => i + 1)));
+    expect(parseBackup(steps(Array.from({ length: 60 }, (_, i) => i + 1))).ok).toBe(true);
+  });
+});
+
 describe('parseBackup — entrées hostiles', () => {
   it('rejette un JSON invalide ou vide', () => {
     rejects('');
@@ -98,8 +128,8 @@ describe('parseBackup — entrées hostiles', () => {
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].weight = -5)));
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].weight = 1e9)));
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].reps = 1.5)));
-    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].plus = 99)));
-    rejects(mutate((b) => (b.exercises[0].plusKg = -1)));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].plus = 1))); // le « + » poulie n'existe plus
+    rejects(mutate((b) => (b.exercises[0].plusKg = 2.3)));
     rejects(mutate((b) => (b.exercises[0].goalKg = 0)));
     rejects(mutate((b) => (b.exercises[0].goalKg = -20)));
     rejects(mutate((b) => (b.exercises[0].goalKg = 1e6)));

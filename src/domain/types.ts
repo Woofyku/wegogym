@@ -1,11 +1,7 @@
 /**
  * Types du domaine WE GO GYM.
- * Tout le poids est en kg. Le « poids poulie » ("+" dans le carnet : le petit
- * disque ajouté sur la poulie) est compté à part et converti en kg via `plusKg`
- * (≈ 2,3 kg par défaut, réglable par exo).
+ * Tout le poids est en kg. Les poulies et machines se règlent par échelons (stack) : voir weights.ts.
  */
-
-export const DEFAULT_PLUS_KG = 2.3;
 
 /** Série de warm-up ou série de travail. */
 export type SetKind = 'warmup' | 'work';
@@ -42,10 +38,8 @@ export const ALL_SET_TAGS: readonly SetTag[] = [
 
 export interface SetEntry {
   kind: SetKind;
-  /** Charge de base en kg (sans poids poulie). null = non renseignée. */
+  /** Charge en kg. null = non renseignée. */
   weight: number | null;
-  /** Nombre de « poids poulie » ("+" = 1, "++" = 2). */
-  plus: number;
   /** Reps (borne basse si fourchette). null = non renseignées. */
   reps: number | null;
   /** Borne haute d'une fourchette de reps ("8-10" → reps 8, repsMax 10). */
@@ -160,14 +154,14 @@ export interface Exercise {
   secondary: Muscle[];
   equipment: Equipment | null;
   bodyweight: boolean;
-  /** Valeur en kg d'un "+" (poids poulie) pour cet exo. */
-  plusKg: number;
+  /** Échelons de poids de la machine ou des haltères (ex. 4,5 · 9 · 14…). null = poids libre. */
+  weightSteps: number[] | null;
   /** Dernier réglage machine connu ("h6", "plate 5"…). */
   defaultSetup: string | null;
   /** id de la bibliothèque dont l'exo est issu, sinon null (exo perso). */
   libraryId: string | null;
   custom: boolean;
-  /** Objectif de charge (kg, poids poulie inclus) que l'utilisateur veut atteindre sur cet exo. */
+  /** Objectif de charge (kg) que l'utilisateur veut atteindre sur cet exo ; un échelon si l'exo en a. */
   goalKg: number | null;
   /** Description écrite par l'utilisateur (une étape par ligne). null = celle de la bibliothèque. */
   description: string | null;

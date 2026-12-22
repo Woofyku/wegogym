@@ -254,11 +254,10 @@ export function createRepo(db: WegogymDB) {
     },
 
     async exerciseHistory(exerciseId: string) {
-      const ex = await db.exercises.get(exerciseId);
       const sessions = await db.sessions
         .filter((s) => s.exercises.some((x) => x.exerciseId === exerciseId))
         .toArray();
-      const stats = computeHistory(sessions, exerciseId, ex?.plusKg ?? 2.3);
+      const stats = computeHistory(sessions, exerciseId);
       return { stats, records: personalRecords(stats) };
     },
 
