@@ -181,6 +181,8 @@ export interface Plan {
   template: string[][];
   /** Ajustements pour une date précise (YYYY-MM-DD) : remplace le gabarit ce jour-là ; [] = repos. */
   overrides: Record<string, string[]>;
+  /** Nombre de séances visé par semaine (1 à 14). null = autant que de séances prévues. */
+  weeklyQuota: number | null;
 }
 
 export interface PlaylistSlot {

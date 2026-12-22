@@ -6,6 +6,7 @@ import { importDocuments } from '../../src/domain/import/importer';
 import { LIBRARY } from '../../src/domain/library';
 import { allFixtures } from '../helpers/fixtures';
 import { freshDbName, mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
+import { emptyPlan, moveSession, setTemplateDay, setWeeklyQuota } from '../../src/domain/planning';
 
 let db: WegogymDB;
 let repo: Repo;
@@ -290,5 +291,61 @@ describe('intégrité des playlists enregistrées', () => {
     await repo.upsertExercise(mkExercise('b'));
     await expect(repo.savePlaylist(mkPlaylist('p1', [['a', 'b']]))).resolves.toBeUndefined();
     expect(await db.playlists.count()).toBe(1);
+  });
+});
+
+describe('planning enregistré', () => {
+  it('getPlan renvoie un plan vide au départ, savePlan/getPlan font l’aller-retour', async () => {
+    expect(await repo.getPlan()).toEqual({ template: [[], [], [], [], [], [], []], overrides: {}, weeklyQuota: null });
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.savePlaylist(mkPlaylist('p1', [['a']]));
+    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 2, ['p1']), 3);
+    if (!q.ok) throw new Error('quota');
+    await repo.savePlan(q.plan);
+    expect(await repo.getPlan()).toEqual(q.plan);
+  });
+  it('savePlan refuse une playlist inconnue ou un plan mal formé', async () => {
+    await expect(repo.savePlan(setTemplateDay(emptyPlan(), 0, ['fantome']))).rejects.toThrow(/fantome/);
+    await expect(repo.savePlan({ template: [[]], overrides: {}, weeklyQuota: null } as never)).rejects.toThrow();
+  });
+  it('supprimer une playlist la retire aussi du planning', async () => {
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.savePlaylist(mkPlaylist('p1', [['a']]));
+    await repo.savePlaylist(mkPlaylist('p2', [['a']].slice(0, 0).concat([])));
+    const moved = moveSession(setTemplateDay(setTemplateDay(emptyPlan(), 0, ['p1']), 2, ['p2']), '2026-03-18', '2026-03-19', 'p2');
+    if (!moved.ok) throw new Error('move');
+    await repo.savePlan(moved.plan);
+    await repo.deletePlaylist('p1');
+    const plan = await repo.getPlan();
+    expect(plan.template[0]).toEqual([]);
+    expect(plan.template[2]).toEqual(['p2']);
+    expect(plan.overrides['2026-03-19']).toEqual(['p2']);
+  });
+  it('le planning fait partie de la sauvegarde et de la restauration', async () => {
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.savePlaylist(mkPlaylist('p1', [['a']]));
+    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 1, ['p1']), 5);
+    if (!q.ok) throw new Error('quota');
+    await repo.savePlan(q.plan);
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect(await repo.getPlan()).toEqual(emptyPlan());
+    expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
+    expect(await repo.getPlan()).toEqual(q.plan);
+  });
+  it('fusion : un planning existant est conservé, un planning vide est complété', async () => {
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.savePlaylist(mkPlaylist('p1', [['a']]));
+    const mine = setWeeklyQuota(setTemplateDay(emptyPlan(), 1, ['p1']), 5);
+    if (!mine.ok) throw new Error('quota');
+    const json = await repo.exportBackup(); // sauvegarde avec plan vide
+    await repo.savePlan(mine.plan);
+    await repo.importBackup(json, 'merge');
+    expect(await repo.getPlan()).toEqual(mine.plan); // pas écrasé
+    await repo.savePlan(emptyPlan());
+    const withPlan = (await (async () => { await repo.savePlan(mine.plan); return repo.exportBackup(); })());
+    await repo.savePlan(emptyPlan());
+    await repo.importBackup(withPlan, 'merge');
+    expect(await repo.getPlan()).toEqual(mine.plan); // plan vide => complété
   });
 });

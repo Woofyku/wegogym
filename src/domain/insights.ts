@@ -2,7 +2,7 @@
  * Récapitulatifs et séries pour l'écran d'accueil, l'historique et les graphiques.
  * Fonctions pures : aucune donnée brute n'est affichée telle quelle, on calcule des résumés.
  */
-import { addDays, nextPlanned, sanitizePlan, weekProgress, type WeekProgress } from './planning';
+import { addDays, nextPlanned, quotaProgress, sanitizePlan, weekProgress, type QuotaProgress, type WeekProgress } from './planning';
 import { defaultStep, suggestNext } from './progression';
 import { sessionDurationMin } from './session-builder';
 import {
@@ -238,6 +238,72 @@ export function muscleBalance(weeks: readonly WeekStat[]): { muscle: Muscle; set
     .sort((a, b) => b.sets - a.sets || ALL_MUSCLES.indexOf(a.muscle) - ALL_MUSCLES.indexOf(b.muscle));
 }
 
+export interface MuscleFrequency {
+  muscle: Muscle;
+  /** Séances où ce muscle est le muscle principal d'un exo (avec au moins une série de travail). */
+  sessions: number;
+  /** Séries de travail sur ce muscle (principal). */
+  sets: number;
+  /** Séances où il n'a travaillé qu'en muscle secondaire. */
+  indirect: number;
+}
+
+/** Combien de fois chaque muscle est travaillé dans la semaine (séances, séries, travail indirect). */
+export function weeklyMuscleFrequency(sessions: readonly Session[], exercises: readonly Exercise[], weekStart: string): MuscleFrequency[] {
+  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} n'est pas un lundi`);
+  const end = addDays(weekStart, 6);
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const acc = new Map<Muscle, MuscleFrequency>();
+  const get = (m: Muscle): MuscleFrequency => {
+    let v = acc.get(m);
+    if (!v) acc.set(m, (v = { muscle: m, sessions: 0, sets: 0, indirect: 0 }));
+    return v;
+  };
+  for (const s of sessions) {
+    if (s.date === null || s.date < weekStart || s.date > end) continue;
+    const direct = new Set<Muscle>();
+    const secondary = new Set<Muscle>();
+    for (const e of s.exercises) {
+      const ex = byId.get(e.exerciseId);
+      const n = e.sets.filter((x) => x.kind === 'work').length;
+      if (!ex || n === 0) continue;
+      if (ex.muscle) {
+        direct.add(ex.muscle);
+        get(ex.muscle).sets += n;
+      }
+      for (const m of ex.secondary) secondary.add(m);
+    }
+    for (const m of direct) get(m).sessions += 1;
+    for (const m of secondary) if (!direct.has(m)) get(m).indirect += 1;
+  }
+  return [...acc.values()].sort(
+    (a, b) => b.sessions - a.sessions || b.sets - a.sets || b.indirect - a.indirect || ALL_MUSCLES.indexOf(a.muscle) - ALL_MUSCLES.indexOf(b.muscle),
+  );
+}
+
+export interface WeekDetail {
+  weekStart: string;
+  sessions: { session: Session; recap: SessionRecap }[];
+  totals: { sessions: number; sets: number; volume: number };
+}
+
+/** Récap des séances d'une semaine : ouvert quand on clique sur une barre du graphique. */
+export function weekDetail(sessions: readonly Session[], exercises: readonly Exercise[], weekStart: string): WeekDetail {
+  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} n'est pas un lundi`);
+  const end = addDays(weekStart, 6);
+  const inWeek = sessions.filter((s) => s.date !== null && s.date >= weekStart && s.date <= end).sort(compareSessions);
+  const rows = inWeek.map((session) => ({ session, recap: sessionRecap(session, exercises, sessions) }));
+  return {
+    weekStart,
+    sessions: rows,
+    totals: {
+      sessions: rows.length,
+      sets: rows.reduce((n, r) => n + r.recap.workSets, 0),
+      volume: r2(rows.reduce((n, r) => n + r.recap.volume, 0)),
+    },
+  };
+}
+
 /* ----------------------------------------------------------------- accueil */
 
 export interface HomeSummary {
@@ -252,6 +318,10 @@ export interface HomeSummary {
   /** Exos de la prochaine séance où la progression conseille d'augmenter la charge. */
   toIncrease: { exerciseId: string; name: string; weight: number | null; reps: number | null; reason: string }[];
   recentRecords: (RecordHit & { date: string; sessionId: string })[];
+  /** Séances faites cette semaine par rapport au quota (ou aux séances prévues). */
+  quota: QuotaProgress | null;
+  /** Combien de fois chaque muscle est travaillé cette semaine. */
+  muscleFrequency: MuscleFrequency[];
 }
 
 export interface HomeInput {
@@ -326,6 +396,8 @@ export function homeSummary(input: HomeInput): HomeSummary {
     lastSession,
     toIncrease,
     recentRecords: recentRecords.slice(0, 5),
+    quota: quotaProgress(plan, sessions, weekStart),
+    muscleFrequency: weeklyMuscleFrequency(sessions, exercises, weekStart),
   };
 }
 

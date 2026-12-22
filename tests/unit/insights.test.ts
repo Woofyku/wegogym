@@ -5,9 +5,11 @@ import {
   homeSummary,
   muscleBalance,
   sessionRecap,
+  weekDetail,
+  weeklyMuscleFrequency,
   weeklySeries,
 } from '../../src/domain/insights';
-import { emptyPlan, setTemplateDay } from '../../src/domain/planning';
+import { emptyPlan, setTemplateDay, setWeeklyQuota } from '../../src/domain/planning';
 import type { Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
 
@@ -233,5 +235,83 @@ describe('homeSummary — l’essentiel sur l’écran d’accueil', () => {
     expect(e.toIncrease).toEqual([]);
     expect(e.recentRecords).toEqual([]);
     expect(e.volumeChangePct).toBeNull();
+  });
+});
+
+describe('weeklyMuscleFrequency — combien de fois je travaille chaque muscle cette semaine', () => {
+  const exs = [
+    mkExercise('bench', 'Bench', { muscle: 'chest', secondary: ['triceps', 'front_delts'] }),
+    mkExercise('row', 'Row', { muscle: 'lats', secondary: ['biceps'] }),
+    mkExercise('curl', 'Curl', { muscle: 'biceps', secondary: [] }),
+  ];
+  const wk = [
+    sess('a', '2026-03-16', 'p', { bench: sets([60, 10], [60, 10]), row: sets([50, 10]) }),
+    sess('b', '2026-03-18', 'p', { bench: sets([60, 10]), curl: sets([10, 10], [10, 10]) }),
+    sess('c', '2026-03-23', 'p', { bench: sets([60, 10]) }), // semaine suivante
+  ];
+  const f = weeklyMuscleFrequency(wk, exs, '2026-03-16');
+  const by = (m: string) => f.find((x) => x.muscle === m);
+  it('séances par muscle principal (une séance compte une fois même avec plusieurs exos)', () => {
+    expect(by('chest')).toMatchObject({ sessions: 2, sets: 3 });
+    expect(by('lats')).toMatchObject({ sessions: 1, sets: 1 });
+    expect(by('biceps')).toMatchObject({ sessions: 1, sets: 2 });
+  });
+  it('travail indirect (muscle secondaire seulement) compté à part', () => {
+    expect(by('triceps')).toMatchObject({ sessions: 0, indirect: 2 });
+    // les biceps sont secondaires du row (séance a) et principaux du curl (séance b) : 1 direct, 1 indirect
+    expect(by('biceps')).toMatchObject({ sessions: 1, indirect: 1 });
+  });
+  it('trié du plus au moins travaillé, muscles non sollicités omis, semaine suivante exclue', () => {
+    expect(f[0]!.muscle).toBe('chest');
+    expect(by('quads')).toBeUndefined();
+    expect(f.reduce((n, x) => n + x.sessions, 0)).toBe(4);
+  });
+  it('un exo sans série de travail (warm-up seul) ne compte pas', () => {
+    const w = [sess('w', '2026-03-16', 'p', { bench: [mkSet({ kind: 'warmup', weight: 20, reps: 12 })] })];
+    expect(weeklyMuscleFrequency(w, exs, '2026-03-16')).toEqual([]);
+  });
+  it('refuse un début de semaine qui n’est pas un lundi', () => {
+    expect(() => weeklyMuscleFrequency(wk, exs, '2026-03-17')).toThrow();
+  });
+});
+
+describe('weekDetail — le récap des séances d’une semaine (clic sur un graphique)', () => {
+  const s1 = sess('a', '2026-03-02', 'pl-push', { bench: sets([60, 10]) });
+  const s2 = sess('b', '2026-03-04', 'pl-back', { row: sets([50, 10], [50, 10]) });
+  const s3 = sess('c', '2026-03-10', 'pl-push', { bench: sets([62.5, 8]) });
+  const d = weekDetail([s3, s1, s2], exercises, '2026-03-02');
+  it('séances de la semaine, dans l’ordre, chacune avec son récap', () => {
+    expect(d.sessions.map((x) => x.session.id)).toEqual(['a', 'b']);
+    expect(d.sessions[0]!.recap.volume).toBe(600);
+    expect(d.sessions[1]!.recap.workSets).toBe(2);
+  });
+  it('le récap compare avec la séance précédente de la même playlist (même hors semaine)', () => {
+    const later = weekDetail([s3, s1, s2], exercises, '2026-03-09');
+    expect(later.sessions[0]!.recap.vsPrevious?.sessionId).toBe('a');
+  });
+  it('totaux de la semaine', () => {
+    expect(d.totals).toEqual({ sessions: 2, sets: 3, volume: 1600 });
+  });
+  it('semaine vide ou lundi invalide', () => {
+    expect(weekDetail([s1], exercises, '2026-04-06').sessions).toEqual([]);
+    expect(() => weekDetail([s1], exercises, '2026-03-03')).toThrow();
+  });
+});
+
+describe('homeSummary — quota et fréquence par muscle', () => {
+  it('expose le quota de la semaine et les muscles travaillés cette semaine', () => {
+    const exs = [mkExercise('bench', 'Bench', { muscle: 'chest' }), mkExercise('row', 'Row', { muscle: 'lats' })];
+    const pls = [mkPlaylist('pl-push', [['bench']], 'Push')];
+    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 2, ['pl-push']), 4);
+    if (!q.ok) throw new Error('quota');
+    const ss = [sess('a', '2026-03-16', 'pl-push', { bench: sets([60, 10]) }), sess('b', '2026-03-17', null, { row: sets([50, 10]) })];
+    const h = homeSummary({ plan: q.plan, sessions: ss, exercises: exs, playlists: pls, today: '2026-03-18' });
+    expect(h.quota).toMatchObject({ target: 4, done: 2, remaining: 2, source: 'quota' });
+    expect(h.muscleFrequency.map((x) => [x.muscle, x.sessions])).toEqual([['chest', 1], ['lats', 1]]);
+  });
+  it('sans plan ni séance : quota null, aucun muscle', () => {
+    const h = homeSummary({ plan: emptyPlan(), sessions: [], exercises: [], playlists: [], today: '2026-03-18' });
+    expect(h.quota).toBeNull();
+    expect(h.muscleFrequency).toEqual([]);
   });
 });

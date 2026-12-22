@@ -1,6 +1,7 @@
 import type { MediaRow, WegogymDB } from './db';
 import {
   ExerciseSchema,
+  PlanSchema,
   PlaylistSchema,
   SessionSchema,
   createBackup,
@@ -10,7 +11,8 @@ import { LIBRARY } from '../domain/library';
 import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
 import type { ImportResult } from '../domain/import/importer';
-import type { Exercise, Playlist, Session } from '../domain/types';
+import { emptyPlan, sanitizePlan } from '../domain/planning';
+import type { Exercise, Plan, Playlist, Session } from '../domain/types';
 
 export interface ImportCounts {
   exercisesAdded: number;
@@ -190,7 +192,34 @@ export function createRepo(db: WegogymDB) {
       if (missing.length > 0) throw new Error(`Exercice(s) inconnu(s) dans la playlist : ${missing.join(', ')}`);
       await db.playlists.put(playlist);
     },
-    deletePlaylist: (id: string): Promise<void> => db.playlists.delete(id),
+    /** Supprime la playlist et la retire du planning. */
+    async deletePlaylist(id: string): Promise<void> {
+      await db.transaction('rw', db.playlists, db.meta, async () => {
+        await db.playlists.delete(id);
+        const row = await db.meta.get('plan');
+        const parsed = row ? PlanSchema.safeParse(row.value) : null;
+        if (parsed?.success) {
+          const rest = (await db.playlists.toArray()).map((p) => p.id);
+          await db.meta.put({ key: 'plan', value: sanitizePlan(parsed.data as Plan, rest) });
+        }
+      });
+    },
+
+    /* ---------- planning ---------- */
+    async getPlan(): Promise<Plan> {
+      const row = await db.meta.get('plan');
+      const parsed = row ? PlanSchema.safeParse(row.value) : null;
+      return parsed?.success ? (parsed.data as Plan) : emptyPlan();
+    },
+    /** Enregistre le planning après validation du schéma ET des références (playlists connues). */
+    async savePlan(p: Plan): Promise<void> {
+      const plan = PlanSchema.parse(p) as Plan;
+      const refs = [...new Set([...plan.template.flat(), ...Object.values(plan.overrides).flat()])];
+      const found = await db.playlists.bulkGet(refs);
+      const missing = refs.filter((_, i) => !found[i]);
+      if (missing.length > 0) throw new Error(`Playlist(s) inconnue(s) dans le planning : ${missing.join(', ')}`);
+      await db.meta.put({ key: 'plan', value: plan });
+    },
 
     /* ---------- séances ---------- */
     /** Enregistre une séance après validation du schéma ET des références (exos connus). */
@@ -225,14 +254,15 @@ export function createRepo(db: WegogymDB) {
 
     /* ---------- sauvegarde ---------- */
     async exportBackup(): Promise<string> {
-      const [exercises, playlists, sessions, rows] = await Promise.all([
+      const [exercises, playlists, sessions, rows, plan] = await Promise.all([
         db.exercises.toArray(),
         db.playlists.toArray(),
         db.sessions.toArray(),
         db.media.toArray(),
+        this.getPlan(),
       ]);
       const media = rows.map((m) => ({ id: m.id, mime: m.mime, data: toBase64(m.data) }));
-      return JSON.stringify(createBackup({ exercises, playlists, sessions, media }));
+      return JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan }));
     },
 
     async importBackup(
@@ -241,19 +271,24 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { exercises, playlists, sessions, media } = parsed.data;
+      const { exercises, playlists, sessions, media, plan } = parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
         id: m.id,
         mime: m.mime,
         data: fromBase64(m.data) as Uint8Array, // déjà validé par parseBackup
         createdAt: new Date().toISOString(),
       }));
-      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, async () => {
-        if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear()]);
+      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, db.meta, async () => {
+        if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan')]);
         await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
         await db.playlists.bulkPut(playlists);
         await db.sessions.bulkPut(sessions);
+        // le planning : remplacé en mode « replace » ; en fusion, on ne touche pas à un planning déjà rempli
+        const row = await db.meta.get('plan');
+        const current = row ? PlanSchema.safeParse(row.value) : null;
+        const empty = !current?.success || (current.data.template.every((d) => d.length === 0) && Object.keys(current.data.overrides).length === 0 && current.data.weeklyQuota === null);
+        if (mode === 'replace' || empty) await db.meta.put({ key: 'plan', value: plan });
       });
       return { ok: true, counts: { exercises: exercises.length, playlists: playlists.length, sessions: sessions.length } };
     },

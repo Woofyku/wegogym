@@ -6,7 +6,9 @@ import {
   nextPlanned,
   plannedFor,
   pruneOverrides,
+  quotaProgress,
   sanitizePlan,
+  setWeeklyQuota,
   setTemplateDay,
   weekPlan,
   weekProgress,
@@ -197,5 +199,44 @@ describe('suivi de la semaine', () => {
     const w = weekProgress(p, sessions, MON, WED);
     expect(w.doneCount).toBe(0);
     expect(w.extra).toEqual([]);
+  });
+});
+
+describe('quota de séances par semaine', () => {
+  it('définit, modifie et retire le quota (entier de 1 à 14)', () => {
+    const p = base();
+    expect(p.weeklyQuota).toBeNull();
+    const q = setWeeklyQuota(p, 4);
+    expect(q).toMatchObject({ ok: true, plan: { weeklyQuota: 4 } });
+    expect(p.weeklyQuota).toBeNull(); // plan d'origine intact
+    if (!q.ok) return;
+    expect(setWeeklyQuota(q.plan, null)).toMatchObject({ ok: true, plan: { weeklyQuota: null } });
+    for (const v of [0, -1, 15, 2.5, Number.NaN]) expect(setWeeklyQuota(p, v)).toMatchObject({ ok: false });
+  });
+  it('le quota est conservé par toutes les opérations sur le plan', () => {
+    let p = (setWeeklyQuota(base(), 4) as { plan: ReturnType<typeof base> }).plan;
+    p = setTemplateDay(p, 3, ['pl-arms']);
+    const m = moveSession(p, WED, THU, 'pl-push');
+    if (!m.ok) throw new Error('move');
+    expect(m.plan.weeklyQuota).toBe(4);
+    expect(clearOverride(m.plan, WED).weeklyQuota).toBe(4);
+    expect(pruneOverrides(m.plan, '2026-03-19').weeklyQuota).toBe(4);
+    expect(sanitizePlan(m.plan, ['pl-back']).weeklyQuota).toBe(4);
+  });
+  it('quotaProgress : quota choisi, sinon nombre de séances prévues cette semaine', () => {
+    const sessions = [mkSession('s1', MON, ['e'], { playlistId: 'pl-back' }), mkSession('s2', THU, ['e'], { playlistId: 'pl-x' })];
+    const fromPlan = quotaProgress(base(), sessions, MON);
+    expect(fromPlan).toEqual({ target: 3, done: 2, remaining: 1, pct: 66.7, reached: false, source: 'plan' });
+    const chosen = quotaProgress((setWeeklyQuota(base(), 2) as { plan: ReturnType<typeof base> }).plan, sessions, MON);
+    expect(chosen).toEqual({ target: 2, done: 2, remaining: 0, pct: 100, reached: true, source: 'quota' });
+  });
+  it('quotaProgress : dépassé = 100 % max, séances sans date ou d’une autre semaine ignorées, aucun objectif = null', () => {
+    const sessions = [
+      mkSession('a', MON, ['e']), mkSession('b', WED, ['e']), mkSession('c', THU, ['e']), mkSession('d', SAT, ['e']),
+      mkSession('old', null, ['e']), mkSession('prev', '2026-03-10', ['e']),
+    ];
+    const p = (setWeeklyQuota(emptyPlan(), 3) as { plan: ReturnType<typeof base> }).plan;
+    expect(quotaProgress(p, sessions, MON)).toMatchObject({ done: 4, remaining: 0, pct: 100, reached: true });
+    expect(quotaProgress(emptyPlan(), sessions, MON)).toBeNull();
   });
 });

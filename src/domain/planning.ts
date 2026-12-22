@@ -7,7 +7,7 @@ import { weekStartOf } from './stats';
 import type { Plan, Session } from './types';
 
 export function emptyPlan(): Plan {
-  return { template: Array.from({ length: 7 }, () => []), overrides: {} };
+  return { template: Array.from({ length: 7 }, () => []), overrides: {}, weeklyQuota: null };
 }
 
 const dedupe = (ids: readonly string[]): string[] => [...new Set(ids)];
@@ -26,7 +26,7 @@ export function weekdayOf(dateISO: string): number {
 export function setTemplateDay(plan: Plan, weekday: number, playlistIds: readonly string[]): Plan {
   if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new RangeError(`Jour invalide : ${weekday}`);
   const template = plan.template.map((d, i) => (i === weekday ? dedupe(playlistIds) : [...d]));
-  return { template, overrides: { ...plan.overrides } };
+  return { ...plan, template, overrides: { ...plan.overrides } };
 }
 
 /** Playlists prévues à une date : l'ajustement de ce jour prime sur le gabarit. */
@@ -46,6 +46,7 @@ export function moveSession(plan: Plan, fromDate: string, toDate: string, playli
   return {
     ok: true,
     plan: {
+      ...plan,
       template: plan.template.map((d) => [...d]),
       overrides: {
         ...plan.overrides,
@@ -59,13 +60,13 @@ export function moveSession(plan: Plan, fromDate: string, toDate: string, playli
 export function clearOverride(plan: Plan, dateISO: string): Plan {
   const overrides = { ...plan.overrides };
   delete overrides[dateISO];
-  return { template: plan.template.map((d) => [...d]), overrides };
+  return { ...plan, template: plan.template.map((d) => [...d]), overrides };
 }
 
 /** Supprime les ajustements antérieurs à `beforeDate` (le plan ne doit pas grossir indéfiniment). */
 export function pruneOverrides(plan: Plan, beforeDate: string): Plan {
   const overrides = Object.fromEntries(Object.entries(plan.overrides).filter(([d]) => d >= beforeDate));
-  return { template: plan.template.map((d) => [...d]), overrides };
+  return { ...plan, template: plan.template.map((d) => [...d]), overrides };
 }
 
 /** Retire d'un plan les playlists qui n'existent plus. */
@@ -73,6 +74,7 @@ export function sanitizePlan(plan: Plan, existingPlaylistIds: readonly string[])
   const keep = new Set(existingPlaylistIds);
   const f = (ids: readonly string[]): string[] => ids.filter((id) => keep.has(id));
   return {
+    ...plan,
     template: plan.template.map(f),
     overrides: Object.fromEntries(Object.entries(plan.overrides).map(([d, ids]) => [d, f(ids)])),
   };
@@ -152,4 +154,42 @@ export function weekProgress(plan: Plan, sessions: readonly Session[], weekStart
   const plannedCount = days.reduce((n, d) => n + d.planned.length, 0);
   const doneCount = days.reduce((n, d) => n + d.planned.filter((p) => p.status === 'done').length, 0);
   return { days, plannedCount, doneCount, extra: inWeek.filter((s) => !used.has(s.id)) };
+}
+
+export type QuotaResult = { ok: true; plan: Plan } | { ok: false; error: string };
+
+/** Définit (ou retire avec null) le quota de séances par semaine. */
+export function setWeeklyQuota(plan: Plan, quota: number | null): QuotaResult {
+  if (quota !== null && !(Number.isInteger(quota) && quota >= 1 && quota <= 14)) {
+    return { ok: false, error: 'Le quota doit être un nombre entier de séances entre 1 et 14 par semaine.' };
+  }
+  return { ok: true, plan: { ...plan, template: plan.template.map((d) => [...d]), overrides: { ...plan.overrides }, weeklyQuota: quota } };
+}
+
+export interface QuotaProgress {
+  target: number;
+  done: number;
+  remaining: number;
+  /** 0 à 100, une décimale. */
+  pct: number;
+  reached: boolean;
+  /** « quota » = choisi par l'utilisateur ; « plan » = nombre de séances prévues cette semaine. */
+  source: 'quota' | 'plan';
+}
+
+/** Séances faites cette semaine (toutes playlists) par rapport au quota. null s'il n'y a aucun objectif. */
+export function quotaProgress(plan: Plan, sessions: readonly Session[], weekStart: string): QuotaProgress | null {
+  const planned = weekPlan(plan, weekStart).reduce((n, d) => n + d.playlistIds.length, 0);
+  const target = plan.weeklyQuota ?? planned;
+  if (target <= 0) return null;
+  const end = addDays(weekStart, 6);
+  const done = sessions.filter((s) => s.date !== null && s.date >= weekStart && s.date <= end).length;
+  return {
+    target,
+    done,
+    remaining: Math.max(0, target - done),
+    pct: Math.min(100, Math.round((done / target) * 1000) / 10),
+    reached: done >= target,
+    source: plan.weeklyQuota !== null ? 'quota' : 'plan',
+  };
 }

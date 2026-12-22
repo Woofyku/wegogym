@@ -3,10 +3,11 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type Exercise, type Playlist, type Session } from '../domain/types';
+import { ALL_SET_TAGS, type Exercise, type Plan, type Playlist, type Session } from '../domain/types';
+import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-export const BACKUP_VERSION = 2 as const;
+export const BACKUP_VERSION = 3 as const;
 export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
@@ -135,6 +136,18 @@ export const MediaSchema = z
   })
   .strict();
 
+export const PlanSchema = z
+  .object({
+    /** 7 jours (lundi → dimanche), chacun avec les playlists prévues. */
+    template: z.array(z.array(id).max(10)).length(7),
+    /** Ajustements par date réelle ; clés validées (pas de __proto__). */
+    overrides: z
+      .record(isoDate, z.array(id).max(10))
+      .refine((o) => Object.keys(o).length <= 800, 'trop d’ajustements'),
+    weeklyQuota: z.number().int().min(1).max(14).nullable(),
+  })
+  .strict();
+
 const BackupSchema = z
   .object({
     app: z.literal('wegogym'),
@@ -144,6 +157,7 @@ const BackupSchema = z
     playlists: z.array(PlaylistSchema).max(1000),
     sessions: z.array(SessionSchema).max(20000),
     media: z.array(MediaSchema).max(500),
+    plan: PlanSchema,
   })
   .strict();
 
@@ -155,6 +169,7 @@ export interface Backup {
   playlists: Playlist[];
   sessions: Session[];
   media: BackupMedia[];
+  plan: Plan;
 }
 
 export interface BackupMedia {
@@ -164,7 +179,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -175,6 +190,7 @@ export function createBackup(
     playlists: data.playlists,
     sessions: data.sessions,
     media: data.media ?? [],
+    plan: data.plan ?? emptyPlan(),
   };
 }
 
@@ -227,6 +243,10 @@ export function parseBackup(raw: string): ParseResult {
     if (!bytes || bytes.length > IMAGE_MAX_BYTES || real !== m.mime) {
       return { ok: false, error: `L'image « ${m.id} » est invalide (contenu ou type d'image incorrect).` };
     }
+  }
+  const playlistIds = new Set(data.playlists.map((p) => p.id));
+  for (const ref of [...data.plan.template.flat(), ...Object.values(data.plan.overrides).flat()]) {
+    if (!playlistIds.has(ref)) return { ok: false, error: `Le planning référence une playlist inconnue : ${ref}.` };
   }
   const mediaIds = new Set(data.media.map((m) => m.id));
   for (const e of data.exercises) {
