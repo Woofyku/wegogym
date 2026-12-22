@@ -9,25 +9,26 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Plateforme | PWA installable, fonctionne hors-ligne |
 | Données | Local d'abord (IndexedDB). Export/import JSON. Synchro cloud : plus tard |
 | Import | Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
-| `+` | **Poids poulie** ≈ **2,3 kg** par `+` (`++` = 4,6 kg), réglable par exo |
+| `+` | **Supprimé** : plus de poids poulie. Un `+` dans un carnet reste seulement dans la note de la série |
+| Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg (à confirmer), `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
 | Lecture | `1x 12 (39+)` = 12 reps à 39+ kg (ancien style) ; `1x 40 (6)` = 40 kg × 6 reps (récent) |
 | V1 | Dictionnaire (image, description, muscles, machine / poulie / poids), playlists modulables, **planning hebdomadaire**, saisie rapide (séries, dégressives, notes), rappel de la dernière perf, suggestions de progression, accueil avec récap, historique filtrable et graphiques |
-| Vocabulaire | **Warm-up** (pas « chauffe »), **poids poulie** (pas « micro-disque »), noms d'exos et de muscles **en anglais** (Bench press, Lats, Rear delts…) |
+| Vocabulaire | **Warm-up** (pas « chauffe »), noms d'exos et de muscles **en anglais** (Bench press, Lats, Rear delts…) |
 | Retiré | « Kiff », « douleur » et « ressenti » : supprimés du modèle, de la sauvegarde, de la progression et des écrans |
 | Hors V1 | Chrono de repos, nutrition |
-| Notation des séries | **Affichage** partout dans l'appli : **`reps *poids`** — `12 *45`, `10 *100`, `8-10 *25`, `*14` ; le **`+`** (poids poulie) se colle derrière le poids : `12 *45+`. Le séparateur est la constante `SET_SEP` (`src/domain/format.ts`), modifiable en un seul endroit. **Lecture** des carnets : le parseur lit toujours le `x` (`12 x45+`). Jamais de « × » |
-| Poids poulie | Plus de colonne : un petit bouton **`+`** à côté du poids (un appui = `+`, deux = `++`) |
+| Notation des séries | **Affichage** : un tableau à deux colonnes **REPS** et **WEIGHT** (reps en Inter gras encre, poids en Newsreader brique), repère à gauche (**W** warm-up, **D** drop set, numéro = série de travail), icônes modifier / supprimer à droite ; en texte, `12 reps · 45 kg` (`formatSet`). **Lecture** des carnets : le parseur lit toujours `reps xpoids` (`12 x45`). Jamais de « × » ni de `*` |
 | Alternative `OU` | Se choisit **parmi les exos existants** ; la première est l'alternative **par défaut** (un geste pour basculer), modifiable à tout moment — dans la playlist et en séance |
-| Séries | Supprimer, modifier, ajouter. L'ajout propose **Warm-up**, **Drop set** ou **Work set**, ajoutés **vides** : aucune charge n'est suggérée ; une série laissée vide est retirée à la fin de la séance. Sur mobile : glisser une ligne **à droite = supprimer**, **à gauche = modifier** |
-| Objectif de charge | Un objectif en kg **par exo** (barre de progression sur la fiche, la séance et l'accueil) |
+| Séries | Supprimer, modifier, ajouter. L'ajout propose **Warm-up**, **Drop set** ou **Work set**, ajoutés **vides** : aucune charge n'est suggérée ; une série laissée vide est retirée à la fin de la séance. Modifier / supprimer par deux icônes en fin de ligne (pas de glisser) |
+| Objectif de charge | Un objectif en kg **par exo**, **toujours sur un échelon** de la machine ; dessiné en **petites barres** (une par échelon, `goalSteps`) sur la fiche et l'accueil, barre continue pour un exo en poids libre |
+| Réglage machine | **Vide par défaut** ; un petit `+ Setup` ouvre un champ texte libre (plusieurs réglages possibles, 80 caractères max) ; mémorisé par exo (`setDefaultSetup`) et repris d'une séance à l'autre |
 | Jours d'entraînement | **Choisis semaine par semaine** (pas forcément les mêmes) : `defaultDays` (option « Repeat every week ») + `weekDays` par semaine ; l'objectif de séances de la semaine = nombre de jours choisis, sinon séances prévues |
 | Course à pied | Suivi à part : sorties (date, distance et durée facultatives), objectif de sorties par semaine (`weeklyRuns`, 1 à 7), ligne **Running** sur l'accueil |
-| Accueil | Semaine et jours choisis, **combien de fois chaque muscle est travaillé** cette semaine (points seulement, pas de colonne de séries), course, progressions à tenter, objectifs de charge |
+| Accueil | Semaine et jours choisis, **combien de fois chaque muscle est travaillé** cette semaine (points seulement, pas de colonne de séries), course, **les 3 premiers exos de la prochaine séance** (dernières séries, charge conseillée : `nextPreview`), objectifs de charge en barres segmentées |
 | Playlists | Créer, modifier, supprimer ; **tags de muscles** modifiables (par défaut déduits des exos) ; trois deltoïdes distincts : Front / Lateral / Rear delts |
 | Interface | **Entièrement en anglais** ; sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Cliquables : une barre de semaine ouvre le récap des séances de la semaine ; un point de courbe d'exo ouvre la séance correspondante |
-| Illustrations d'exos | **Aucune photo/GIF à ajouter soi-même** : illustrations fournies par l'appli, **toutes dans le même style** (générées par IA image faute de source publique libre et homogène), embarquées dans l'appli, aucun appel réseau à l'exécution |
-| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Directions A (Carnet), B, C proposées, puis D « Carnet clair » (papier crème) puis **E « Brick & Stone »** : accent brique conservé, fond neutre `#F3F3F1` (alternative F : fond blanc) — en attente de validation |
+| Illustrations d'exos | **103 illustrations fournies par l'appli, toutes dans le même style** (générées par IA image faute de source publique libre et homogène, fond normalisé), WebP 512 px **embarquées** dans `public/exercises/`, aucun appel réseau à l'exécution |
+| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Directions A (Carnet), B, C proposées, puis D « Carnet clair » (papier crème) puis **E « Brick & Stone »** : accent brique conservé, fond neutre `#F3F3F1` — **palette gardée** ; interface **plate** (sans cartes arrondies) à valider |
 | Hébergement | GitHub + GitHub Pages, CI |
 
 ## 2. Grammaire du carnet
@@ -48,7 +49,7 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 | `2x 54`, `3x 73` | N séries (N ≤ 4) |
 | `15x 45+`, `20x 4.5` | N ≥ 5 → ce sont des **reps** |
 | `2x 12x 59`, `2x 10 x15` | séries × reps × poids |
-| `45+`, `52++` | Micro-disques (2,3 kg chacun) |
+| `45+`, `52++` | Le poids est lu tel quel (45, 52) ; les `+` restent dans la note de la série |
 | `a > b`, `-> b`, `> dégressive` | Série dégressive (enchaînée sans repos) ; sans valeur : série vide à compléter |
 | `15x 39+ 45+ 52+` | Nombres nus : mêmes reps que la série précédente (**à vérifier**) |
 | `slow`, `very slow`, `tempo`, `max`, `squeeze`, `unilatéral`, `myo`, `explosif`, `aide`, `excentrique`, `iso`, `A MONTER` | Tags de série (`A MONTER` = objectif de progression) |
@@ -64,15 +65,15 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 
 ## 3. Modèle de données
 
-- **Exercise** : nom (anglais), alias, muscle principal, **muscles secondaires**, matériel, poids du corps, `plusKg`, **objectif de charge** (`goalKg`, optionnel), dernier réglage, lien bibliothèque, **description** (la sienne, sinon celle de la bibliothèque) et image. Ids déterministes (`lib-…`, `ex-…`) → import idempotent.
+- **Exercise** : nom (anglais), alias, muscle principal, **muscles secondaires**, matériel, poids du corps, `weightSteps` (échelons ; `null` = poids libre), **objectif de charge** (`goalKg`, optionnel), dernier réglage, lien bibliothèque, **description** (la sienne, sinon celle de la bibliothèque) et image. Ids déterministes (`lib-…`, `ex-…`) → import idempotent.
 - **Playlist** : gabarit fixe = liste ordonnée de **créneaux** ; un créneau = exo principal + alternatives (`OU`) + drapeau superset ; **tags de muscles** (`muscles`, `null` = déduits des exos).
 - **Run** : une course (date, distance, durée, note), table à part.
 - **Plan** : gabarit de semaine (lundi → dimanche → playlists) + ajustements par date qui ne modifient jamais le gabarit + **jours d'entraînement** (`defaultDays`, `weekDays` par lundi de semaine) + **objectif de courses** (`weeklyRuns`). Enregistré localement, validé (7 jours, dates réelles, lundis réels, jours 0-6 triés sans doublon, playlists existantes), purgé de lui-même (playlists disparues, semaines passées).
 - **Session** : copie modulable d'une playlist (alternative choisie, exos ajoutés/retirés, superset), date (ou `null` = historique sans date), heures de début/fin, notes, **note pour la prochaine séance** (séance et exo).
-- **SetEntry** : warm-up/travail, poids, `+` (poids poulie), reps (ou fourchette), approx, dégressive, tags, note.
+- **SetEntry** : warm-up/travail, poids, reps (ou fourchette), approx, dégressive, tags, note.
 - **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG). Conservé pour d'éventuelles images personnelles, mais non mis en avant : les illustrations viennent de l'appli.
 - **Sauvegarde** : JSON **version 3** (exos, playlists, séances, images, planning, courses), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
-- Charge réelle = `poids + (nb de +) × plusKg`.
+- Charge = le poids saisi (plus de calcul de poids poulie).
 
 ### Descriptions et images d'exercices
 
@@ -101,18 +102,22 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Dictionnaire** : recherche (sans « nombre × nombre »), **filtre par muscle uniquement**, vignettes illustrées, fiche avec description, illustration, schéma des muscles, **objectif de charge** et sa progression, ajout manuel d'un exo.
 - **Historique** : séances datées avec un **récap** (durée, séries, volume, muscles, records, évolution vs séance précédente de la même playlist), note pour la prochaine fois, filtre par playlist ou tout l'historique ; graphiques par exo, volume et séries par semaine, équilibre musculaire — **cliquables** vers le récap des séances.
 - **Import** : revue des lignes douteuses.
-- **Réglages** : sauvegarde/restauration (images incluses), valeur du poids poulie `+`.
+- **Réglages** : sauvegarde/restauration (images incluses).
 - Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
 
 ## 7. Feuille de route
 
 1. ✅ Cadrage
 2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
-3. ⏳ Charte graphique **E « Brick & Stone »** (fond neutre) et 17 maquettes en anglais ; illustrations d'exos à générer dans un style unique (bloqué : offre gratuite Gemini sans quota d'image)
+3. ✅ Charte **E « Brick & Stone »** en version **plate** (17 maquettes en anglais, à valider) ; ✅ 103 illustrations d'exos dans un style unique, embarquées
+3b. ✅ Domaine : échelons de poids (stack Basic-Fit, haltères), objectifs par échelon, plus de `+` poids poulie, aperçu de la prochaine séance, réglage machine éditable
 4. UI de la V1 (TDD + composants testés)
 5. E2E mobile, Lighthouse, tests visuels, publication GitHub Pages
 6. Phase 2 : nutrition
 
 ## 8. Questions ouvertes
 
-Voir le message de livraison de la session (choix de la charte, playlist WE GO GYM de 29 créneaux à scinder, exos Smith / sans muscle à compléter).
+- **Haltères** : échelle supposée de 2 en 2 kg (2 à 50 kg). À confirmer (la salle a-t-elle des pas de 2,5 kg ?).
+- **Machines à pas différent** (hip abduction / adduction, butterfly, seated row : environ 6,6 kg) : traitées en poids libre faute d'échelle connue ; une échelle propre à chaque machine est possible (`setWeightSteps`).
+- Playlist WE GO GYM de 29 créneaux à scinder ; exos Smith / sans muscle à compléter.
+- Illustrations : quelques-unes ne sont pas parfaites (barre de `Reverse curl`, mannequins à fond blanc) ; elles se régénèrent une à une avec `--only slug --force`.
