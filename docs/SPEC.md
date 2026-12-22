@@ -15,15 +15,19 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Vocabulaire | **Warm-up** (pas « chauffe »), **poids poulie** (pas « micro-disque »), noms d'exos et de muscles **en anglais** (Bench press, Lats, Rear delts…) |
 | Retiré | « Kiff », « douleur » et « ressenti » : supprimés du modèle, de la sauvegarde, de la progression et des écrans |
 | Hors V1 | Chrono de repos, nutrition |
-| Notation des séries | Partout dans l'appli (saisie, historique, séances passées) : **`reps xpoids`**, comme le carnet — `12 x45`, `10 x100`, `8-10 x25`, `x14` ; le **`+`** (poids poulie) se colle derrière le poids : `12 x45+`. Jamais de « × » ni d'espace après le x |
+| Notation des séries | **Affichage** partout dans l'appli : **`reps *poids`** — `12 *45`, `10 *100`, `8-10 *25`, `*14` ; le **`+`** (poids poulie) se colle derrière le poids : `12 *45+`. Le séparateur est la constante `SET_SEP` (`src/domain/format.ts`), modifiable en un seul endroit. **Lecture** des carnets : le parseur lit toujours le `x` (`12 x45+`). Jamais de « × » |
 | Poids poulie | Plus de colonne : un petit bouton **`+`** à côté du poids (un appui = `+`, deux = `++`) |
 | Alternative `OU` | Se choisit **parmi les exos existants** ; la première est l'alternative **par défaut** (un geste pour basculer), modifiable à tout moment — dans la playlist et en séance |
-| Séries | Supprimer, modifier, ajouter. L'ajout propose **warm-up**, **dégressive** ou **série de travail**, pré-remplie (warm-up ≈ 50 % de la charge de travail, dégressive ≈ 75 % de la dernière série), valeurs modifiables |
+| Séries | Supprimer, modifier, ajouter. L'ajout propose **Warm-up**, **Drop set** ou **Work set**, ajoutés **vides** : aucune charge n'est suggérée ; une série laissée vide est retirée à la fin de la séance. Sur mobile : glisser une ligne **à droite = supprimer**, **à gauche = modifier** |
 | Objectif de charge | Un objectif en kg **par exo** (barre de progression sur la fiche, la séance et l'accueil) |
-| Accueil | Quota de séances par semaine (ou séances prévues), **combien de fois chaque muscle est travaillé** cette semaine (séances, séries, travail indirect), objectifs de charge |
+| Jours d'entraînement | **Choisis semaine par semaine** (pas forcément les mêmes) : `defaultDays` (option « Repeat every week ») + `weekDays` par semaine ; l'objectif de séances de la semaine = nombre de jours choisis, sinon séances prévues |
+| Course à pied | Suivi à part : sorties (date, distance et durée facultatives), objectif de sorties par semaine (`weeklyRuns`, 1 à 7), ligne **Running** sur l'accueil |
+| Accueil | Semaine et jours choisis, **combien de fois chaque muscle est travaillé** cette semaine (points seulement, pas de colonne de séries), course, progressions à tenter, objectifs de charge |
+| Playlists | Créer, modifier, supprimer ; **tags de muscles** modifiables (par défaut déduits des exos) ; trois deltoïdes distincts : Front / Lateral / Rear delts |
+| Interface | **Entièrement en anglais** ; sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Cliquables : une barre de semaine ouvre le récap des séances de la semaine ; un point de courbe d'exo ouvre la séance correspondante |
 | Illustrations d'exos | **Aucune photo/GIF à ajouter soi-même** : illustrations fournies par l'appli, **toutes dans le même style** (générées par IA image faute de source publique libre et homogène), embarquées dans l'appli, aucun appel réseau à l'exécution |
-| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Directions A (Carnet), B, C proposées, puis **D « Carnet clair »** = mix A + C (papier chaud + cartes blanches, titres serif, vert) — en attente de validation |
+| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Directions A (Carnet), B, C proposées, puis D « Carnet clair » (papier crème) puis **E « Brick & Stone »** : accent brique conservé, fond neutre `#F3F3F1` (alternative F : fond blanc) — en attente de validation |
 | Hébergement | GitHub + GitHub Pages, CI |
 
 ## 2. Grammaire du carnet
@@ -61,12 +65,13 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 ## 3. Modèle de données
 
 - **Exercise** : nom (anglais), alias, muscle principal, **muscles secondaires**, matériel, poids du corps, `plusKg`, **objectif de charge** (`goalKg`, optionnel), dernier réglage, lien bibliothèque, **description** (la sienne, sinon celle de la bibliothèque) et image. Ids déterministes (`lib-…`, `ex-…`) → import idempotent.
-- **Playlist** : gabarit fixe = liste ordonnée de **créneaux** ; un créneau = exo principal + alternatives (`OU`) + drapeau superset.
-- **Plan** : gabarit de semaine (lundi → dimanche → playlists) + ajustements par date qui ne modifient jamais le gabarit + **quota de séances par semaine** (`weeklyQuota`, 1 à 14, sinon = séances prévues). Enregistré localement, validé (7 jours, dates réelles, playlists existantes), supprimé de lui-même quand une playlist disparaît.
+- **Playlist** : gabarit fixe = liste ordonnée de **créneaux** ; un créneau = exo principal + alternatives (`OU`) + drapeau superset ; **tags de muscles** (`muscles`, `null` = déduits des exos).
+- **Run** : une course (date, distance, durée, note), table à part.
+- **Plan** : gabarit de semaine (lundi → dimanche → playlists) + ajustements par date qui ne modifient jamais le gabarit + **jours d'entraînement** (`defaultDays`, `weekDays` par lundi de semaine) + **objectif de courses** (`weeklyRuns`). Enregistré localement, validé (7 jours, dates réelles, lundis réels, jours 0-6 triés sans doublon, playlists existantes), purgé de lui-même (playlists disparues, semaines passées).
 - **Session** : copie modulable d'une playlist (alternative choisie, exos ajoutés/retirés, superset), date (ou `null` = historique sans date), heures de début/fin, notes, **note pour la prochaine séance** (séance et exo).
 - **SetEntry** : warm-up/travail, poids, `+` (poids poulie), reps (ou fourchette), approx, dégressive, tags, note.
 - **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG). Conservé pour d'éventuelles images personnelles, mais non mis en avant : les illustrations viennent de l'appli.
-- **Sauvegarde** : JSON **version 3** (exos, playlists, séances, images, planning), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
+- **Sauvegarde** : JSON **version 3** (exos, playlists, séances, images, planning, courses), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
 - Charge réelle = `poids + (nb de +) × plusKg`.
 
 ### Descriptions et images d'exercices
@@ -85,15 +90,15 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 
 ## 5. Progression
 
-Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (`+` pour poulies/machines, 2,5 kg barre, 2 kg haltères). `A MONTER` force la montée. Aucune règle liée au ressenti.
+Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (`+` pour poulies/machines, 2,5 kg barre, 2 kg haltères). Le tag « to increase » (`A MONTER` dans le carnet) force la montée. Aucune règle liée au ressenti.
 
 ## 6. Écrans V1
 
 - **Accueil** : prochaine séance prévue (et démarrage en un geste), semaine en cours (faites / manquées / à venir) avec **quota de séances**, **muscles travaillés cette semaine** (nombre de séances et de séries, ceux qui restent à faire), volume vs semaine précédente, dernière séance résumée, exos à monter, **objectifs de charge**, records récents.
-- **Planning** : séances par jour de la semaine, ajustables semaine par semaine (déplacer sans toucher au gabarit).
-- **Séance en cours** : exos de la playlist, alternative `OU` par défaut en un geste (ou autre exo existant), superset, ajout/retrait d'un exo, **modifier / supprimer / ajouter une série** (warm-up, dégressive ou travail, pré-remplies), notes, muscles travaillés, dernière séance de l'exo (`12 x45+ | 11 x45+ | 10 x45+`), objectif de charge, suggestion de charge.
+- **Planning** : séances par jour de la semaine, ajustables semaine par semaine (déplacer sans toucher au gabarit) ; **jours d'entraînement choisis chaque semaine**.
+- **Séance en cours** : exos de la playlist, alternative `OU` par défaut en un geste (ou autre exo existant), superset, ajout/retrait d'un exo, **modifier / supprimer / ajouter une série** (Warm-up, Drop set ou Work set, vides ; glisser à droite = supprimer, à gauche = modifier), notes, rappel `LAST 12 *45+ | 11 *45+` (les 1-2 plus lourdes séries de travail de la dernière séance), objectif de charge.
 - **Playlists** : créer, renommer, réordonner, superset, **alternative `OU` choisie parmi les exos existants (défaut modifiable)**, ajouter un exo (de la base ou à créer) ; ajouter des exos pendant la séance sans modifier le gabarit.
-- **Dictionnaire** : recherche (sans « nombre × nombre »), filtres muscle / **Machine · Poulie · Poids libres**, vignettes illustrées, fiche avec description, illustration, schéma des muscles, **objectif de charge** et sa progression, ajout manuel d'un exo.
+- **Dictionnaire** : recherche (sans « nombre × nombre »), **filtre par muscle uniquement**, vignettes illustrées, fiche avec description, illustration, schéma des muscles, **objectif de charge** et sa progression, ajout manuel d'un exo.
 - **Historique** : séances datées avec un **récap** (durée, séries, volume, muscles, records, évolution vs séance précédente de la même playlist), note pour la prochaine fois, filtre par playlist ou tout l'historique ; graphiques par exo, volume et séries par semaine, équilibre musculaire — **cliquables** vers le récap des séances.
 - **Import** : revue des lignes douteuses.
 - **Réglages** : sauvegarde/restauration (images incluses), valeur du poids poulie `+`.
@@ -103,7 +108,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 
 1. ✅ Cadrage
 2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
-3. ⏳ Charte graphique : **D « Carnet clair »** (mix A + C) et 13 maquettes ; illustrations d'exos à générer dans un style unique
+3. ⏳ Charte graphique **E « Brick & Stone »** (fond neutre) et 17 maquettes en anglais ; illustrations d'exos à générer dans un style unique (bloqué : offre gratuite Gemini sans quota d'image)
 4. UI de la V1 (TDD + composants testés)
 5. E2E mobile, Lighthouse, tests visuels, publication GitHub Pages
 6. Phase 2 : nutrition
