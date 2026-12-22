@@ -283,7 +283,7 @@ describe('intégrité des playlists enregistrées', () => {
     await repo.upsertExercise(mkExercise('a'));
     await repo.upsertExercise(mkExercise('b'));
     await expect(repo.savePlaylist(mkPlaylist('p1', [['a'], ['fantome']]))).rejects.toThrow(/fantome/);
-    await expect(repo.savePlaylist(mkPlaylist('p2', [['a'], ['b', 'a']]))).rejects.toThrow(/deux fois|plusieurs fois/i);
+    await expect(repo.savePlaylist(mkPlaylist('p2', [['a'], ['b', 'a']]))).rejects.toThrow(/more than once/i);
     expect(await db.playlists.count()).toBe(0);
   });
   it('savePlaylist accepte une playlist cohérente, alternatives comprises', async () => {

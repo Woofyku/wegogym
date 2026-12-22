@@ -45,7 +45,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
   const { lastSets, plusKg, step } = input;
   const work = lastSets.filter((s) => s.kind === 'work' && !s.drop && s.weight !== null);
   if (work.length === 0) {
-    return { action: 'start', weight: null, reps: null, reason: 'Première fois : choisis une charge de départ.' };
+    return { action: 'start', weight: null, reps: null, reason: 'First time: pick a starting weight.' };
   }
 
   const eff = (s: SetEntry): number => effectiveWeight(s, plusKg) as number;
@@ -66,12 +66,12 @@ export function suggestNext(input: SuggestInput): Suggestion {
       action: 'increase',
       weight: r2(W + step),
       reps: range.min,
-      reason: `Tu avais noté A MONTER : passe à ${fmt(W + step)} kg.`,
+      reason: `You marked it to increase: go to ${fmt(W + step)} kg.`,
     };
   }
 
   if (repsList.length === 0) {
-    return { action: 'hold', weight: r2(W), reps: null, reason: 'Pas de reps notées : garde la même charge.' };
+    return { action: 'hold', weight: r2(W), reps: null, reason: 'No reps logged: keep the same weight.' };
   }
 
   const best = Math.max(...repsList);
@@ -82,7 +82,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
       action: 'increase',
       weight: r2(W + step),
       reps: range.min,
-      reason: `Haut de fourchette (${range.max} reps) atteint partout : monte à ${fmt(W + step)} kg.`,
+      reason: `Top of the range (${range.max} reps) hit on every set: go to ${fmt(W + step)} kg.`,
     };
   }
   if (best < range.min) {
@@ -90,7 +90,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
       action: 'hold',
       weight: r2(W),
       reps: range.min,
-      reason: `Sous ${range.min} reps : garde ${fmt(W)} kg jusqu'à les atteindre.`,
+      reason: `Under ${range.min} reps: keep ${fmt(W)} kg until you reach them.`,
     };
   }
   const target = step > 0 ? Math.min(range.max, best + 1) : best + 1;
@@ -98,6 +98,6 @@ export function suggestNext(input: SuggestInput): Suggestion {
     action: 'add_reps',
     weight: r2(W),
     reps: target,
-    reason: `Garde ${fmt(W)} kg et vise ${target} reps (record de la dernière séance : ${best}).`,
+    reason: `Keep ${fmt(W)} kg and aim for ${target} reps (last workout's best: ${best}).`,
   };
 }

@@ -57,25 +57,25 @@ describe('libellés muscles et matériel', () => {
     expect(muscleLabel('quads')).toBe('Quads');
     expect(muscleLabel('rear_delts')).toBe('Rear delts');
     expect(muscleLabel('upper_back')).toBe('Upper back');
-    expect(muscleLabel(null)).toBe('À compléter');
+    expect(muscleLabel(null)).toBe('To complete');
   });
 
   it('matériel : machine, poulie ou poids', () => {
     expect(equipmentLabel('machine')).toBe('Machine');
-    expect(equipmentLabel('cable')).toBe('Poulie');
-    expect(equipmentLabel('dumbbell')).toBe('Haltères');
-    expect(equipmentLabel('barbell')).toBe('Barre');
-    expect(equipmentLabel(null)).toBe('À compléter');
+    expect(equipmentLabel('cable')).toBe('Cable');
+    expect(equipmentLabel('dumbbell')).toBe('Dumbbell');
+    expect(equipmentLabel('barbell')).toBe('Barbell');
+    expect(equipmentLabel(null)).toBe('To complete');
   });
 
-  it('groupes de filtre : Machine / Poulie / Poids libres / Smith / Poids du corps', () => {
+  it('filter groups: Machine / Cable / Free weights / Smith / Bodyweight', () => {
     expect(equipmentGroup('machine')).toBe('machine');
     expect(equipmentGroup('cable')).toBe('cable');
     for (const e of ['barbell', 'dumbbell', 'ez_bar', 'plate'] as const) expect(equipmentGroup(e)).toBe('free');
     expect(equipmentGroup('smith')).toBe('smith');
     expect(equipmentGroup('bodyweight')).toBe('bodyweight');
     expect(equipmentGroup(null)).toBe('other');
-    expect(EQUIPMENT_GROUP_LABEL.free).toBe('Poids libres');
-    expect(EQUIPMENT_GROUP_LABEL.cable).toBe('Poulie');
+    expect(EQUIPMENT_GROUP_LABEL.free).toBe('Free weights');
+    expect(EQUIPMENT_GROUP_LABEL.cable).toBe('Cable');
   });
 });

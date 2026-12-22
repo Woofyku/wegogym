@@ -7,7 +7,7 @@ export type GoalResult = { ok: true; exercise: Exercise } | { ok: false; error: 
 /** Définit (ou retire avec null) l'objectif de charge d'un exo, en kg, arrondi à 0,1. */
 export function setGoal(ex: Exercise, kg: number | null): GoalResult {
   if (kg === null) return { ok: true, exercise: { ...ex, goalKg: null } };
-  if (!Number.isFinite(kg) || kg <= 0 || kg > 1000) return { ok: false, error: "L'objectif doit être compris entre 0,1 et 1000 kg." };
+  if (!Number.isFinite(kg) || kg <= 0 || kg > 1000) return { ok: false, error: "The goal must be between 0.1 and 1000 kg." };
   return { ok: true, exercise: { ...ex, goalKg: Math.round(kg * 10) / 10 } };
 }
 

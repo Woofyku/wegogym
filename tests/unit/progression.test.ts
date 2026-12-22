@@ -43,7 +43,7 @@ describe('suggestNext (double progression)', () => {
   it('respecte le tag A MONTER', () => {
     const s = suggestNext({ ...base, lastSets: [w(17, 14, { tags: ['to_increase'] })], range: { min: 12, max: 15 } });
     expect(s).toMatchObject({ action: 'increase', weight: 19.5 });
-    expect(s.reason).toMatch(/A MONTER/i);
+    expect(s.reason).toMatch(/to increase/i);
   });
 
   it('ignore chauffes et dégressives pour décider', () => {

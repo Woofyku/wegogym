@@ -44,7 +44,7 @@ describe('parseBackup — entrées hostiles', () => {
   it('rejette un fichier trop gros avant même de le parser', () => {
     const big = '{"app":"wegogym","pad":"' + 'x'.repeat(BACKUP_MAX_BYTES + 10) + '"}';
     const r = rejects(big);
-    if (!r.ok) expect(r.error).toMatch(/volumineux|taille/i);
+    if (!r.ok) expect(r.error).toMatch(/too large|MB/i);
   });
 
   it('rejette une autre appli ou une version inconnue', () => {

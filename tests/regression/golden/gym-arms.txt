@@ -9,7 +9,7 @@
   L16 Bar triceps pushdown [/] :: W?  •82  •10×82  •10×68[tempo]
   L19 Curl poulie fin de séance [/] :: W32  •10×54  •9×45[slow]  •32«reverse curl»
   L20 Curl grip poulie [/] :: W23  •32  •32  ↳32«reverse curl»
-! L21 SS Superset [/] :: W?  •54  •50  •45[slow]  ⚠ Nom de l'exercice du superset manquant
-! L24 Traps bench [/] :: •3×30  ⚠ « 3 x30 » : 3 reps ou 3 séries ?
+! L21 SS Superset [/] :: W?  •54  •50  •45[slow]  ⚠ Superset exercise name missing
+! L24 Traps bench [/] :: •3×30  ⚠ “3 x30”: 3 reps or 3 sets?
 ## bloc sans date
   L26 Nyan unilateral [/] :: •36  •36

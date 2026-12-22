@@ -117,11 +117,11 @@ export function createRepo(db: WegogymDB) {
 
     /** Fusionne `fromId` dans `toId` : réécrit séances et playlists, garde le nom en alias. */
     async mergeExercises(fromId: string, toId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
-      if (fromId === toId) return { ok: false, reason: 'Impossible de fusionner un exercice avec lui-même.' };
+      if (fromId === toId) return { ok: false, reason: 'An exercise cannot be merged into itself.' };
       return db.transaction('rw', db.exercises, db.sessions, db.playlists, db.media, async () => {
         const from = await db.exercises.get(fromId);
         const to = await db.exercises.get(toId);
-        if (!from || !to) return { ok: false as const, reason: 'Exercice introuvable.' };
+        if (!from || !to) return { ok: false as const, reason: 'Exercise not found.' };
         const sessions = await db.sessions.filter((s) => s.exercises.some((x) => x.exerciseId === fromId)).toArray();
         for (const s of sessions) {
           await db.sessions.put({
@@ -172,8 +172,8 @@ export function createRepo(db: WegogymDB) {
     async setExerciseImage(exerciseId: string, imageId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
       return db.transaction('rw', db.exercises, db.media, async () => {
         const ex = await db.exercises.get(exerciseId);
-        if (!ex) return { ok: false as const, error: 'Exercice introuvable.' };
-        if (imageId !== null && !(await db.media.get(imageId))) return { ok: false as const, error: 'Image introuvable.' };
+        if (!ex) return { ok: false as const, error: 'Exercise not found.' };
+        if (imageId !== null && !(await db.media.get(imageId))) return { ok: false as const, error: 'Image not found.' };
         const old = ex.imageId;
         await db.exercises.put({ ...ex, imageId });
         if (old && old !== imageId) await db.media.delete(old);
@@ -187,10 +187,10 @@ export function createRepo(db: WegogymDB) {
     async savePlaylist(p: Playlist): Promise<void> {
       const playlist = PlaylistSchema.parse(p) as Playlist;
       const ids = playlist.slots.flatMap((s) => s.exerciseIds);
-      if (new Set(ids).size !== ids.length) throw new Error('Un exercice est présent plusieurs fois (deux fois ou plus) dans la playlist.');
+      if (new Set(ids).size !== ids.length) throw new Error('An exercise appears more than once in the playlist.');
       const found = await db.exercises.bulkGet(ids);
       const missing = ids.filter((_, i) => !found[i]);
-      if (missing.length > 0) throw new Error(`Exercice(s) inconnu(s) dans la playlist : ${missing.join(', ')}`);
+      if (missing.length > 0) throw new Error(`Unknown exercise(s) in the playlist: ${missing.join(', ')}`);
       await db.playlists.put(playlist);
     },
     /** Supprime la playlist et la retire du planning. */
@@ -227,7 +227,7 @@ export function createRepo(db: WegogymDB) {
       const refs = [...new Set([...plan.template.flat(), ...Object.values(plan.overrides).flat()])];
       const found = await db.playlists.bulkGet(refs);
       const missing = refs.filter((_, i) => !found[i]);
-      if (missing.length > 0) throw new Error(`Playlist(s) inconnue(s) dans le planning : ${missing.join(', ')}`);
+      if (missing.length > 0) throw new Error(`Unknown playlist(s) in the plan: ${missing.join(', ')}`);
       await db.meta.put({ key: 'plan', value: plan });
     },
 
@@ -238,7 +238,7 @@ export function createRepo(db: WegogymDB) {
       const refs = [...new Set(session.exercises.flatMap((e) => [e.exerciseId, ...e.options]))];
       const found = await db.exercises.bulkGet(refs);
       const missing = refs.filter((_, i) => !found[i]);
-      if (missing.length > 0) throw new Error(`Exercice(s) inconnu(s) dans la séance : ${missing.join(', ')}`);
+      if (missing.length > 0) throw new Error(`Unknown exercise(s) in the workout: ${missing.join(', ')}`);
       await db.sessions.put(session);
     },
     getSession: (id: string): Promise<Session | undefined> => db.sessions.get(id),

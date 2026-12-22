@@ -7,7 +7,7 @@
   L8 OU Rowing horizontal au bout du banc [BACK/] :: •11+  •18
   L9 Sur le banc [BACK/] :: •18  •25[squeeze]
   L11 OU Rowing vertical unilatéral {hauteur 3 banc hauteur 17 poulie} [BACK/] :: •41  •45  •10-12×45+
-! L12 OU Rowing vertical unilatéral {hauteur 3 banc hauteur 14 poulie} [BACK/] :: •36  •41  •41+  ⚠ Alternative : nom repris de l'exercice précédent, à vérifier
+! L12 OU Rowing vertical unilatéral {hauteur 3 banc hauteur 14 poulie} [BACK/] :: •36  •41  •41+  ⚠ Alternative: name taken from the previous exercise, please check
   L13 Rear delt poulie [BACK/] :: •20×4.5  •4.5+  •4.5+  ↳?
   L15 Seated row [BACK/BICEPS] :: •79  •10-12×79[tempo]
   L18 Curl marteau [BACK/BICEPS] :: •16  •8×20  •16  •9×20«sur le côté»
@@ -27,4 +27,4 @@
   L51 Curl pupitre de dos [BACK/BICEPS] :: •14  •11×14  •10×12[unilateral]  •9×12«supination»
 ## bloc sans date
   L58 Barre squat [TRAPS/] :: •20[tempo]  •30  •30
-! L59 Haltères banc {h4} [TRAPS/] ::   ⚠ Aucune série reconnue
+! L59 Haltères banc {h4} [TRAPS/] ::   ⚠ No set recognised

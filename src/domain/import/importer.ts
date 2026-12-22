@@ -241,7 +241,7 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
         line: o.line,
         raw: o.text,
         status: 'orphan',
-        warnings: ['Texte non rattaché à un exercice'],
+        warnings: ['Text not attached to an exercise'],
       });
     }
     for (const p of doc.principles) principles.push({ doc: label, text: p });

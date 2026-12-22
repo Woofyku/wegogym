@@ -38,7 +38,7 @@ describe('validateImage', () => {
   it('refuse trop gros et vide', () => {
     const big = new Uint8Array(IMAGE_MAX_BYTES + 1);
     big.set(PNG.subarray(0, 8));
-    expect(validateImage(big)).toMatchObject({ ok: false, error: expect.stringMatching(/volumineu|taille/i) });
+    expect(validateImage(big)).toMatchObject({ ok: false, error: expect.stringMatching(/too large|MB/i) });
     expect(validateImage(new Uint8Array())).toMatchObject({ ok: false });
   });
 });

@@ -151,11 +151,11 @@ export function parseDocument(text: string): ParsedDocument {
           if (lastEx) {
             ex.name = lastEx.name;
             ex.alternativeOfPrevious = true;
-            ex.warnings.push("Alternative : nom repris de l'exercice précédent, à vérifier");
+            ex.warnings.push("Alternative: name taken from the previous exercise, please check");
           } else {
             ex.name = 'Alternative';
             ex.alternativeOfPrevious = false;
-            ex.warnings.push('Alternative sans exercice précédent');
+            ex.warnings.push('Alternative with no previous exercise');
           }
           ex.status = 'review';
         } else if (ex.alternativeOfPrevious && !lastEx) {
@@ -187,7 +187,7 @@ export function parseDocument(text: string): ParsedDocument {
     // ---- texte libre ----
     if (lastEx) {
       lastEx.notes.push(clean);
-      lastEx.warnings.push(`Ligne de suite rattachée : « ${clean} »`);
+      lastEx.warnings.push(`Continuation line attached: “${clean}”`);
       lastEx.status = 'review';
       log('continuation');
     } else {

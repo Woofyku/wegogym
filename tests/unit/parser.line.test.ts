@@ -549,7 +549,7 @@ describe('robustesse', () => {
 describe('régressions de performance (ReDoS)', () => {
   it('ne signale la parenthèse non fermée qu’une seule fois', () => {
     const e = parseExerciseLine('Nom : (((((x')!;
-    expect(e.warnings.filter((w) => /Parenthèse/.test(w))).toHaveLength(1);
+    expect(e.warnings.filter((w) => /Unclosed parenthesis/.test(w))).toHaveLength(1);
   });
   it('normalizeText reste linéaire sur de longs blancs', () => {
     const t0 = performance.now();

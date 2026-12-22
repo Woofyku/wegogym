@@ -199,8 +199,8 @@ export function weeklySeries(
   endWeekStart: string,
   weeks: number,
 ): WeekStat[] {
-  if (weekStartOf(endWeekStart) !== endWeekStart) throw new RangeError(`${endWeekStart} n'est pas un lundi`);
-  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 156) throw new RangeError('Nombre de semaines invalide (1 à 156).');
+  if (weekStartOf(endWeekStart) !== endWeekStart) throw new RangeError(`${endWeekStart} is not a Monday`);
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 156) throw new RangeError('Invalid number of weeks (1 to 156).');
   const byId = new Map(exercises.map((e) => [e.id, e]));
   const empty = (): Record<Muscle, number> => Object.fromEntries(ALL_MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
   const out: WeekStat[] = Array.from({ length: weeks }, (_, i) => ({
@@ -251,7 +251,7 @@ export interface MuscleFrequency {
 
 /** Combien de fois chaque muscle est travaillé dans la semaine (séances, séries, travail indirect). */
 export function weeklyMuscleFrequency(sessions: readonly Session[], exercises: readonly Exercise[], weekStart: string): MuscleFrequency[] {
-  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} n'est pas un lundi`);
+  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} is not a Monday`);
   const end = addDays(weekStart, 6);
   const byId = new Map(exercises.map((e) => [e.id, e]));
   const acc = new Map<Muscle, MuscleFrequency>();
@@ -290,7 +290,7 @@ export interface WeekDetail {
 
 /** Récap des séances d'une semaine : ouvert quand on clique sur une barre du graphique. */
 export function weekDetail(sessions: readonly Session[], exercises: readonly Exercise[], weekStart: string): WeekDetail {
-  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} n'est pas un lundi`);
+  if (weekStart !== weekStartOf(weekStart)) throw new RangeError(`${weekStart} is not a Monday`);
   const end = addDays(weekStart, 6);
   const inWeek = sessions.filter((s) => s.date !== null && s.date >= weekStart && s.date <= end).sort(compareSessions);
   const rows = inWeek.map((session) => ({ session, recap: sessionRecap(session, exercises, sessions) }));

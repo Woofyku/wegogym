@@ -28,12 +28,12 @@ export function sniffImage(b: Uint8Array): ImageMime | null {
 export type ImageCheck = { ok: true; mime: ImageMime } | { ok: false; error: string };
 
 export function validateImage(bytes: Uint8Array, declaredMime?: string): ImageCheck {
-  if (bytes.length === 0) return { ok: false, error: 'Image vide.' };
-  if (bytes.length > IMAGE_MAX_BYTES) return { ok: false, error: 'Image trop volumineuse (taille maximale : 1,5 Mo).' };
+  if (bytes.length === 0) return { ok: false, error: 'Empty image.' };
+  if (bytes.length > IMAGE_MAX_BYTES) return { ok: false, error: 'Image too large (1.5 MB maximum).' };
   const mime = sniffImage(bytes);
-  if (!mime) return { ok: false, error: "Format d'image non reconnu (JPEG, PNG, WebP ou GIF uniquement)." };
+  if (!mime) return { ok: false, error: "Unsupported image format (JPEG, PNG, WebP or GIF only)." };
   if (declaredMime !== undefined && declaredMime !== mime) {
-    return { ok: false, error: "Le type d'image annoncé ne correspond pas au contenu du fichier." };
+    return { ok: false, error: "The declared image type does not match the file content." };
   }
   return { ok: true, mime };
 }

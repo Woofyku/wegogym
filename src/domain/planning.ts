@@ -24,7 +24,7 @@ export function weekdayOf(dateISO: string): number {
 }
 
 export function setTemplateDay(plan: Plan, weekday: number, playlistIds: readonly string[]): Plan {
-  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new RangeError(`Jour invalide : ${weekday}`);
+  if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) throw new RangeError(`Invalid weekday: ${weekday}`);
   const template = plan.template.map((d, i) => (i === weekday ? dedupe(playlistIds) : [...d]));
   return { ...plan, template, overrides: { ...plan.overrides } };
 }
@@ -40,7 +40,7 @@ export type MoveResult = { ok: true; plan: Plan } | { ok: false; error: string }
 /** Déplace une séance prévue d'un jour à un autre (cette semaine seulement : le gabarit reste intact). */
 export function moveSession(plan: Plan, fromDate: string, toDate: string, playlistId: string): MoveResult {
   const from = plannedFor(plan, fromDate);
-  if (!from.includes(playlistId)) return { ok: false, error: "Cette séance n'est pas prévue ce jour-là." };
+  if (!from.includes(playlistId)) return { ok: false, error: "This workout is not planned for that day." };
   if (fromDate === toDate) return { ok: true, plan };
   const to = plannedFor(plan, toDate);
   return {
@@ -89,7 +89,7 @@ export interface PlannedDay {
 }
 
 export function weekPlan(plan: Plan, weekStart: string): PlannedDay[] {
-  if (weekStartOf(weekStart) !== weekStart) throw new RangeError(`${weekStart} n'est pas un lundi`);
+  if (weekStartOf(weekStart) !== weekStart) throw new RangeError(`${weekStart} is not a Monday`);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(weekStart, i);
     return { date, weekday: i, playlistIds: plannedFor(plan, date), overridden: date in plan.overrides };

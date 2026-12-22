@@ -188,7 +188,7 @@ function tokenize(text: string, warnings: string[]): Tok[] {
     else if (m[13] === '(' || m[13] === ')') {
       if (!strayParenWarned) {
         strayParenWarned = true;
-        warnings.push('Parenthèse non fermée');
+        warnings.push('Unclosed parenthesis');
       }
     }
     // autres caractères isolés (",", "-", "=", "*"…) : ignorés
@@ -377,7 +377,7 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
 
   function applyParen(p: ParenInfo, setReps: boolean): void {
     if (p.chainWarn) {
-      warnings.push(`« (${p.text}) » : enchaînement de charges à vérifier`);
+      warnings.push(`“(${p.text})”: chained weights, please check`);
       for (const s of group) s.note = mergeNote(s.note, p.text);
       return;
     }
@@ -580,7 +580,7 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
           const xt = at(j) as XTok;
           const W = at(j + 1) as NumTok;
           if (!hasPipe && isCount(tk) && tk.v <= 4 && xt.attR) {
-            warnings.push(`« ${tk.v} x${W.v} » : ${tk.v} reps ou ${tk.v} séries ?`);
+            warnings.push(`“${tk.v} x${W.v}”: ${tk.v} reps or ${tk.v} sets?`);
           }
           pending.push(...ws);
           emit(1, {
@@ -631,10 +631,10 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
             repsMax: prev.repsMax,
             approx: prev.approx,
           });
-          warnings.push(`« ${tk.v} » : mêmes reps que la série précédente (${prev.reps}) ?`);
+          warnings.push(`“${tk.v}”: same reps as the previous set (${prev.reps})?`);
         } else {
           emit(1, { weight: tk.v, plus: tk.plus });
-          if (!isKg) warnings.push(`Nombre isolé « ${tk.v} » : poids supposé`);
+          if (!isKg) warnings.push(`Lone number “${tk.v}”: assumed to be the weight`);
         }
         i += isKg ? 2 : 1;
         break;
@@ -743,7 +743,7 @@ export function parseExerciseLine(raw: string, lineNo = 1): ParsedExercise | nul
       section: null,
       subsection: null,
       status: 'unparsed',
-      warnings: ['Ligne illisible'],
+      warnings: ['Unreadable line'],
       alternativeOfPrevious: false,
       supersetWithPrevious: false,
       bodyweight: false,
@@ -770,7 +770,7 @@ function parseExerciseLineUnsafe(raw: string, lineNo: number): ParsedExercise | 
   if (/^\(.*\)$/.test(t) && (t.includes(':') || /\sx\d/i.test(t))) {
     t = t.slice(1, -1).trim();
     t = t.replace(/^(?:[-•*]\s+)+/, '');
-    warnings.push('Ligne entre parenthèses (exercice commenté ?)');
+    warnings.push('Line in parentheses (commented-out exercise?)');
   }
 
   let name: string;
@@ -804,7 +804,7 @@ function parseExerciseLineUnsafe(raw: string, lineNo: number): ParsedExercise | 
     name = (sm[1] ?? '').trim();
     if (!name) {
       name = 'Superset';
-      warnings.push("Nom de l'exercice du superset manquant");
+      warnings.push("Superset exercise name missing");
     }
   }
 
@@ -821,7 +821,7 @@ function parseExerciseLineUnsafe(raw: string, lineNo: number): ParsedExercise | 
   const bodyweight = /\bpdc\b|poids du corps|bodyweight/i.test(name);
   const res = parseSets(rest, { bodyweight });
   warnings.push(...res.warnings);
-  if (res.sets.length === 0) warnings.push('Aucune série reconnue');
+  if (res.sets.length === 0) warnings.push('No set recognised');
 
   return {
     name,

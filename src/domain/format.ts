@@ -6,13 +6,13 @@ export const TAG_LABEL: Record<SetTag, string> = {
   tempo: 'tempo',
   max: 'max',
   squeeze: 'squeeze',
-  unilateral: 'unilatéral',
+  unilateral: 'unilateral',
   myo: 'myo-reps',
-  explosive: 'explosif',
-  assisted: 'aidé',
-  eccentric: 'excentrique',
+  explosive: 'explosive',
+  assisted: 'assisted',
+  eccentric: 'eccentric',
   iso: 'iso',
-  to_increase: 'à monter',
+  to_increase: 'to increase',
 };
 
 export function formatWeight(weight: number | null, plus: number): string {
@@ -69,22 +69,22 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   lower_back: 'Lower back',
 };
 
-export const TO_COMPLETE = 'À compléter';
+export const TO_COMPLETE = 'To complete';
 
 export function muscleLabel(m: Muscle | null): string {
   return m === null ? TO_COMPLETE : MUSCLE_LABEL[m];
 }
 
 export const EQUIPMENT_LABEL: Record<Equipment, string> = {
-  barbell: 'Barre',
-  dumbbell: 'Haltères',
-  cable: 'Poulie',
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  cable: 'Cable',
   machine: 'Machine',
   smith: 'Smith',
-  bodyweight: 'Poids du corps',
-  ez_bar: 'Barre EZ',
-  plate: 'Disque',
-  other: 'Autre',
+  bodyweight: 'Bodyweight',
+  ez_bar: 'EZ bar',
+  plate: 'Plate',
+  other: 'Other',
 };
 
 export function equipmentLabel(e: Equipment | null): string {
@@ -116,9 +116,9 @@ export function equipmentGroup(e: Equipment | null): EquipmentGroup {
 
 export const EQUIPMENT_GROUP_LABEL: Record<EquipmentGroup, string> = {
   machine: 'Machine',
-  cable: 'Poulie',
-  free: 'Poids libres',
+  cable: 'Cable',
+  free: 'Free weights',
   smith: 'Smith',
-  bodyweight: 'Poids du corps',
-  other: 'Autre',
+  bodyweight: 'Bodyweight',
+  other: 'Other',
 };

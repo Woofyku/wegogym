@@ -103,10 +103,10 @@ function replaceAt(s: Session, i: number, ex: SessionExercise): Session {
 
 /** Bascule un exo sur une autre alternative de son créneau (« OU »), tant qu'aucune série n'est faite. */
 export function swapExercise(s: Session, index: number, to: string): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const cur = s.exercises[index]!;
-  if (!cur.options.includes(to)) return fail("Cet exercice n'est pas une alternative proposée.");
-  if (cur.sets.length > 0) return fail('Impossible de changer : des séries sont déjà enregistrées pour cet exercice.');
+  if (!cur.options.includes(to)) return fail("This exercise is not one of the listed alternatives.");
+  if (cur.sets.length > 0) return fail('Cannot switch: sets are already logged for this exercise.');
   const options = [cur.exerciseId, ...cur.options.filter((id) => id !== to)];
   return done(replaceAt(s, index, { ...cur, exerciseId: to, options, setup: null }));
 }
@@ -118,9 +118,9 @@ export function defaultReplacement(e: Pick<SessionExercise, 'options'>): string 
 
 /** Bascule sur l'alternative par défaut. */
 export function swapToDefault(s: Session, index: number): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const to = defaultReplacement(s.exercises[index]!);
-  if (to === null) return fail('Aucune alternative définie pour cet exercice.');
+  if (to === null) return fail('No alternative defined for this exercise.');
   return swapExercise(s, index, to);
 }
 
@@ -132,13 +132,13 @@ export interface AddExerciseOptions {
 
 /** Ajoute un exo en plus de la playlist (sans modifier le gabarit). */
 export function addExercise(s: Session, exerciseId: string, opts: AddExerciseOptions = {}): SessionResult {
-  if (!exerciseId) return fail('Exercice inconnu.');
-  if (s.exercises.length >= MAX_EXERCISES) return fail('Trop d’exercices dans cette séance.');
+  if (!exerciseId) return fail('Unknown exercise.');
+  if (s.exercises.length >= MAX_EXERCISES) return fail('Too many exercises in this workout.');
   if (s.exercises.some((e) => e.exerciseId === exerciseId || e.options.includes(exerciseId))) {
-    return fail('Cet exercice est déjà dans la séance.');
+    return fail('This exercise is already in the workout.');
   }
   const at = opts.at ?? s.exercises.length;
-  if (!Number.isInteger(at) || at < 0 || at > s.exercises.length) return fail('Position invalide.');
+  if (!Number.isInteger(at) || at < 0 || at > s.exercises.length) return fail('Invalid position.');
   const ex = blank({
     exerciseId,
     setup: opts.setup ?? null,
@@ -149,7 +149,7 @@ export function addExercise(s: Session, exerciseId: string, opts: AddExerciseOpt
 }
 
 export function removeExercise(s: Session, index: number): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const exercises = s.exercises.filter((_, i) => i !== index);
   // si le premier exo change, il ne peut plus être lié à un précédent
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
@@ -157,7 +157,7 @@ export function removeExercise(s: Session, index: number): SessionResult {
 }
 
 export function moveExercise(s: Session, from: number, to: number): SessionResult {
-  if (!inRange(s, from) || !inRange(s, to)) return fail('Position invalide.');
+  if (!inRange(s, from) || !inRange(s, to)) return fail('Invalid position.');
   const exercises = [...s.exercises];
   const [item] = exercises.splice(from, 1);
   exercises.splice(to, 0, item!);
@@ -166,16 +166,16 @@ export function moveExercise(s: Session, from: number, to: number): SessionResul
 }
 
 export function toggleSuperset(s: Session, index: number): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
-  if (index === 0) return fail('Le premier exercice ne peut pas être en superset avec le précédent.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  if (index === 0) return fail('The first exercise cannot be a superset with the previous one.');
   const cur = s.exercises[index]!;
   return done(replaceAt(s, index, { ...cur, supersetWithPrevious: !cur.supersetWithPrevious }));
 }
 
 export function setExerciseSetup(s: Session, index: number, setup: string | null): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const t = setup?.trim() ?? '';
-  if (t.length > 80) return fail('Réglage trop long.');
+  if (t.length > 80) return fail('Setting too long.');
   return done(replaceAt(s, index, { ...s.exercises[index]!, setup: t || null }));
 }
 
@@ -194,17 +194,17 @@ export interface SetInput {
 
 function checkSet(i: SetInput): string | null {
   if (i.weight !== undefined && i.weight !== null && !(Number.isFinite(i.weight) && i.weight >= 0 && i.weight <= MAX_WEIGHT)) {
-    return `Poids invalide (0 à ${MAX_WEIGHT} kg).`;
+    return `Invalid weight (0 to ${MAX_WEIGHT} kg).`;
   }
   for (const r of [i.reps, i.repsMax]) {
     if (r !== undefined && r !== null && !(Number.isInteger(r) && r >= 0 && r <= MAX_REPS)) {
-      return `Répétitions invalides (entier de 0 à ${MAX_REPS}).`;
+      return `Invalid reps (whole number from 0 to ${MAX_REPS}).`;
     }
   }
   if (i.plus !== undefined && !(Number.isInteger(i.plus) && i.plus >= 0 && i.plus <= MAX_PLUS)) {
-    return `Poids poulie invalide (0 à ${MAX_PLUS}).`;
+    return `Invalid cable weight (0 to ${MAX_PLUS}).`;
   }
-  if (i.note != null && i.note.length > 200) return 'Note de série trop longue.';
+  if (i.note != null && i.note.length > 200) return 'Set note too long.';
   return null;
 }
 
@@ -221,24 +221,24 @@ const toSet = (i: SetInput, drop: boolean): SetEntry => ({
 });
 
 export function addSet(s: Session, index: number, input: SetInput): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const bad = checkSet(input);
   if (bad) return fail(bad);
   const cur = s.exercises[index]!;
-  if (cur.sets.length >= MAX_SETS) return fail('Trop de séries pour cet exercice.');
+  if (cur.sets.length >= MAX_SETS) return fail('Too many sets for this exercise.');
   return done(replaceAt(s, index, { ...cur, sets: [...cur.sets, toSet(input, false)] }));
 }
 
 /** Ajoute une série dégressive : enchaînée sans repos à la dernière série de travail. */
 export function addDropSet(s: Session, index: number, input: SetInput): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const bad = checkSet(input);
   if (bad) return fail(bad);
   const cur = s.exercises[index]!;
   if (!cur.sets.some((x) => x.kind === 'work')) {
-    return fail('Une dégressive suit une série de travail : ajoutez d’abord une série.');
+    return fail('A drop set follows a work set: add a work set first.');
   }
-  if (cur.sets.length >= MAX_SETS) return fail('Trop de séries pour cet exercice.');
+  if (cur.sets.length >= MAX_SETS) return fail('Too many sets for this exercise.');
   return done(replaceAt(s, index, { ...cur, sets: [...cur.sets, toSet({ ...input, kind: 'work' }, true)] }));
 }
 
@@ -265,9 +265,9 @@ export function addTypedSet(s: Session, index: number, type: SetType): SessionRe
 }
 
 export function updateSet(s: Session, index: number, setIndex: number, patch: SetInput): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const cur = s.exercises[index]!;
-  if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= cur.sets.length) return fail('Série introuvable.');
+  if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= cur.sets.length) return fail('Set not found.');
   const bad = checkSet(patch);
   if (bad) return fail(bad);
   const old = cur.sets[setIndex]!;
@@ -286,9 +286,9 @@ export function updateSet(s: Session, index: number, setIndex: number, patch: Se
 }
 
 export function removeSet(s: Session, index: number, setIndex: number): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const cur = s.exercises[index]!;
-  if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= cur.sets.length) return fail('Série introuvable.');
+  if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= cur.sets.length) return fail('Set not found.');
   return done(replaceAt(s, index, { ...cur, sets: cur.sets.filter((_, k) => k !== setIndex) }));
 }
 
@@ -296,15 +296,15 @@ export function removeSet(s: Session, index: number, setIndex: number): SessionR
 
 function cleanNote(text: string): Result<{ text: string }> {
   const t = text.trim();
-  if (t.length === 0) return fail('La note est vide.');
-  if (t.length > MAX_NOTE) return fail(`Note trop longue (${MAX_NOTE} caractères maximum).`);
+  if (t.length === 0) return fail('The note is empty.');
+  if (t.length > MAX_NOTE) return fail(`Note too long (${MAX_NOTE} characters maximum).`);
   return { ok: true, text: t };
 }
 
 export function addNote(s: Session, text: string): SessionResult {
   const n = cleanNote(text);
   if (!n.ok) return n;
-  if (s.notes.length >= 50) return fail('Trop de notes.');
+  if (s.notes.length >= 50) return fail('Too many notes.');
   return done({ ...s, notes: [...s.notes, n.text] });
 }
 
@@ -316,7 +316,7 @@ export function setSessionNextTime(s: Session, text: string): SessionResult {
 }
 
 export function setExerciseNextTime(s: Session, index: number, text: string): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  if (!inRange(s, index)) return fail('Exercise not found.');
   const cur = s.exercises[index]!;
   if (text.trim() === '') return done(replaceAt(s, index, { ...cur, nextTime: null }));
   const n = cleanNote(text);
@@ -361,8 +361,8 @@ export function finishSession(s: Session, now: string): SessionResult {
   // les séries restées vides (ni charge ni reps) sont retirées, puis les exos sans série
   const isBlank = (x: SetEntry) => x.weight === null && x.reps === null;
   const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => !isBlank(x)) })).filter((e) => e.sets.length > 0);
-  if (exercises.length === 0) return fail('Ajoutez au moins une série avant de terminer la séance.');
-  if (s.startedAt !== null && now < s.startedAt) return fail("L'heure de fin précède le début de la séance.");
+  if (exercises.length === 0) return fail('Add at least one set before finishing the workout.');
+  if (s.startedAt !== null && now < s.startedAt) return fail("The end time is before the start of the workout.");
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
   return done({ ...s, exercises, endedAt: now });
 }

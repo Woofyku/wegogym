@@ -101,7 +101,7 @@ describe('modulable : OU, ajout, suppression, ordre, superset', () => {
   it('swapExercise refuse un exo hors du créneau ou après des séries', () => {
     expect(swapExercise(start(), 1, 'd')).toMatchObject({ ok: false });
     const withSet = ok(addSet(start(), 1, { weight: 50, reps: 10 })).session;
-    expect(swapExercise(withSet, 1, 'c')).toMatchObject({ ok: false, error: expect.stringMatching(/série/i) });
+    expect(swapExercise(withSet, 1, 'c')).toMatchObject({ ok: false, error: expect.stringMatching(/sets/i) });
   });
 
   it('addExercise ajoute un exo hors playlist (à la fin ou à une position)', () => {
@@ -249,7 +249,7 @@ describe('finishSession', () => {
   });
 
   it('refuse de terminer une séance sans aucune série', () => {
-    expect(finishSession(start(), NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/série/i) });
+    expect(finishSession(start(), NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/at least one set/i) });
   });
 
   it('refuse une fin antérieure au début', () => {

@@ -19,13 +19,13 @@ const text = (max: number, min = 0) =>
     .string()
     .min(min)
     .max(max)
-    .refine((s) => !FORBIDDEN_CHARS.test(s), 'caractères interdits');
+    .refine((s) => !FORBIDDEN_CHARS.test(s), 'forbidden characters');
 
 const id = z
   .string()
   .min(1)
   .max(100)
-  .regex(/^[A-Za-z0-9_-]+$/, 'identifiant invalide');
+  .regex(/^[A-Za-z0-9_-]+$/, 'invalid id');
 
 const isoDate = z
   .string()
@@ -167,7 +167,7 @@ export const PlanSchema = z
     /** Ajustements par date réelle ; clés validées (pas de __proto__). */
     overrides: z
       .record(isoDate, z.array(id).max(10))
-      .refine((o) => Object.keys(o).length <= 800, 'trop d’ajustements'),
+      .refine((o) => Object.keys(o).length <= 800, 'too many overrides'),
     /** Jours d'entraînement chaque semaine (0 = lundi … 6 = dimanche), sans doublon, triés. */
     defaultDays: days.nullable(),
     /** Jours choisis pour une semaine précise : la clé est un lundi réel. */
@@ -243,50 +243,50 @@ function dupes(ids: string[]): string | null {
 }
 
 export function parseBackup(raw: string): ParseResult {
-  if (typeof raw !== 'string' || raw.length === 0) return { ok: false, error: 'Fichier vide.' };
+  if (typeof raw !== 'string' || raw.length === 0) return { ok: false, error: 'Empty file.' };
   if (byteLength(raw) > BACKUP_MAX_BYTES) {
-    return { ok: false, error: 'Fichier trop volumineux (taille maximale : 25 Mo).' };
+    return { ok: false, error: 'File too large (25 MB maximum).' };
   }
   let json: unknown;
   try {
     json = JSON.parse(raw);
   } catch {
-    return { ok: false, error: "Ce fichier n'est pas un JSON valide." };
+    return { ok: false, error: "This file is not valid JSON." };
   }
   const parsed = BackupSchema.safeParse(json);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue ? issue.path.join('.') : '';
-    return { ok: false, error: `Sauvegarde invalide${where ? ` (${where})` : ''} : ${issue?.message ?? 'format inconnu'}.` };
+    return { ok: false, error: `Invalid backup${where ? ` (${where})` : ''}: ${issue?.message ?? 'unknown format'}.` };
   }
   const data = parsed.data as unknown as Backup;
 
   for (const [label, list] of [
-    ['exercices', data.exercises],
+    ['exercises', data.exercises],
     ['playlists', data.playlists],
-    ['séances', data.sessions],
-    ['courses', data.runs],
+    ['workouts', data.sessions],
+    ['runs', data.runs],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
-    if (d) return { ok: false, error: `Identifiant en double dans les ${label} : ${d}.` };
+    if (d) return { ok: false, error: `Duplicate id in ${label}: ${d}.` };
   }
 
   for (const m of data.media) {
     const bytes = fromBase64(m.data);
     const real = bytes ? sniffImage(bytes) : null;
     if (!bytes || bytes.length > IMAGE_MAX_BYTES || real !== m.mime) {
-      return { ok: false, error: `L'image « ${m.id} » est invalide (contenu ou type d'image incorrect).` };
+      return { ok: false, error: `Image “${m.id}” is invalid (wrong content or image type).` };
     }
   }
   const playlistIds = new Set(data.playlists.map((p) => p.id));
   for (const ref of [...data.plan.template.flat(), ...Object.values(data.plan.overrides).flat()]) {
-    if (!playlistIds.has(ref)) return { ok: false, error: `Le planning référence une playlist inconnue : ${ref}.` };
+    if (!playlistIds.has(ref)) return { ok: false, error: `The plan references an unknown playlist: ${ref}.` };
   }
   const mediaIds = new Set(data.media.map((m) => m.id));
   for (const e of data.exercises) {
     if (e.imageId !== null && !mediaIds.has(e.imageId)) {
-      return { ok: false, error: `L'exercice « ${e.id} » référence une image inconnue : ${e.imageId}.` };
+      return { ok: false, error: `Exercise “${e.id}” references an unknown image: ${e.imageId}.` };
     }
   }
 
@@ -294,14 +294,14 @@ export function parseBackup(raw: string): ParseResult {
   for (const s of data.sessions) {
     for (const e of s.exercises) {
       if (!known.has(e.exerciseId)) {
-        return { ok: false, error: `La séance « ${s.id} » référence un exercice inconnu : ${e.exerciseId}.` };
+        return { ok: false, error: `Workout “${s.id}” references an unknown exercise: ${e.exerciseId}.` };
       }
     }
   }
   for (const p of data.playlists) {
     for (const sl of p.slots) {
       for (const x of sl.exerciseIds) {
-        if (!known.has(x)) return { ok: false, error: `La playlist « ${p.id} » référence un exercice inconnu : ${x}.` };
+        if (!known.has(x)) return { ok: false, error: `Playlist “${p.id}” references an unknown exercise: ${x}.` };
       }
     }
   }

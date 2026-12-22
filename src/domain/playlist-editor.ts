@@ -17,8 +17,8 @@ const fail = (error: string): { ok: false; error: string } => ({ ok: false, erro
 
 function cleanName(name: string): { ok: true; name: string } | { ok: false; error: string } {
   const n = name.trim();
-  if (n.length === 0) return fail('Donne un nom à la playlist.');
-  if (n.length > MAX_NAME) return fail(`Nom trop long (${MAX_NAME} caractères maximum).`);
+  if (n.length === 0) return fail('Give the playlist a name.');
+  if (n.length > MAX_NAME) return fail(`Name too long (${MAX_NAME} characters maximum).`);
   return { ok: true, name: n };
 }
 
@@ -50,8 +50,8 @@ function nextSlotId(p: Playlist): string {
 const used = (p: Playlist): Set<string> => new Set(p.slots.flatMap((s) => s.exerciseIds));
 
 function check(p: Playlist, exercises: readonly Exercise[], exerciseId: string): string | null {
-  if (!exercises.some((e) => e.id === exerciseId)) return 'Choisis un exercice existant du dictionnaire.';
-  if (used(p).has(exerciseId)) return 'Cet exercice est déjà dans la playlist.';
+  if (!exercises.some((e) => e.id === exerciseId)) return 'Pick an exercise from the library.';
+  if (used(p).has(exerciseId)) return 'This exercise is already in the playlist.';
   return null;
 }
 
@@ -63,18 +63,18 @@ export interface AddSlotOptions {
 }
 
 export function addSlot(p: Playlist, exercises: readonly Exercise[], exerciseId: string, opts: AddSlotOptions, now: string): EditResult {
-  if (p.slots.length >= MAX_SLOTS) return fail('Trop d’exercices dans cette playlist.');
+  if (p.slots.length >= MAX_SLOTS) return fail('Too many exercises in this playlist.');
   const bad = check(p, exercises, exerciseId);
   if (bad) return fail(bad);
   const ids = [exerciseId];
   if (opts.alternativeId !== undefined) {
-    if (opts.alternativeId === exerciseId) return fail('L’alternative doit être un autre exercice.');
+    if (opts.alternativeId === exerciseId) return fail('The alternative must be a different exercise.');
     const badAlt = check(p, exercises, opts.alternativeId);
     if (badAlt) return fail(badAlt);
     ids.push(opts.alternativeId);
   }
   const at = opts.at ?? p.slots.length;
-  if (!Number.isInteger(at) || at < 0 || at > p.slots.length) return fail('Position invalide.');
+  if (!Number.isInteger(at) || at < 0 || at > p.slots.length) return fail('Invalid position.');
   const slot: PlaylistSlot = { id: nextSlotId(p), exerciseIds: ids, supersetWithPrevious: !!opts.supersetWithPrevious };
   return { ok: true, playlist: withSlots(p, [...p.slots.slice(0, at), slot, ...p.slots.slice(at)], now) };
 }
@@ -85,14 +85,14 @@ const replaceSlot = (p: Playlist, i: number, slot: PlaylistSlot, now: string): P
 
 export function removeSlot(p: Playlist, slotId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   return { ok: true, playlist: withSlots(p, p.slots.filter((_, k) => k !== i), now) };
 }
 
 export function moveSlot(p: Playlist, slotId: string, to: number, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
-  if (!Number.isInteger(to) || to < 0 || to >= p.slots.length) return fail('Position invalide.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
+  if (!Number.isInteger(to) || to < 0 || to >= p.slots.length) return fail('Invalid position.');
   const slots = [...p.slots];
   const [item] = slots.splice(i, 1);
   slots.splice(to, 0, item!);
@@ -101,8 +101,8 @@ export function moveSlot(p: Playlist, slotId: string, to: number, now: string): 
 
 export function toggleSlotSuperset(p: Playlist, slotId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
-  if (i === 0) return fail('Le premier exercice ne peut pas être en superset avec le précédent.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
+  if (i === 0) return fail('The first exercise cannot be a superset with the previous one.');
   const s = p.slots[i]!;
   return { ok: true, playlist: replaceSlot(p, i, { ...s, supersetWithPrevious: !s.supersetWithPrevious }, now) };
 }
@@ -115,9 +115,9 @@ export function defaultAlternative(slot: Pick<PlaylistSlot, 'exerciseIds'>): str
 /** Définit (ou remplace) l'alternative par défaut du créneau par un exo existant. */
 export function setAlternative(p: Playlist, exercises: readonly Exercise[], slotId: string, exerciseId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   const slot = p.slots[i]!;
-  if (exerciseId === slot.exerciseIds[0]) return fail('L’alternative doit être un autre exercice.');
+  if (exerciseId === slot.exerciseIds[0]) return fail('The alternative must be a different exercise.');
   // le remplacement par lui-même (même alternative déjà par défaut) ne compte pas comme doublon
   const without: Playlist = { ...p, slots: p.slots.map((s, k) => (k === i ? { ...s, exerciseIds: [s.exerciseIds[0]!, ...s.exerciseIds.slice(2)] } : s)) };
   const bad = check(without, exercises, exerciseId);
@@ -128,9 +128,9 @@ export function setAlternative(p: Playlist, exercises: readonly Exercise[], slot
 
 export function addAlternative(p: Playlist, exercises: readonly Exercise[], slotId: string, exerciseId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   const slot = p.slots[i]!;
-  if (slot.exerciseIds.length - 1 >= MAX_ALTERNATIVES) return fail('Trop d’alternatives pour cet exercice.');
+  if (slot.exerciseIds.length - 1 >= MAX_ALTERNATIVES) return fail('Too many alternatives for this exercise.');
   const bad = check(p, exercises, exerciseId);
   if (bad) return fail(bad);
   return { ok: true, playlist: replaceSlot(p, i, { ...slot, exerciseIds: [...slot.exerciseIds, exerciseId] }, now) };
@@ -138,30 +138,30 @@ export function addAlternative(p: Playlist, exercises: readonly Exercise[], slot
 
 export function removeAlternative(p: Playlist, slotId: string, exerciseId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   const slot = p.slots[i]!;
-  if (exerciseId === slot.exerciseIds[0]) return fail('On ne retire pas l’exercice principal ici.');
-  if (!slot.exerciseIds.includes(exerciseId)) return fail('Cette alternative n’existe pas.');
+  if (exerciseId === slot.exerciseIds[0]) return fail('The main exercise cannot be removed here.');
+  if (!slot.exerciseIds.includes(exerciseId)) return fail('This alternative does not exist.');
   return { ok: true, playlist: replaceSlot(p, i, { ...slot, exerciseIds: slot.exerciseIds.filter((id) => id !== exerciseId) }, now) };
 }
 
 /** Remonte une alternative existante en première position (choix par défaut). */
 export function makeDefaultAlternative(p: Playlist, slotId: string, exerciseId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   const slot = p.slots[i]!;
   const [main, ...alts] = slot.exerciseIds;
-  if (!alts.includes(exerciseId)) return fail('Cette alternative n’existe pas.');
+  if (!alts.includes(exerciseId)) return fail('This alternative does not exist.');
   return { ok: true, playlist: replaceSlot(p, i, { ...slot, exerciseIds: [main!, exerciseId, ...alts.filter((id) => id !== exerciseId)] }, now) };
 }
 
 /** Échange l'exo principal du créneau avec l'alternative choisie. */
 export function promoteAlternative(p: Playlist, slotId: string, exerciseId: string, now: string): EditResult {
   const i = find(p, slotId);
-  if (i < 0) return fail('Exercice introuvable dans la playlist.');
+  if (i < 0) return fail('Exercise not found in the playlist.');
   const slot = p.slots[i]!;
   const [main, ...alts] = slot.exerciseIds;
-  if (!alts.includes(exerciseId)) return fail('Cette alternative n’existe pas.');
+  if (!alts.includes(exerciseId)) return fail('This alternative does not exist.');
   return { ok: true, playlist: replaceSlot(p, i, { ...slot, exerciseIds: [exerciseId, main!, ...alts.filter((id) => id !== exerciseId)] }, now) };
 }
 

@@ -3,18 +3,18 @@
   L3 Hip Adduction [LEGS/] :: •12×39+  •12×45  •12×45+  •12×52
   L4 Hip Abduction [LEGS/] :: •12×39  •12×45  •12×52  •10×52+
   L5 Presse oblique [LEGS/] :: •12×80  •12×80  •12×80  •12×80  NOTES:["4s descent"]
-! L6 Leg press [LEGS/] :: •12×52  •12«66 > 79»  ⚠ « (66 > 79) » : enchaînement de charges à vérifier
-! L7 Leg extension [LEGS/] :: •7×32  •7×32  •10«descente 39 > 11»  ⚠ « (39 > 11) » : enchaînement de charges à vérifier
+! L6 Leg press [LEGS/] :: •12×52  •12«66 > 79»  ⚠ “(66 > 79)”: chained weights, please check
+! L7 Leg extension [LEGS/] :: •7×32  •7×32  •10«descente 39 > 11»  ⚠ “(39 > 11)”: chained weights, please check
   L8 Seated leg curl [LEGS/] :: •45  •10×59  ↳8×45  •8×59  ↳10×39
   L9 Prone leg curl [LEGS/] :: •12×32  •12×36  •12×36+  •12×41  •18[unilateral]
   L10 Smith [LEGS/] :: •20×20  •20×20  •20×20
-! L11 Lombaires [LEGS/] :: •10×10  •10×10  NOTES:["+ hang","15x 45 > même série précédente"]  ⚠ Ligne de suite rattachée : « + hang » ; Ligne de suite rattachée : « 15x 45 > même série précédente »
+! L11 Lombaires [LEGS/] :: •10×10  •10×10  NOTES:["+ hang","15x 45 > même série précédente"]  ⚠ Continuation line attached: “+ hang” ; Continuation line attached: “15x 45 > même série précédente”
   L16 Squat Smith [LEGS/] :: •20  •20  •4×30
   L17 Squat Smith {sans plate} [LEGS/] :: •10  •20  •6×30
   L18 Prone leg curl [LEGS/] :: •41+  ↳27+  •10-12×41+  ↳27+
-! L19 Hip Adduction [LEGS/] :: •15×39+  •15×45+  •15×52+  ⚠ « 45 » : mêmes reps que la série précédente (15) ? ; « 52 » : mêmes reps que la série précédente (15) ?
+! L19 Hip Adduction [LEGS/] :: •15×39+  •15×45+  •15×52+  ⚠ “45”: same reps as the previous set (15)? ; “52”: same reps as the previous set (15)?
   L20 Hip Abduction [LEGS/] :: •15×52  •15×59
-! L21 Mollets [LEGS/] :: •73[squeeze]  •73[squeeze]  •73[squeeze]  ⚠ Ligne entre parenthèses (exercice commenté ?)
+! L21 Mollets [LEGS/] :: •73[squeeze]  •73[squeeze]  •73[squeeze]  ⚠ Line in parentheses (commented-out exercise?)
   L22 Mollets Smith [LEGS/] :: •10[tempo]«gros au pic»  •10[tempo]«gros au pic»  •10[unilateral]
 ## bloc sans date
   L27 Hack Squat [LEGS/] :: •10  •6×40  •5×40
@@ -24,7 +24,7 @@
   L32 Seated leg curl {1 petit -2 grand} [LEGS/] :: •59  •59[assisted]  •66
   L33 Hip Abduction [LEGS/] :: •15×66  •20×73
   L34 Bulgarian split [LEGS/] :: •11×18  •7×22
-! L35 Leg extension [LEGS/] :: •20×45  ↳5×39[slow]  ↳10×32  ↳5×25[slow]  ↳10×18  ↳5×11[slow]  NOTES:["+","15x 45 > même série précédente"]  ⚠ Ligne de suite rattachée : « + » ; Ligne de suite rattachée : « 15x 45 > même série précédente »
+! L35 Leg extension [LEGS/] :: •20×45  ↳5×39[slow]  ↳10×32  ↳5×25[slow]  ↳10×18  ↳5×11[slow]  NOTES:["+","15x 45 > même série précédente"]  ⚠ Continuation line attached: “+” ; Continuation line attached: “15x 45 > même série précédente”
   L40 Ischios Smith [LEGS/] :: •28  •28  •28
   L42 OU Ischios barre [LEGS/] :: •10  •30  •35
   L45 Prone leg curl [LEGS/] :: •12×41+  •10×45+
@@ -96,7 +96,7 @@
   L163 Pec fly poulie {h6} [PUSH/CHEST] :: •14+  •14+  •14+
   L165 OU Unilatéral poulie {h6} [PUSH/CHEST] :: •14  •14  •14+
   L167 Shoulders banc {h4} [PUSH/RAPPEL] :: •8  •8  •10  •10  ↳8  ↳5
-! L168 Barre EZ vide au front {h2} [PUSH/RAPPEL] :: •10  •10  •10  NOTES:["Superset followed by"]  ⚠ Ligne de suite rattachée : « Superset followed by »
+! L168 Barre EZ vide au front {h2} [PUSH/RAPPEL] :: •10  •10  •10  NOTES:["Superset followed by"]  ⚠ Continuation line attached: “Superset followed by”
   L170 SS Same bar curl [PUSH/RAPPEL] :: •10×14  •10×14  •10
   L171 EZ curl tempo 2s chaque phase [PUSH/RAPPEL] :: •12  •12
   L174 Biceps curl [PUSH/RAPPEL] :: •16[max]  •16[max]  •16[max]«côté»
@@ -104,8 +104,8 @@
   L179 Nyan curl barre [FOREARMS/] :: •18×54  •14×50
   L180 Reverse curl barre {h1} [FOREARMS/] :: •10×32  •27
 ## bloc sans date
-! L189 Banc incliné [TRAPS/] :: •20  ⚠ Ligne entre parenthèses (exercice commenté ?)
-! L190 Poulie barre [TRAPS/] :: •50  •50  •54  NOTES:["(pas en superset)"]  ⚠ Nombre isolé « 54 » : poids supposé ; Ligne de suite rattachée : « (pas en superset) »
+! L189 Banc incliné [TRAPS/] :: •20  ⚠ Line in parentheses (commented-out exercise?)
+! L190 Poulie barre [TRAPS/] :: •50  •50  •54  NOTES:["(pas en superset)"]  ⚠ Lone number “54”: assumed to be the weight ; Continuation line attached: “(pas en superset)”
   L192 Prise banc [TRAPS/] :: •40  •50  •50
   L193 Banc incliné poids [TRAPS/] :: •24  •24  NOTES:["superset poulie"]
 ORPHELINE L26: Vélo + échauffement
