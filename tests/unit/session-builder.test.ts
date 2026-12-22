@@ -269,6 +269,12 @@ describe('proposeSet — une série pré-remplie selon le type choisi', () => {
   it('série de travail : reprend la dernière (poids, poids poulie, reps)', () => {
     expect(proposeSet(sets, 'work', 2.3)).toMatchObject({ kind: 'work', weight: 45, plus: 1, reps: 12 });
   });
+  it('série de travail après une dégressive : on repart de la dernière vraie série, pas de la dégressive', () => {
+    const withDrop = [mkSet({ weight: 45, plus: 1, reps: 11 }), mkSet({ weight: 35, reps: 8, drop: true })];
+    expect(proposeSet(withDrop, 'work', 2.3)).toMatchObject({ weight: 45, plus: 1, reps: 11 });
+    // la dégressive suivante part, elle, de la toute dernière série
+    expect(proposeSet(withDrop, 'drop', 2.3)).toMatchObject({ weight: 25, reps: 8 });
+  });
   it('warm-up : charge progressive à partir de la charge de travail, arrondie à 2,5 kg', () => {
     expect(proposeSet([mkSet({ weight: 45, plus: 1, reps: 12 })], 'warmup', 2.3)).toMatchObject({ kind: 'warmup', weight: 22.5, plus: 0, reps: 12 });
     // 2e warm-up : plus lourd que le 1er

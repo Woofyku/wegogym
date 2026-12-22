@@ -269,8 +269,9 @@ export function proposeSet(sets: readonly SetEntry[], type: SetType, plusKg: num
     const factor = WARMUP_FACTORS[Math.min(n, WARMUP_FACTORS.length - 1)]!;
     return { kind: 'warmup', weight: top === null ? null : cap(Math.max(step, roundStep(top * factor, step))), plus: 0, reps: top === null ? 15 : 12 };
   }
-  if (!lastWork) return { kind: 'work', weight: null, plus: 0, reps: 12 };
-  return { kind: 'work', weight: cap(lastWork.weight), plus: lastWork.plus, reps: lastWork.reps };
+  const lastStraight = [...work].reverse().find((x) => !x.drop) ?? lastWork;
+  if (!lastStraight) return { kind: 'work', weight: null, plus: 0, reps: 12 };
+  return { kind: 'work', weight: cap(lastStraight.weight), plus: lastStraight.plus, reps: lastStraight.reps };
 }
 
 /**
