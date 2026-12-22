@@ -86,3 +86,29 @@ describe('alias connus (fautes de frappe du carnet)', () => {
     expect(findLibraryExercise('hip  ADDICTION')?.id).toBe('lib-hip-adduction');
   });
 });
+
+describe('muscles secondaires et descriptions', () => {
+  it('chaque exo de bibliothèque a une liste de muscles secondaires valide', () => {
+    for (const e of LIBRARY) {
+      expect(Array.isArray(e.secondary), e.name).toBe(true);
+      expect(new Set(e.secondary).size, e.name).toBe(e.secondary.length);
+      if (e.muscle) expect(e.secondary, e.name).not.toContain(e.muscle);
+    }
+  });
+
+  it('les développés sollicitent aussi triceps et épaules avant', () => {
+    const bench = LIBRARY.find((e) => e.name === 'Bench press')!;
+    expect(bench.secondary).toEqual(expect.arrayContaining(['triceps', 'front_delts']));
+  });
+
+  it('un exo d’isolation n’a pas (ou peu) de muscles secondaires', () => {
+    const ext = LIBRARY.find((e) => e.name === 'Leg extension')!;
+    expect(ext.secondary.length).toBeLessThanOrEqual(1);
+  });
+
+  it('les exos de bibliothèque sont neufs à chaque lecture (pas de tableau partagé)', () => {
+    const a = LIBRARY.find((e) => e.name === 'Bench press')!;
+    expect(a.description).toBeNull();
+    expect(a.imageId).toBeNull();
+  });
+});

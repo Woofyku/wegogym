@@ -4,8 +4,9 @@
  */
 import { z } from 'zod';
 import { ALL_SET_TAGS, type Exercise, type Playlist, type Session } from '../domain/types';
+import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-export const BACKUP_VERSION = 1 as const;
+export const BACKUP_VERSION = 2 as const;
 export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
@@ -60,12 +61,15 @@ export const ExerciseSchema = z
     name: text(120, 1),
     aliases: z.array(text(120)).max(50),
     muscle: muscle.nullable(),
+    secondary: z.array(muscle).max(8),
     equipment: equipment.nullable(),
     bodyweight: z.boolean(),
     plusKg: z.number().finite().min(0).max(20),
     defaultSetup: text(200).nullable(),
     libraryId: id.nullable(),
     custom: z.boolean(),
+    description: text(2000).nullable(),
+    imageId: id.nullable(),
   })
   .strict();
 
@@ -115,6 +119,15 @@ export const SessionSchema = z
   })
   .strict();
 
+export const MediaSchema = z
+  .object({
+    id,
+    mime: z.enum(IMAGE_MIMES as [ImageMime, ...ImageMime[]]),
+    /** Octets de l'image en base64 strict. */
+    data: z.string().min(4).max(IMAGE_MAX_BASE64),
+  })
+  .strict();
+
 const BackupSchema = z
   .object({
     app: z.literal('wegogym'),
@@ -123,6 +136,7 @@ const BackupSchema = z
     exercises: z.array(ExerciseSchema).max(5000),
     playlists: z.array(PlaylistSchema).max(1000),
     sessions: z.array(SessionSchema).max(20000),
+    media: z.array(MediaSchema).max(500),
   })
   .strict();
 
@@ -133,10 +147,17 @@ export interface Backup {
   exercises: Exercise[];
   playlists: Playlist[];
   sessions: Session[];
+  media: BackupMedia[];
+}
+
+export interface BackupMedia {
+  id: string;
+  mime: ImageMime;
+  data: string;
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -146,6 +167,7 @@ export function createBackup(
     exercises: data.exercises,
     playlists: data.playlists,
     sessions: data.sessions,
+    media: data.media ?? [],
   };
 }
 
@@ -186,9 +208,24 @@ export function parseBackup(raw: string): ParseResult {
     ['exercices', data.exercises],
     ['playlists', data.playlists],
     ['séances', data.sessions],
+    ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
     if (d) return { ok: false, error: `Identifiant en double dans les ${label} : ${d}.` };
+  }
+
+  for (const m of data.media) {
+    const bytes = fromBase64(m.data);
+    const real = bytes ? sniffImage(bytes) : null;
+    if (!bytes || bytes.length > IMAGE_MAX_BYTES || real !== m.mime) {
+      return { ok: false, error: `L'image « ${m.id} » est invalide (contenu ou type d'image incorrect).` };
+    }
+  }
+  const mediaIds = new Set(data.media.map((m) => m.id));
+  for (const e of data.exercises) {
+    if (e.imageId !== null && !mediaIds.has(e.imageId)) {
+      return { ok: false, error: `L'exercice « ${e.id} » référence une image inconnue : ${e.imageId}.` };
+    }
   }
 
   const known = new Set(data.exercises.map((e) => e.id));

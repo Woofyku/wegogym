@@ -1,4 +1,4 @@
-import type { WegogymDB } from './db';
+import type { MediaRow, WegogymDB } from './db';
 import {
   ExerciseSchema,
   PlaylistSchema,
@@ -7,6 +7,7 @@ import {
   parseBackup,
 } from './backup';
 import { LIBRARY } from '../domain/library';
+import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
 import type { ImportResult } from '../domain/import/importer';
 import type { Exercise, Playlist, Session } from '../domain/types';
@@ -31,6 +32,7 @@ function mergeIncoming(existing: Exercise, incoming: Exercise): Exercise {
     name,
     aliases: union(existing.aliases, incoming.aliases).filter((a) => a !== name),
     muscle: existing.muscle ?? incoming.muscle,
+    secondary: existing.secondary.length ? existing.secondary : incoming.secondary,
     equipment: existing.equipment ?? incoming.equipment,
     bodyweight: existing.bodyweight || incoming.bodyweight,
     defaultSetup: existing.defaultSetup ?? incoming.defaultSetup,
@@ -45,7 +47,11 @@ export function createRepo(db: WegogymDB) {
     async ensureLibrary(): Promise<number> {
       return db.transaction('rw', db.exercises, async () => {
         const have = new Set(await db.exercises.toCollection().primaryKeys());
-        const missing = LIBRARY.filter((e) => !have.has(e.id)).map((e) => ({ ...e, aliases: [...e.aliases] }));
+        const missing = LIBRARY.filter((e) => !have.has(e.id)).map((e) => ({
+          ...e,
+          aliases: [...e.aliases],
+          secondary: [...e.secondary],
+        }));
         if (missing.length) await db.exercises.bulkAdd(missing);
         return missing.length;
       });
@@ -92,13 +98,15 @@ export function createRepo(db: WegogymDB) {
     },
 
     async deleteExercise(id: string): Promise<{ ok: true } | { ok: false; reason: 'used' }> {
-      return db.transaction('rw', db.exercises, db.sessions, db.playlists, async () => {
+      return db.transaction('rw', db.exercises, db.sessions, db.playlists, db.media, async () => {
         const inSession = await db.sessions.filter((s) => s.exercises.some((x) => x.exerciseId === id)).count();
         const inPlaylist = await db.playlists
           .filter((p) => p.slots.some((sl) => sl.exerciseIds.includes(id)))
           .count();
         if (inSession + inPlaylist > 0) return { ok: false as const, reason: 'used' as const };
+        const ex = await db.exercises.get(id);
         await db.exercises.delete(id);
+        if (ex?.imageId) await db.media.delete(ex.imageId);
         return { ok: true as const };
       });
     },
@@ -106,7 +114,7 @@ export function createRepo(db: WegogymDB) {
     /** Fusionne `fromId` dans `toId` : réécrit séances et playlists, garde le nom en alias. */
     async mergeExercises(fromId: string, toId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
       if (fromId === toId) return { ok: false, reason: 'Impossible de fusionner un exercice avec lui-même.' };
-      return db.transaction('rw', db.exercises, db.sessions, db.playlists, async () => {
+      return db.transaction('rw', db.exercises, db.sessions, db.playlists, db.media, async () => {
         const from = await db.exercises.get(fromId);
         const to = await db.exercises.get(toId);
         if (!from || !to) return { ok: false as const, reason: 'Exercice introuvable.' };
@@ -133,8 +141,37 @@ export function createRepo(db: WegogymDB) {
           ...to,
           aliases: union(to.aliases, [from.name, ...from.aliases]).filter((a) => a !== to.name),
           defaultSetup: to.defaultSetup ?? from.defaultSetup,
+          secondary: to.secondary.length ? to.secondary : from.secondary,
+          description: to.description ?? from.description,
+          imageId: to.imageId ?? from.imageId,
         });
+        // l'image de l'exo supprimé n'est conservée que si elle a été reprise par l'autre
+        if (from.imageId && to.imageId) await db.media.delete(from.imageId);
         await db.exercises.delete(fromId);
+        return { ok: true as const };
+      });
+    },
+
+    /* ---------- images ajoutées à la main ---------- */
+    async saveImage(bytes: Uint8Array): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+      const check = validateImage(bytes);
+      if (!check.ok) return check;
+      const id = `im-${crypto.randomUUID()}`;
+      await db.media.add({ id, mime: check.mime, data: bytes.slice(), createdAt: new Date().toISOString() });
+      return { ok: true, id };
+    },
+
+    getImage: (id: string): Promise<MediaRow | undefined> => db.media.get(id),
+
+    /** Rattache (ou retire avec null) l'image d'un exo ; l'ancienne image n'est pas laissée orpheline. */
+    async setExerciseImage(exerciseId: string, imageId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+      return db.transaction('rw', db.exercises, db.media, async () => {
+        const ex = await db.exercises.get(exerciseId);
+        if (!ex) return { ok: false as const, error: 'Exercice introuvable.' };
+        if (imageId !== null && !(await db.media.get(imageId))) return { ok: false as const, error: 'Image introuvable.' };
+        const old = ex.imageId;
+        await db.exercises.put({ ...ex, imageId });
+        if (old && old !== imageId) await db.media.delete(old);
         return { ok: true as const };
       });
     },
@@ -173,12 +210,14 @@ export function createRepo(db: WegogymDB) {
 
     /* ---------- sauvegarde ---------- */
     async exportBackup(): Promise<string> {
-      const [exercises, playlists, sessions] = await Promise.all([
+      const [exercises, playlists, sessions, rows] = await Promise.all([
         db.exercises.toArray(),
         db.playlists.toArray(),
         db.sessions.toArray(),
+        db.media.toArray(),
       ]);
-      return JSON.stringify(createBackup({ exercises, playlists, sessions }));
+      const media = rows.map((m) => ({ id: m.id, mime: m.mime, data: toBase64(m.data) }));
+      return JSON.stringify(createBackup({ exercises, playlists, sessions, media }));
     },
 
     async importBackup(
@@ -187,9 +226,16 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { exercises, playlists, sessions } = parsed.data;
-      await db.transaction('rw', db.exercises, db.playlists, db.sessions, async () => {
-        if (mode === 'replace') await Promise.all(tables.map((t) => t.clear()));
+      const { exercises, playlists, sessions, media } = parsed.data;
+      const rows: MediaRow[] = media.map((m) => ({
+        id: m.id,
+        mime: m.mime,
+        data: fromBase64(m.data) as Uint8Array, // déjà validé par parseBackup
+        createdAt: new Date().toISOString(),
+      }));
+      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, async () => {
+        if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear()]);
+        await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
         await db.playlists.bulkPut(playlists);
         await db.sessions.bulkPut(sessions);
@@ -198,8 +244,8 @@ export function createRepo(db: WegogymDB) {
     },
 
     async wipeAll(): Promise<void> {
-      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.meta, async () => {
-        await Promise.all([...tables.map((t) => t.clear()), db.meta.clear()]);
+      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, db.meta, async () => {
+        await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.clear()]);
       });
     },
 

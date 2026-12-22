@@ -5,8 +5,8 @@ export const mkSet = (o: Partial<SetEntry> = {}): SetEntry => ({
 });
 
 export const mkExercise = (id: string, name = id, o: Partial<Exercise> = {}): Exercise => ({
-  id, name, aliases: [], muscle: 'chest', equipment: 'machine', bodyweight: false,
-  plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, ...o,
+  id, name, aliases: [], muscle: 'chest', secondary: [], equipment: 'machine', bodyweight: false,
+  plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, description: null, imageId: null, ...o,
 });
 
 export const mkSession = (id: string, date: string | null, exerciseIds: string[], o: Partial<Session> = {}): Session => ({

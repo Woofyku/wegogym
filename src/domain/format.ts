@@ -1,4 +1,4 @@
-import type { SetEntry, SetTag } from './types';
+import type { Equipment, Muscle, SetEntry, SetTag } from './types';
 
 export const TAG_LABEL: Record<SetTag, string> = {
   slow: 'slow',
@@ -38,3 +38,79 @@ export function formatSet(s: SetEntry): string {
   if (s.tags.length) out += ` · ${s.tags.map((t) => TAG_LABEL[t]).join(' · ')}`;
   return out;
 }
+
+/** Muscles : termes de salle, en anglais. */
+export const MUSCLE_LABEL: Record<Muscle, string> = {
+  chest: 'Chest',
+  lats: 'Lats',
+  upper_back: 'Upper back',
+  traps: 'Traps',
+  front_delts: 'Front delts',
+  side_delts: 'Side delts',
+  rear_delts: 'Rear delts',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Forearms',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  glutes: 'Glutes',
+  adductors: 'Adductors',
+  abductors: 'Abductors',
+  calves: 'Calves',
+  abs: 'Abs',
+  lower_back: 'Lower back',
+};
+
+export const TO_COMPLETE = 'À compléter';
+
+export function muscleLabel(m: Muscle | null): string {
+  return m === null ? TO_COMPLETE : MUSCLE_LABEL[m];
+}
+
+export const EQUIPMENT_LABEL: Record<Equipment, string> = {
+  barbell: 'Barre',
+  dumbbell: 'Haltères',
+  cable: 'Poulie',
+  machine: 'Machine',
+  smith: 'Smith',
+  bodyweight: 'Poids du corps',
+  ez_bar: 'Barre EZ',
+  plate: 'Disque',
+  other: 'Autre',
+};
+
+export function equipmentLabel(e: Equipment | null): string {
+  return e === null ? TO_COMPLETE : EQUIPMENT_LABEL[e];
+}
+
+export type EquipmentGroup = 'machine' | 'cable' | 'free' | 'smith' | 'bodyweight' | 'other';
+
+/** Groupes de filtre du dictionnaire : machine, poulie ou poids. */
+export function equipmentGroup(e: Equipment | null): EquipmentGroup {
+  switch (e) {
+    case 'machine':
+      return 'machine';
+    case 'cable':
+      return 'cable';
+    case 'barbell':
+    case 'dumbbell':
+    case 'ez_bar':
+    case 'plate':
+      return 'free';
+    case 'smith':
+      return 'smith';
+    case 'bodyweight':
+      return 'bodyweight';
+    default:
+      return 'other';
+  }
+}
+
+export const EQUIPMENT_GROUP_LABEL: Record<EquipmentGroup, string> = {
+  machine: 'Machine',
+  cable: 'Poulie',
+  free: 'Poids libres',
+  smith: 'Smith',
+  bodyweight: 'Poids du corps',
+  other: 'Autre',
+};

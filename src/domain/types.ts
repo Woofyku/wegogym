@@ -154,7 +154,10 @@ export interface Exercise {
   id: string;
   name: string;
   aliases: string[];
+  /** Muscle principal. */
   muscle: Muscle | null;
+  /** Muscles secondaires (sollicités en appui). */
+  secondary: Muscle[];
   equipment: Equipment | null;
   bodyweight: boolean;
   /** Valeur en kg d'un "+" (poids poulie) pour cet exo. */
@@ -164,6 +167,10 @@ export interface Exercise {
   /** id de la bibliothèque dont l'exo est issu, sinon null (exo perso). */
   libraryId: string | null;
   custom: boolean;
+  /** Description écrite par l'utilisateur (une étape par ligne). null = celle de la bibliothèque. */
+  description: string | null;
+  /** Id d'une image ajoutée par l'utilisateur (table `media`), sinon null. */
+  imageId: string | null;
 }
 
 export interface PlaylistSlot {

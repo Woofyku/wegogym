@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { formatWeight, formatReps, formatSet } from '../../src/domain/format';
+import {
+  EQUIPMENT_GROUP_LABEL,
+  equipmentGroup,
+  equipmentLabel,
+  formatReps,
+  formatSet,
+  formatWeight,
+  muscleLabel,
+} from '../../src/domain/format';
 import type { SetEntry } from '../../src/domain/types';
 
 const s = (o: Partial<SetEntry>): SetEntry => ({
@@ -29,5 +37,33 @@ describe('format', () => {
     expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 × 80 · slow');
     expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ × 27.5 · max');
     expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up × 20');
+  });
+});
+
+describe('libellés muscles et matériel', () => {
+  it('muscles en termes de salle (anglais)', () => {
+    expect(muscleLabel('quads')).toBe('Quads');
+    expect(muscleLabel('rear_delts')).toBe('Rear delts');
+    expect(muscleLabel('upper_back')).toBe('Upper back');
+    expect(muscleLabel(null)).toBe('À compléter');
+  });
+
+  it('matériel : machine, poulie ou poids', () => {
+    expect(equipmentLabel('machine')).toBe('Machine');
+    expect(equipmentLabel('cable')).toBe('Poulie');
+    expect(equipmentLabel('dumbbell')).toBe('Haltères');
+    expect(equipmentLabel('barbell')).toBe('Barre');
+    expect(equipmentLabel(null)).toBe('À compléter');
+  });
+
+  it('groupes de filtre : Machine / Poulie / Poids libres / Smith / Poids du corps', () => {
+    expect(equipmentGroup('machine')).toBe('machine');
+    expect(equipmentGroup('cable')).toBe('cable');
+    for (const e of ['barbell', 'dumbbell', 'ez_bar', 'plate'] as const) expect(equipmentGroup(e)).toBe('free');
+    expect(equipmentGroup('smith')).toBe('smith');
+    expect(equipmentGroup('bodyweight')).toBe('bodyweight');
+    expect(equipmentGroup(null)).toBe('other');
+    expect(EQUIPMENT_GROUP_LABEL.free).toBe('Poids libres');
+    expect(EQUIPMENT_GROUP_LABEL.cable).toBe('Poulie');
   });
 });

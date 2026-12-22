@@ -110,7 +110,7 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
         if (!e.aliases.some((a) => nameKey(a) === key)) e.aliases.push(ex.name);
       } else if (lib) {
         // nom anglais de la bibliothèque ; la graphie de l'utilisateur reste en alias (recherchable)
-        e = { ...lib, aliases: [...lib.aliases] };
+        e = { ...lib, aliases: [...lib.aliases], secondary: [...lib.secondary] };
         if (nameKey(lib.name) !== key && !e.aliases.some((a) => nameKey(a) === key)) e.aliases.push(ex.name);
         byLibId.set(lib.id, e);
       } else {
@@ -119,12 +119,15 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
           name: ex.name,
           aliases: [],
           muscle: guessMuscle(ex.name),
+          secondary: [],
           equipment: guessEquipment(ex.name),
           bodyweight: ex.bodyweight,
           plusKg: DEFAULT_PLUS_KG,
           defaultSetup: null,
           libraryId: null,
           custom: true,
+          description: null,
+          imageId: null,
         };
       }
       byKey.set(key, e);

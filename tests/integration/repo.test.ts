@@ -175,3 +175,72 @@ import { createBackup } from '../../src/data/backup';
 function createRepoBackup(exercises: ReturnType<typeof mkExercise>[]): string {
   return JSON.stringify(createBackup({ exercises, playlists: [], sessions: [] }));
 }
+
+import { GIF, PNG, SVG, JPEG } from '../helpers/images';
+
+describe('images d’exercices (ajout manuel)', () => {
+  it('enregistre une image valide et la relit', async () => {
+    const r = await repo.saveImage(PNG);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const img = await repo.getImage(r.id);
+    expect(img?.mime).toBe('image/png');
+    expect(img?.data).toEqual(PNG);
+  });
+
+  it('refuse un SVG ou un fichier inconnu sans rien stocker', async () => {
+    expect(await repo.saveImage(SVG)).toMatchObject({ ok: false });
+    expect(await repo.saveImage(new Uint8Array([1, 2, 3]))).toMatchObject({ ok: false });
+    expect(await db.media.count()).toBe(0);
+  });
+
+  it('setExerciseImage rattache l’image et supprime l’ancienne (pas d’image orpheline)', async () => {
+    await repo.upsertExercise(mkExercise('e1'));
+    const a = await repo.saveImage(PNG);
+    const b = await repo.saveImage(JPEG);
+    if (!a.ok || !b.ok) throw new Error('image');
+    expect(await repo.setExerciseImage('e1', a.id)).toEqual({ ok: true });
+    expect((await db.exercises.get('e1'))?.imageId).toBe(a.id);
+    expect(await repo.setExerciseImage('e1', b.id)).toEqual({ ok: true });
+    expect(await db.media.get(a.id)).toBeUndefined();
+    expect(await db.media.get(b.id)).toBeDefined();
+    expect(await repo.setExerciseImage('e1', null)).toEqual({ ok: true });
+    expect(await db.media.count()).toBe(0);
+    expect((await db.exercises.get('e1'))?.imageId).toBeNull();
+  });
+
+  it('setExerciseImage refuse un exo ou une image inconnus', async () => {
+    await repo.upsertExercise(mkExercise('e1'));
+    expect(await repo.setExerciseImage('zzz', null)).toMatchObject({ ok: false });
+    expect(await repo.setExerciseImage('e1', 'inconnue')).toMatchObject({ ok: false });
+  });
+
+  it('supprimer un exo supprime son image', async () => {
+    const a = await repo.saveImage(GIF);
+    if (!a.ok) throw new Error('image');
+    await repo.upsertExercise(mkExercise('e1', 'E', { imageId: a.id }));
+    expect(await repo.deleteExercise('e1')).toEqual({ ok: true });
+    expect(await db.media.count()).toBe(0);
+  });
+
+  it('fusionner : l’exo gardé reprend l’image de l’autre s’il n’en a pas', async () => {
+    const a = await repo.saveImage(PNG);
+    if (!a.ok) throw new Error('image');
+    await repo.upsertExercise(mkExercise('keep'));
+    await repo.upsertExercise(mkExercise('drop', 'D', { imageId: a.id }));
+    expect(await repo.mergeExercises('drop', 'keep')).toEqual({ ok: true });
+    expect((await db.exercises.get('keep'))?.imageId).toBe(a.id);
+    expect(await db.media.count()).toBe(1);
+  });
+
+  it('les images font partie de la sauvegarde et de la restauration', async () => {
+    const a = await repo.saveImage(PNG);
+    if (!a.ok) throw new Error('image');
+    await repo.upsertExercise(mkExercise('e1', 'E', { imageId: a.id }));
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect(await db.media.count()).toBe(0);
+    expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
+    expect((await repo.getImage(a.id))?.data).toEqual(PNG);
+  });
+});

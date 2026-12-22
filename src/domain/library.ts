@@ -5,6 +5,7 @@
  */
 import { DEFAULT_PLUS_KG, type Equipment, type Exercise, type Muscle } from './types';
 import { nameKey, slug } from './names';
+import { INFO_BY_NAME } from './library-info.data';
 
 type Row = [name: string, muscle: Muscle, equipment: Equipment, ...aliases: string[]];
 
@@ -136,12 +137,15 @@ export const LIBRARY: readonly Exercise[] = ROWS.map(([name, muscle, equipment, 
   name,
   aliases,
   muscle,
+  secondary: [...(INFO_BY_NAME[name]?.secondary ?? [])],
   equipment,
   bodyweight: equipment === 'bodyweight',
   plusKg: DEFAULT_PLUS_KG,
   defaultSetup: null,
   libraryId: `lib-${slug(name)}`,
   custom: false,
+  description: null,
+  imageId: null,
 }));
 
 const INDEX: ReadonlyMap<string, Exercise> = (() => {
