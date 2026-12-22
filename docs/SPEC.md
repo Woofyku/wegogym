@@ -9,11 +9,13 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Plateforme | PWA installable, fonctionne hors-ligne |
 | Données | Local d'abord (IndexedDB). Export/import JSON. Synchro cloud : plus tard |
 | Import | Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
-| `+` | Micro-disque ≈ **2,3 kg** par `+` (`++` = 4,6 kg), réglable par exo |
+| `+` | **Poids poulie** ≈ **2,3 kg** par `+` (`++` = 4,6 kg), réglable par exo |
 | Lecture | `1x 12 (39+)` = 12 reps à 39+ kg (ancien style) ; `1x 40 (6)` = 40 kg × 6 reps (récent) |
-| V1 | Dictionnaire, playlists, saisie rapide, rappel de la dernière perf, suggestions de progression, graphiques et records, notes et ressenti (kiff / douleur) |
+| V1 | Dictionnaire (image, description, muscles, machine / poulie / poids), playlists modulables, **planning hebdomadaire**, saisie rapide (séries, dégressives, notes), rappel de la dernière perf, suggestions de progression, accueil avec récap, historique filtrable et graphiques |
+| Vocabulaire | **Warm-up** (pas « chauffe »), **poids poulie** (pas « micro-disque »), noms d'exos et de muscles **en anglais** (Bench press, Lats, Rear delts…) |
+| Retiré | « Kiff », « douleur » et « ressenti » : supprimés du modèle, de la sauvegarde, de la progression et des écrans |
 | Hors V1 | Chrono de repos, nutrition |
-| Design | Sombre + bleu/violet ; maquettes validées avant de coder l'UI |
+| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Trois directions plus sobres proposées, à choisir avant de coder l'UI |
 | Hébergement | GitHub + GitHub Pages, CI |
 
 ## 2. Grammaire du carnet
@@ -50,37 +52,53 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 
 ## 3. Modèle de données
 
-- **Exercise** : nom, alias, muscle, matériel, poids du corps, `plusKg`, dernier réglage, lien bibliothèque. Ids déterministes (`lib-…`, `ex-…`) → import idempotent.
-- **Playlist** : liste ordonnée de **créneaux** ; un créneau = exo principal + alternatives (`OU`) + drapeau superset.
-- **Session** : date (ou `null` = historique sans date), titre, exos réalisés (réglage, séries, notes), ressenti `{kiff 1-5, douleur 0-5}`.
-- **SetEntry** : chauffe/travail, poids, `+`, reps (ou fourchette), approx, dégressive, tags, note.
+- **Exercise** : nom (anglais), alias, muscle principal, **muscles secondaires**, matériel, poids du corps, `plusKg`, dernier réglage, lien bibliothèque, **description** (la sienne, sinon celle de la bibliothèque) et **image** ajoutée à la main. Ids déterministes (`lib-…`, `ex-…`) → import idempotent.
+- **Playlist** : gabarit fixe = liste ordonnée de **créneaux** ; un créneau = exo principal + alternatives (`OU`) + drapeau superset.
+- **Plan** : gabarit de semaine (lundi → dimanche → playlists) + ajustements par date qui ne modifient jamais le gabarit.
+- **Session** : copie modulable d'une playlist (alternative choisie, exos ajoutés/retirés, superset), date (ou `null` = historique sans date), heures de début/fin, notes, **note pour la prochaine séance** (séance et exo).
+- **SetEntry** : warm-up/travail, poids, `+` (poids poulie), reps (ou fourchette), approx, dégressive, tags, note.
+- **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG).
 - Charge réelle = `poids + (nb de +) × plusKg`.
+
+### Descriptions et images d'exercices
+
+- Le texte d'exécution (étapes) et les muscles secondaires viennent de [free-exercise-db](https://github.com/yuhonas/free-exercise-db), **domaine public (Unlicense)**, pour ~98 exos de la bibliothèque (`scripts/build-exercise-info.mjs`).
+- Ses **images ne sont pas reprises** : leur droit d'auteur n'est pas clair. L'app propose à la place d'ajouter sa propre image/GIF (stockée localement, incluse dans la sauvegarde) et un schéma des muscles sollicités.
 
 ## 4. Règles d'import
 
 1. **Dictionnaire** : un exo par nom normalisé (casse, accents, espaces). Les noms de l'utilisateur sont conservés ; la bibliothèque (~100 exos, noms FR/EN) apporte muscle et matériel.
-2. **Playlists** : une par document (et par section pour WE GO GYM). Si la section contient des blocs datés → **dernier bloc daté** ; sinon union dédoublonnée des exos.
-3. **Historique** : un bloc = une séance. Sans date → « avant l'app » (ordre du carnet, hors courbes temporelles).
-4. **Revue** : lignes ambiguës, lignes de suite, textes orphelins, quasi-doublons (`Hip addiction`/`Hip adduction`), noms ambigus (`Smith` en jambes et en trapèzes).
-5. **Non destructif** : réimporter n'écrase jamais ce que l'utilisateur a modifié.
+2. **Playlists** : **une par document**, sans tenir compte des dates : union dédoublonnée des exos dans l'ordre de première apparition (un `OU` = un seul créneau). La section **LEGS** (anciennes notes) n'alimente aucune playlist mais reste dans l'historique.
+3. **Historique** : un bloc = une séance. Sans date → on la laisse sans date (ordre du carnet, hors courbes temporelles).
+4. **Noms** : un exo reconnu par la bibliothèque prend son **nom anglais** (le nom du carnet reste en alias) ; un exo inconnu garde le nom du carnet.
+5. **Revue** : lignes ambiguës, lignes de suite, textes orphelins, quasi-doublons (alias compris), noms ambigus (`Smith` en jambes et en trapèzes), exos sans muscle. `Hip addiction` est fusionné en `Hip adduction` (alias). Les anciennes données des jambes restent lisibles et à compléter à la main.
+6. **Non destructif** : réimporter n'écrase jamais ce que l'utilisateur a modifié.
 
 ## 5. Progression
 
-Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (`+` pour poulies/machines, 2,5 kg barre, 2 kg haltères). `A MONTER` force la montée. Douleur ≥ 4/5 à la dernière séance → on garde la charge.
+Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (`+` pour poulies/machines, 2,5 kg barre, 2 kg haltères). `A MONTER` force la montée. Aucune règle liée au ressenti.
 
 ## 6. Écrans V1
 
-Accueil (séance du jour, dernière séance) · Playlists (liste, édition, alternatives, superset) · **Séance en cours** (saisie rapide, perf précédente, suggestion) · Dictionnaire (recherche, filtres muscle/matériel) · Fiche exo (courbes, records, réglage) · Progression (volume hebdo par muscle) · Import (revue des lignes douteuses) · Réglages (sauvegarde/restauration, valeur du `+`).
+- **Accueil** : prochaine séance prévue (et démarrage en un geste), semaine en cours (faites / manquées / à venir), volume vs semaine précédente, dernière séance résumée, exos à monter, records récents.
+- **Planning** : séances par jour de la semaine, ajustables semaine par semaine (déplacer sans toucher au gabarit).
+- **Séance en cours** : exos de la playlist, choix de l'alternative `OU`, superset, ajout/retrait d'un exo ou d'une série, dégressive, notes, muscles travaillés, dernière séance de l'exo bien présentée, suggestion de charge.
+- **Playlists** : créer, éditer, alternatives, superset ; ajouter des exos et muscles pendant la séance sans modifier le gabarit.
+- **Dictionnaire** : recherche (sans « nombre × nombre »), filtres muscle / **Machine · Poulie · Poids libres**, fiche avec description, image ou schéma des muscles, ajout manuel d'un exo et d'une image.
+- **Historique** : séances datées avec un **récap** (durée, séries, volume, muscles, records, évolution vs séance précédente de la même playlist), note pour la prochaine fois, filtre par playlist ou tout l'historique ; graphiques par exo, volume et séries par semaine, équilibre musculaire.
+- **Import** : revue des lignes douteuses.
+- **Réglages** : sauvegarde/restauration (images incluses), valeur du poids poulie `+`.
+- Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
 
 ## 7. Feuille de route
 
 1. ✅ Cadrage
-2. ✅ Domaine : parseur, importeur, bibliothèque, stats, progression, persistance, sauvegarde
-3. ⏳ Charte graphique et maquettes (**à valider**)
+2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
+3. ⏳ Charte graphique et maquettes (**3 directions sobres à choisir**)
 4. UI de la V1 (TDD + composants testés)
 5. E2E mobile, Lighthouse, tests visuels, publication GitHub Pages
 6. Phase 2 : nutrition
 
 ## 8. Questions ouvertes
 
-Voir le message de livraison de la session (dates de l'historique sans date, règle de création des playlists, écran de revue).
+Voir le message de livraison de la session (choix de la charte, playlist WE GO GYM de 29 créneaux à scinder, exos Smith / sans muscle à compléter).
