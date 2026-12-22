@@ -10,6 +10,9 @@
  *
  * Ensuite : python3 scripts/optimize-exercise-images.py  (PNG bruts -> petits WebP embarqués).
  *
+ * Node ne lit pas le proxy du bac à sable tout seul : lancer avec NODE_USE_ENV_PROXY=1.
+ * Modèles d'image = offre payante de Gemini (limite 0 en offre gratuite : erreur 429 « Quota exceeded »).
+ *
  * Aucune clé n'est stockée dans le dépôt : en session cloud, le proxy réseau ajoute la clé enregistrée
  * à la requête ; en local, exporter GEMINI_API_KEY. Les PNG bruts (assets-src/) ne sont pas versionnés.
  * Rien de tout cela ne tourne dans l'appli : les images sont embarquées, aucun appel réseau à l'exécution.
@@ -30,9 +33,9 @@ export const STYLE = [
   'Flat vector illustration in a calm, minimal, editorial style, square 1:1 composition.',
   'One neutral gender-less mannequin athlete (smooth, faceless, simple rounded proportions) in side or three-quarter view,',
   'caught at the peak of the movement, with the gym equipment drawn simply and accurately.',
-  'Strictly limited palette: warm paper background #F6F3EB; mannequin in sand #E3DCC9 with a thin dark outline #1E1C17;',
-  'equipment in warm grey #9C9480 and dark #4A463C; deep green #1F6B4B ONLY on the target muscles',
-  '(primary muscles solid green, secondary muscles light green #8DB8A3).',
+  'Strictly limited palette: neutral stone background #F3F3F1; mannequin in light grey #DAD9D4 with a thin dark outline #1B1B19;',
+  'equipment in mid grey #9A9993 and dark #4A4A46; brick red #A33218 ONLY on the target muscles',
+  '(primary muscles solid brick red, secondary muscles light brick #D9A89B).',
   'Same line weight, same mannequin, same framing for every exercise, generous margin around the figure.',
   'No gradients, no glow, no drop shadow, no texture, no border, no background objects, no text, no letters, no numbers, no logo, no watermark.',
 ].join(' ');
@@ -45,8 +48,8 @@ const EQUIPMENT = {
 const label = (m) => m.replace(/_/g, ' ');
 
 export function promptFor(row, secondary) {
-  const sec = secondary.length ? ` Secondary muscles (light green): ${secondary.map(label).join(', ')}.` : '';
-  return `${STYLE}\nExercise: "${row.name}", using ${EQUIPMENT[row.equipment] ?? EQUIPMENT.other}. Primary muscle (solid green): ${label(row.muscle)}.${sec} Show the exercise being performed correctly.`;
+  const sec = secondary.length ? ` Secondary muscles (light brick): ${secondary.map(label).join(', ')}.` : '';
+  return `${STYLE}\nExercise: "${row.name}", using ${EQUIPMENT[row.equipment] ?? EQUIPMENT.other}. Primary muscle (solid brick red): ${label(row.muscle)}.${sec} Show the exercise being performed correctly.`;
 }
 
 async function api(path, body) {
