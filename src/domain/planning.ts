@@ -68,6 +68,16 @@ export function pruneOverrides(plan: Plan, beforeDate: string): Plan {
   return { template: plan.template.map((d) => [...d]), overrides };
 }
 
+/** Retire d'un plan les playlists qui n'existent plus. */
+export function sanitizePlan(plan: Plan, existingPlaylistIds: readonly string[]): Plan {
+  const keep = new Set(existingPlaylistIds);
+  const f = (ids: readonly string[]): string[] => ids.filter((id) => keep.has(id));
+  return {
+    template: plan.template.map(f),
+    overrides: Object.fromEntries(Object.entries(plan.overrides).map(([d, ids]) => [d, f(ids)])),
+  };
+}
+
 export interface PlannedDay {
   date: string;
   weekday: number;

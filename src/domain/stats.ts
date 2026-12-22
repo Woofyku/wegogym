@@ -26,6 +26,18 @@ export function estimate1RM(weight: number, reps: number): number | null {
   return weight * (1 + reps / 30);
 }
 
+/** Ordre chronologique : séances sans date d'abord (ordre du carnet), puis par date, heure de début, id. */
+export function compareSessions(a: Session, b: Session): number {
+  if (a.date === null && b.date !== null) return -1;
+  if (a.date !== null && b.date === null) return 1;
+  if (a.date === null || b.date === null) return (a.importIndex ?? 0) - (b.importIndex ?? 0) || a.id.localeCompare(b.id);
+  return (
+    a.date.localeCompare(b.date) ||
+    (a.startedAt ?? '').localeCompare(b.startedAt ?? '') ||
+    a.id.localeCompare(b.id)
+  );
+}
+
 export interface ExerciseSessionStats {
   sessionId: string;
   date: string | null;

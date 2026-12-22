@@ -6,6 +6,7 @@ import {
   nextPlanned,
   plannedFor,
   pruneOverrides,
+  sanitizePlan,
   setTemplateDay,
   weekPlan,
   weekProgress,
@@ -122,6 +123,18 @@ describe('plan hebdomadaire — ajuster une semaine', () => {
 
   it('weekPlan refuse une date qui n’est pas un lundi', () => {
     expect(() => weekPlan(base(), WED)).toThrow();
+  });
+});
+
+describe('sanitizePlan — playlists supprimées', () => {
+  it('retire du gabarit et des ajustements les playlists qui n’existent plus', () => {
+    const r = moveSession(base(), WED, THU, 'pl-push');
+    if (!r.ok) throw new Error('move');
+    const clean = sanitizePlan(r.plan, ['pl-back', 'pl-legs']);
+    expect(plannedFor(clean, THU)).toEqual([]);
+    expect(plannedFor(clean, '2026-03-25')).toEqual([]);
+    expect(plannedFor(clean, MON)).toEqual(['pl-back']);
+    expect(plannedFor(r.plan, THU)).toEqual(['pl-push']); // original intact
   });
 });
 

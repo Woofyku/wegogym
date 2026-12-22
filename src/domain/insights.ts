@@ -1,0 +1,331 @@
+/**
+ * Récapitulatifs et séries pour l'écran d'accueil, l'historique et les graphiques.
+ * Fonctions pures : aucune donnée brute n'est affichée telle quelle, on calcule des résumés.
+ */
+import { addDays, nextPlanned, sanitizePlan, weekProgress, type WeekProgress } from './planning';
+import { defaultStep, suggestNext } from './progression';
+import { sessionDurationMin } from './session-builder';
+import {
+  ALL_MUSCLES,
+  compareSessions,
+  exerciseHistory,
+  setVolume,
+  weekStartOf,
+  type ExerciseSessionStats,
+} from './stats';
+import type { Exercise, Muscle, Plan, Playlist, Session } from './types';
+
+const r1 = (n: number): number => Math.round(n * 10) / 10;
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+const DEFAULT_PLUS_KG = 2.3;
+
+const plusKgOf = (exercises: readonly Exercise[]): Map<string, number> =>
+  new Map(exercises.map((e) => [e.id, e.plusKg]));
+
+/* ------------------------------------------------------------------ recap */
+
+export interface RecordHit {
+  exerciseId: string;
+  kind: 'weight' | 'e1rm';
+  value: number;
+  previous: number;
+}
+
+export interface SessionRecap {
+  durationMin: number | null;
+  exerciseCount: number;
+  workSets: number;
+  /** Volume en kg (poids poulie inclus), warm-up exclu. */
+  volume: number;
+  /** Muscles principaux travaillés, avec le nombre de séries, du plus au moins sollicité. */
+  muscles: { muscle: Muscle; sets: number }[];
+  /** Records battus par rapport à l'historique (jamais pour une première fois). */
+  records: RecordHit[];
+  vsPrevious: { sessionId: string; date: string; volumeDelta: number; volumePct: number | null; setsDelta: number } | null;
+}
+
+function totals(s: Session, exercises: readonly Exercise[]): { workSets: number; volume: number } {
+  const plus = plusKgOf(exercises);
+  let workSets = 0;
+  let volume = 0;
+  for (const e of s.exercises) {
+    const p = plus.get(e.exerciseId) ?? DEFAULT_PLUS_KG;
+    for (const x of e.sets) {
+      if (x.kind !== 'work') continue;
+      workSets += 1;
+      volume += setVolume(x, p);
+    }
+  }
+  return { workSets, volume: r2(volume) };
+}
+
+/** Séances datées strictement antérieures à `s`. */
+function priorTo(s: Session, history: readonly Session[]): Session[] {
+  if (s.date === null) return [];
+  return history.filter((h) => h.id !== s.id && h.date !== null && compareSessions(h, s) < 0);
+}
+
+function recordsOf(s: Session, prior: readonly Session[], plus: Map<string, number>): RecordHit[] {
+  const out: RecordHit[] = [];
+  for (const e of s.exercises) {
+    const p = plus.get(e.exerciseId) ?? DEFAULT_PLUS_KG;
+    const before = exerciseHistory(prior as Session[], e.exerciseId, p);
+    if (before.length === 0) continue;
+    const cur = exerciseHistory([s], e.exerciseId, p)[0];
+    if (!cur) continue;
+    const prevTop = Math.max(0, ...before.map((b) => b.topWeight ?? 0));
+    const prevE1 = Math.max(0, ...before.map((b) => b.bestE1RM ?? 0));
+    if (cur.topWeight !== null && prevTop > 0 && cur.topWeight > prevTop + 1e-9) {
+      out.push({ exerciseId: e.exerciseId, kind: 'weight', value: r2(cur.topWeight), previous: r2(prevTop) });
+    }
+    if (cur.bestE1RM !== null && prevE1 > 0 && cur.bestE1RM > prevE1 + 1e-9) {
+      out.push({ exerciseId: e.exerciseId, kind: 'e1rm', value: r2(cur.bestE1RM), previous: r2(prevE1) });
+    }
+  }
+  return out;
+}
+
+export function sessionRecap(s: Session, exercises: readonly Exercise[], history: readonly Session[]): SessionRecap {
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const { workSets, volume } = totals(s, exercises);
+  const sets = new Map<Muscle, number>();
+  for (const e of s.exercises) {
+    const m = byId.get(e.exerciseId)?.muscle;
+    if (!m) continue;
+    const n = e.sets.filter((x) => x.kind === 'work').length;
+    if (n > 0) sets.set(m, (sets.get(m) ?? 0) + n);
+  }
+  const muscles = [...sets]
+    .map(([muscle, n]) => ({ muscle, sets: n }))
+    .sort((a, b) => b.sets - a.sets || ALL_MUSCLES.indexOf(a.muscle) - ALL_MUSCLES.indexOf(b.muscle));
+
+  const prior = priorTo(s, history);
+  let vsPrevious: SessionRecap['vsPrevious'] = null;
+  if (s.playlistId !== null) {
+    const prev = prior.filter((h) => h.playlistId === s.playlistId).sort(compareSessions).at(-1);
+    if (prev && prev.date !== null) {
+      const t = totals(prev, exercises);
+      vsPrevious = {
+        sessionId: prev.id,
+        date: prev.date,
+        volumeDelta: r2(volume - t.volume),
+        volumePct: t.volume > 0 ? r1(((volume - t.volume) / t.volume) * 100) : null,
+        setsDelta: workSets - t.workSets,
+      };
+    }
+  }
+  return {
+    durationMin: sessionDurationMin(s),
+    exerciseCount: s.exercises.length,
+    workSets,
+    volume,
+    muscles,
+    records: recordsOf(s, prior, plusKgOf(exercises)),
+    vsPrevious,
+  };
+}
+
+/* ------------------------------------------------------------ historique */
+
+export interface SessionFilter {
+  /** undefined = toutes ; null = séances libres (sans playlist) ; sinon une playlist. */
+  playlistId?: string | null;
+  exerciseId?: string;
+  /** Bornes incluses (YYYY-MM-DD). Les séances sans date sont exclues dès qu'une borne est donnée. */
+  from?: string;
+  to?: string;
+}
+
+export function filterSessions(sessions: readonly Session[], f: SessionFilter): Session[] {
+  return sessions.filter((s) => {
+    if (f.playlistId !== undefined && s.playlistId !== f.playlistId) return false;
+    if (f.exerciseId !== undefined && !s.exercises.some((e) => e.exerciseId === f.exerciseId)) return false;
+    if (f.from !== undefined && (s.date === null || s.date < f.from)) return false;
+    if (f.to !== undefined && (s.date === null || s.date > f.to)) return false;
+    return true;
+  });
+}
+
+/* ---------------------------------------------------------------- graphes */
+
+export interface SeriesPoint {
+  sessionId: string;
+  date: string | null;
+  topWeight: number | null;
+  e1rm: number | null;
+  volume: number;
+  workSets: number;
+}
+
+export interface ExerciseSeries {
+  /** Un point par séance ; anciennes notes (sans date) d'abord. */
+  points: SeriesPoint[];
+  /** Évolution de la charge max entre la première et la dernière séance datée. */
+  change: { from: number; to: number; pct: number } | null;
+}
+
+export function exerciseSeries(sessions: readonly Session[], exerciseId: string, plusKg: number): ExerciseSeries {
+  const stats: ExerciseSessionStats[] = exerciseHistory(sessions as Session[], exerciseId, plusKg);
+  const points = stats.map((h) => ({
+    sessionId: h.sessionId,
+    date: h.date,
+    topWeight: h.topWeight,
+    e1rm: h.bestE1RM === null ? null : r2(h.bestE1RM),
+    volume: h.volume,
+    workSets: h.workSets,
+  }));
+  const dated = points.filter((p) => p.date !== null && p.topWeight !== null);
+  let change: ExerciseSeries['change'] = null;
+  if (dated.length >= 2) {
+    const from = dated[0]!.topWeight as number;
+    const to = dated[dated.length - 1]!.topWeight as number;
+    if (from > 0) change = { from, to, pct: r1(((to - from) / from) * 100) };
+  }
+  return { points, change };
+}
+
+export interface WeekStat {
+  weekStart: string;
+  sessions: number;
+  sets: number;
+  volume: number;
+  byMuscle: Record<Muscle, number>;
+}
+
+export function weeklySeries(
+  sessions: readonly Session[],
+  exercises: readonly Exercise[],
+  endWeekStart: string,
+  weeks: number,
+): WeekStat[] {
+  if (weekStartOf(endWeekStart) !== endWeekStart) throw new RangeError(`${endWeekStart} n'est pas un lundi`);
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > 156) throw new RangeError('Nombre de semaines invalide (1 à 156).');
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const empty = (): Record<Muscle, number> => Object.fromEntries(ALL_MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
+  const out: WeekStat[] = Array.from({ length: weeks }, (_, i) => ({
+    weekStart: addDays(endWeekStart, -7 * (weeks - 1 - i)),
+    sessions: 0,
+    sets: 0,
+    volume: 0,
+    byMuscle: empty(),
+  }));
+  const index = new Map(out.map((w, i) => [w.weekStart, i]));
+  for (const s of sessions) {
+    if (s.date === null) continue;
+    const w = out[index.get(weekStartOf(s.date)) ?? -1];
+    if (!w) continue;
+    w.sessions += 1;
+    for (const e of s.exercises) {
+      const ex = byId.get(e.exerciseId);
+      for (const x of e.sets) {
+        if (x.kind !== 'work') continue;
+        w.sets += 1;
+        w.volume += setVolume(x, ex?.plusKg ?? DEFAULT_PLUS_KG);
+        if (ex?.muscle) w.byMuscle[ex.muscle] += 1;
+      }
+    }
+  }
+  for (const w of out) w.volume = r2(w.volume);
+  return out;
+}
+
+/** Séries par muscle sur la période, du plus au moins travaillé (muscles à zéro omis). */
+export function muscleBalance(weeks: readonly WeekStat[]): { muscle: Muscle; sets: number }[] {
+  const total = new Map<Muscle, number>();
+  for (const w of weeks) for (const m of ALL_MUSCLES) total.set(m, (total.get(m) ?? 0) + w.byMuscle[m]);
+  return ALL_MUSCLES.map((muscle) => ({ muscle, sets: total.get(muscle) ?? 0 }))
+    .filter((x) => x.sets > 0)
+    .sort((a, b) => b.sets - a.sets || ALL_MUSCLES.indexOf(a.muscle) - ALL_MUSCLES.indexOf(b.muscle));
+}
+
+/* ----------------------------------------------------------------- accueil */
+
+export interface HomeSummary {
+  next: { date: string; playlistId: string; playlistName: string; isToday: boolean } | null;
+  weekStart: string;
+  week: WeekProgress;
+  sessionsThisWeek: number;
+  volumeThisWeek: number;
+  volumeLastWeek: number;
+  volumeChangePct: number | null;
+  lastSession: { id: string; title: string; date: string; recap: SessionRecap } | null;
+  /** Exos de la prochaine séance où la progression conseille d'augmenter la charge. */
+  toIncrease: { exerciseId: string; name: string; weight: number | null; reps: number | null; reason: string }[];
+  recentRecords: (RecordHit & { date: string; sessionId: string })[];
+}
+
+export interface HomeInput {
+  plan: Plan;
+  sessions: readonly Session[];
+  exercises: readonly Exercise[];
+  playlists: readonly Playlist[];
+  today: string;
+}
+
+export function homeSummary(input: HomeInput): HomeSummary {
+  const { sessions, exercises, playlists, today } = input;
+  const plan = sanitizePlan(input.plan, playlists.map((p) => p.id));
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const weekStart = weekStartOf(today);
+
+  const n = nextPlanned(plan, today, sessions);
+  const next = n
+    ? {
+        date: n.date,
+        playlistId: n.playlistId,
+        playlistName: playlists.find((p) => p.id === n.playlistId)?.name ?? n.playlistId,
+        isToday: n.date === today,
+      }
+    : null;
+
+  const week = weekProgress(plan, sessions, weekStart, today);
+  const [lastWeek, thisWeek] = weeklySeries(sessions, exercises, weekStart, 2) as [WeekStat, WeekStat];
+  const volumeChangePct = lastWeek.volume > 0 ? r1(((thisWeek.volume - lastWeek.volume) / lastWeek.volume) * 100) : null;
+
+  const dated = sessions.filter((s) => s.date !== null && s.date <= today).sort(compareSessions);
+  const last = dated.at(-1);
+  const lastSession = last
+    ? { id: last.id, title: last.title, date: last.date as string, recap: sessionRecap(last, exercises, sessions) }
+    : null;
+
+  const toIncrease: HomeSummary['toIncrease'] = [];
+  const playlist = next ? playlists.find((p) => p.id === next.playlistId) : undefined;
+  if (playlist) {
+    const ordered = [...sessions].sort(compareSessions);
+    for (const slot of playlist.slots) {
+      const ex = slot.exerciseIds.map((id) => byId.get(id)).find((e): e is Exercise => !!e);
+      if (!ex) continue;
+      const lastTime = ordered.filter((s) => s.exercises.some((e) => e.exerciseId === ex.id)).at(-1);
+      const lastSets = lastTime?.exercises.find((e) => e.exerciseId === ex.id)?.sets;
+      if (!lastSets) continue;
+      const sug = suggestNext({ lastSets, plusKg: ex.plusKg, step: defaultStep(ex.equipment, ex.plusKg) });
+      if (sug.action === 'increase') {
+        toIncrease.push({ exerciseId: ex.id, name: ex.name, weight: sug.weight, reps: sug.reps, reason: sug.reason });
+      }
+    }
+  }
+
+  const since = addDays(today, -30);
+  const plus = plusKgOf(exercises);
+  const recentRecords: HomeSummary['recentRecords'] = [];
+  for (const s of dated.filter((x) => (x.date as string) >= since)) {
+    for (const r of recordsOf(s, priorTo(s, sessions), plus)) {
+      recentRecords.push({ ...r, date: s.date as string, sessionId: s.id });
+    }
+  }
+  recentRecords.sort((a, b) => b.date.localeCompare(a.date) || a.exerciseId.localeCompare(b.exerciseId));
+
+  return {
+    next,
+    weekStart,
+    week,
+    sessionsThisWeek: thisWeek.sessions,
+    volumeThisWeek: thisWeek.volume,
+    volumeLastWeek: lastWeek.volume,
+    volumeChangePct,
+    lastSession,
+    toIncrease,
+    recentRecords: recentRecords.slice(0, 5),
+  };
+}
+
