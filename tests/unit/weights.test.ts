@@ -12,7 +12,9 @@ describe('échelons de poids', () => {
     for (const ladder of [STACK_STEPS, DUMBBELL_STEPS]) for (let i = 1; i < ladder.length; i++) expect(ladder[i]!).toBeGreaterThan(ladder[i - 1]!);
   });
   it('haltères : de 2 en 2 kg', () => {
-    expect(DUMBBELL_STEPS.slice(0, 3)).toEqual([2, 4, 6]);
+    expect(DUMBBELL_STEPS.slice(0, 3)).toEqual([10, 12, 14]);
+    expect(DUMBBELL_STEPS.at(-1)).toBe(50);
+    expect(DUMBBELL_STEPS).toHaveLength(21);
     expect(new Set(DUMBBELL_STEPS.slice(1).map((w, i) => w - DUMBBELL_STEPS[i]!))).toEqual(new Set([2]));
   });
   it('échelons par défaut selon le matériel : poulie = stack, haltères = haltères, le reste = libre (null)', () => {

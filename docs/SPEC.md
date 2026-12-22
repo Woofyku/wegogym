@@ -10,7 +10,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Données | Local d'abord (IndexedDB). Export/import JSON. Synchro cloud : plus tard |
 | Import | Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
 | `+` | **Supprimé** : plus de poids poulie. Un `+` dans un carnet reste seulement dans la note de la série |
-| Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg (à confirmer), `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
+| Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg de 10 à 50 kg, `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
 | Lecture | `1x 12 (39+)` = 12 reps à 39+ kg (ancien style) ; `1x 40 (6)` = 40 kg × 6 reps (récent) |
 | V1 | Dictionnaire (image, description, muscles, machine / poulie / poids), playlists modulables, **planning hebdomadaire**, saisie rapide (séries, dégressives, notes), rappel de la dernière perf, suggestions de progression, accueil avec récap, historique filtrable et graphiques |
 | Vocabulaire | **Warm-up** (pas « chauffe »), noms d'exos et de muscles **en anglais** (Bench press, Lats, Rear delts…) |
@@ -91,7 +91,7 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 
 ## 5. Progression
 
-Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (`+` pour poulies/machines, 2,5 kg barre, 2 kg haltères). Le tag « to increase » (`A MONTER` dans le carnet) force la montée. Aucune règle liée au ressenti.
+Double progression : on vise le haut de la fourchette de reps sur toutes les séries, puis on monte la charge d'un pas (échelon suivant du stack pour poulies/machines, 2,5 kg barre, 2 kg haltères). Le tag « to increase » (`A MONTER` dans le carnet) force la montée. Aucune règle liée au ressenti.
 
 ## 6. Écrans V1
 
@@ -109,15 +109,15 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 
 1. ✅ Cadrage
 2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
-3. ✅ Charte **E « Brick & Stone »** en version **plate** (17 maquettes en anglais, à valider) ; ✅ 103 illustrations d'exos dans un style unique, embarquées
+3. ✅ Charte **E « Brick & Stone »** en **cartes arrondies** (la version plate a été rejetée) ; ✅ 103 illustrations d'exos dans un style unique, embarquées (28 masquées en attendant leur régénération)
 3b. ✅ Domaine : échelons de poids (stack Basic-Fit, haltères), objectifs par échelon, plus de `+` poids poulie, aperçu de la prochaine séance, réglage machine éditable
-4. UI de la V1 (TDD + composants testés)
-5. E2E mobile, Lighthouse, tests visuels, publication GitHub Pages
+4. ✅ UI de la V1 (React, 6 écrans + import + réglages, composants testés)
+5. ✅ E2E mobile (Playwright : parcours, hors-ligne, aucune requête externe, accessibilité axe) ; CI ; publication GitHub Pages (workflow prêt, à activer dans les réglages du dépôt) ; Lighthouse et tests visuels : plus tard
 6. Phase 2 : nutrition
 
 ## 8. Questions ouvertes
 
-- **Haltères** : échelle supposée de 2 en 2 kg (2 à 50 kg). À confirmer (la salle a-t-elle des pas de 2,5 kg ?).
 - **Machines à pas différent** (hip abduction / adduction, butterfly, seated row : environ 6,6 kg) : traitées en poids libre faute d'échelle connue ; une échelle propre à chaque machine est possible (`setWeightSteps`).
 - Playlist WE GO GYM de 29 créneaux à scinder ; exos Smith / sans muscle à compléter.
-- Illustrations : quelques-unes ne sont pas parfaites (barre de `Reverse curl`, mannequins à fond blanc) ; elles se régénèrent une à une avec `--only slug --force`.
+- **Illustrations : 28 masquées** (`"redraw": true` dans `public/exercises/manifest.json`) car fausses ou mal dessinées ; la régénération Gemini est bloquée tant que les crédits API sont épuisés (HTTP 402). Les prompts sont déjà améliorés (`scripts/generate-exercise-images.mjs`) : relancer `NODE_USE_ENV_PROXY=1 node scripts/generate-exercise-images.mjs --only <slugs> --force` puis `python3 -I scripts/optimize-exercise-images.py --only <slugs>` (le drapeau `redraw` disparaît tout seul).
+- **Import .docx** : lecture testée sur des .docx fabriqués ; les 7 originaux n'étaient pas disponibles, les carnets sont donc testés sur leur transcription texte (`fixtures/notes`). Le .txt est aussi accepté.

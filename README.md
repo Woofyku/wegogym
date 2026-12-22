@@ -1,1 +1,15 @@
-# wegogym
+# WE GO GYM
+
+Carnet d'entraînement pour téléphone (PWA, hors ligne, données **uniquement sur l'appareil**).
+
+```bash
+npm install
+npm run dev          # développement
+npm run build && npm run preview   # version de production (installable, hors ligne)
+npm test             # tests de domaine, composants, sécurité, performance
+npm run test:e2e     # parcours mobile Playwright (build de production)
+```
+
+Première utilisation : **Settings → Import notebooks** (fichiers `.docx` ou `.txt`), puis choisir ses jours d'entraînement sur l'accueil.
+
+Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.md`](docs/TESTING.md) (tests), [`docs/design/CHARTE.md`](docs/design/CHARTE.md) (charte graphique).

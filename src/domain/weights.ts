@@ -1,6 +1,6 @@
 /**
  * Échelons de poids : une poulie ou une machine ne se règle pas au kilo près, elle a un stack de plaques
- * (4,5 · 9 · 14 · 18 · 23 · 27…) ; des haltères se prennent de 2 en 2 kg. Objectifs, progression et
+ * (4,5 · 9 · 14 · 18 · 23 · 27…) ; des haltères se prennent de 2 en 2 kg (10 → 50). Objectifs, progression et
  * graphiques raisonnent en échelons. Sans échelle (barre, machine à disques…) : poids libre (null).
  * Fonctions pures, jamais d'exception.
  */
@@ -9,8 +9,8 @@ import type { Equipment, Exercise } from './types';
 /** Stack de poulie (plaques de 10 lb ≈ 4,5 kg), 4,5 → 91 kg : relevé sur les carnets (14, 18, 23, 27, 32, 36, 41, 45…). */
 export const STACK_STEPS: readonly number[] = [4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59, 64, 68, 73, 77, 82, 86, 91];
 
-/** Haltères de 2 en 2 kg, 2 → 50 kg (hypothèse à ajuster selon la salle). */
-export const DUMBBELL_STEPS: readonly number[] = Array.from({ length: 25 }, (_, i) => 2 * (i + 1));
+/** Haltères de la salle : de 2 en 2 kg à partir de 10 kg, jusqu'à 50 kg (confirmé par l'utilisateur). */
+export const DUMBBELL_STEPS: readonly number[] = Array.from({ length: 21 }, (_, i) => 10 + 2 * i);
 
 const TOL = 0.05;
 const MAX_STEPS = 60;

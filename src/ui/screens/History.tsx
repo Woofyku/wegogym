@@ -1,0 +1,153 @@
+import { useMemo, useState } from 'react';
+import { muscleLabel } from '../../domain/format';
+import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
+import { compareSessions, weekStartOf } from '../../domain/stats';
+import { addDays } from '../../domain/planning';
+import type { Session } from '../../domain/types';
+import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
+import { Icon } from '../icons';
+import { back, go, href } from '../router';
+import { useStore } from '../store';
+import { dayLabel, dayMonth, longDay, todayISO, weekRange } from '../lib/time';
+
+const tons = (kg: number): string => `${(kg / 1000).toFixed(1)} t`;
+type Metric = 'volume' | 'sessions' | 'sets';
+
+export function History() {
+  const { data, history } = useStore();
+  const [pl, setPl] = useState<string | 'all'>('all');
+  const [metric, setMetric] = useState<Metric>('volume');
+  const [week, setWeek] = useState<string | null>(null);
+  const [shown, setShown] = useState(25);
+  const today = todayISO();
+  const latest = history.reduce<string | null>((m, s) => (s.date !== null && s.date <= today && (m === null || s.date > m) ? s.date : m), null);
+  const weekNow = weekStartOf(today);
+  // aucune séance dans les 8 dernières semaines (vieux carnets) : le graphique se cale sur la dernière activité
+  const weekEnd = latest !== null && weekStartOf(latest) < addDays(weekNow, -49) ? weekStartOf(latest) : weekNow;
+  const filtered = useMemo(() => history.filter((s) => pl === 'all' || s.playlistId === pl).sort((a, b) => compareSessions(b, a)), [history, pl]);
+  const weeks = useMemo(() => weeklySeries(filtered, data.exercises, weekEnd, 8), [filtered, data.exercises, weekEnd]);
+  const value = (w: (typeof weeks)[number]): number => (metric === 'volume' ? w.volume : metric === 'sessions' ? w.sessions : w.sets);
+  const max = Math.max(1, ...weeks.map(value));
+  const cur = weeks.at(-1)!;
+  const recaps = useMemo(() => new Map(filtered.slice(0, shown).map((s) => [s.id, sessionRecap(s, data.exercises, history)])), [filtered, shown, data.exercises, history]);
+
+  return (
+    <div className="screen">
+      <div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>History</h1></div>
+      {history.length === 0 ? (
+        <Empty>No workout yet. Finish a workout or <a className="link" href={href('import')}>import your notebooks</a>.</Empty>
+      ) : (
+        <>
+          <div className="chips scroll" role="group" aria-label="Filter by playlist">
+            <button type="button" className={`chip${pl === 'all' ? ' on' : ' outline'}`} aria-pressed={pl === 'all'} onClick={() => setPl('all')}>All</button>
+            {data.playlists.map((p) => <button key={p.id} type="button" className={`chip${pl === p.id ? ' on' : ' outline'}`} aria-pressed={pl === p.id} onClick={() => setPl(p.id)}>{p.name}</button>)}
+          </div>
+          <section className="card" aria-label="Weekly totals">
+            <div className="sep-title" style={{ marginBottom: 8 }}>Weekly {metric}</div>
+            <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
+              {(['volume', 'sessions', 'sets'] as Metric[]).map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => setMetric(m)}>{m[0]!.toUpperCase() + m.slice(1)}</button>)}
+            </div>
+            <div className="bars">
+              {weeks.map((w) => (
+                <button key={w.weekStart} type="button" className={w.weekStart === weekEnd ? 'cur' : ''} style={{ height: `${Math.max(4, (value(w) / max) * 100)}%` }} aria-label={`Week of ${weekRange(w.weekStart, addDays(w.weekStart, 6))}: ${metric === 'volume' ? tons(w.volume) : value(w)}`} onClick={() => setWeek(w.weekStart)} />
+              ))}
+            </div>
+            <div className="row between small muted" style={{ marginTop: 10 }}>
+              <span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))} · {metric === 'volume' ? tons(cur.volume) : `${value(cur)} ${metric}`}</span>
+              <button type="button" className="link" onClick={() => setWeek(cur.weekStart)}>Recap</button>
+            </div>
+          </section>
+
+          <div className="sep-title">Workouts</div>
+          <div className="card flush divided">
+            {filtered.slice(0, shown).map((s) => {
+              const r = recaps.get(s.id)!;
+              return (
+                <a key={s.id} className="list-row" href={href('history', s.id)}>
+                  <span className="meta">
+                    <span className="eyebrow">{s.date ? longDay(s.date) : 'Notebook · no date'}</span><br />
+                    <span className="name" style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{s.title}</span>
+                  </span>
+                  <span style={{ textAlign: 'right' }}>
+                    {r.records.length > 0 && <span className="trophy" aria-label={`${r.records.length} record${r.records.length === 1 ? '' : 's'}`}><Icon name="trophy" size={16} /> </span>}
+                    <b>{tons(r.volume)}</b>
+                    {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{r.vsPrevious.volumePct}%</div>}
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </a>
+              );
+            })}
+            {filtered.length === 0 && <Empty>No workout for this playlist.</Empty>}
+          </div>
+          {filtered.length > shown && <button type="button" className="btn big" onClick={() => setShown((n) => n + 25)}>Show more</button>}
+        </>
+      )}
+      {week && <WeekSheet weekStart={week} sessions={filtered} onClose={() => setWeek(null)} />}
+    </div>
+  );
+}
+
+function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessions: Session[]; onClose: () => void }) {
+  const { data } = useStore();
+  const d = weekDetail(sessions, data.exercises, weekStart);
+  const byId = new Map(data.exercises.map((e) => [e.id, e]));
+  return (
+    <Sheet title={weekRange(weekStart, addDays(weekStart, 6))} onClose={onClose}>
+      <div className="stat3"><div><b>{d.totals.sessions}</b><span>sessions</span></div><div><b>{d.totals.sets}</b><span>sets</span></div><div><b>{tons(d.totals.volume)}</b><span>volume</span></div></div>
+      {d.sessions.length === 0 && <p className="muted" style={{ margin: 0 }}>No workout this week.</p>}
+      {d.sessions.map(({ session, recap }) => (
+        <a key={session.id} href={href('history', session.id)} className="card stack" style={{ textDecoration: 'none', color: 'inherit', gap: 6 }}>
+          <span className="eyebrow">{session.date ? dayLabel(session.date) : ''}</span>
+          <b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{session.title}</b>
+          <span className="muted small">{recap.exerciseCount} exercises · {recap.workSets} sets · {tons(recap.volume)}</span>
+          {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} units={false} /></span>)}</span></span>)}
+        </a>
+      ))}
+    </Sheet>
+  );
+}
+
+export function SessionDetail({ id }: { id: string }) {
+  const { data, history, repo, reload, toast } = useStore();
+  const s = data.sessions.find((x) => x.id === id);
+  const [del, setDel] = useState(false);
+  if (!s) return <div className="screen"><h1 className="page-title">Workout not found</h1><a className="btn primary" href={href('history')}>Back to history</a></div>;
+  const r = sessionRecap(s, data.exercises, history);
+  const byId = new Map(data.exercises.map((e) => [e.id, e]));
+  return (
+    <div className="screen">
+      <div className="topbar"><BackButton to={href('history')} /><h1>{s.date ? dayLabel(s.date) : 'Notebook'}</h1><button type="button" className="icon-btn" aria-label="Delete workout" onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
+      <h2 className="page-title">{s.title}</h2>
+      <section className="card stat3" aria-label="Recap">
+        <div><b>{r.durationMin ?? '–'}</b><span>min</span></div>
+        <div><b>{r.workSets}</b><span>sets</span></div>
+        <div><b>{tons(r.volume)}</b><span>volume</span></div>
+      </section>
+      {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% volume vs {dayMonth(r.vsPrevious.date)}</p>}
+      {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
+      {r.records.length > 0 && (
+        <section className="card stack" aria-label="Records">
+          <span className="sep-title">Records</span>
+          {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{x.value}</span> kg <span className="muted small">(was {x.previous})</span></span></div>)}
+        </section>
+      )}
+      {s.exercises.map((e, i) => (
+        <section key={i} className="card stack" style={{ gap: 6 }}>
+          <a href={href('exercises', e.exerciseId)} style={{ color: 'inherit', textDecoration: 'none', fontFamily: 'var(--serif)', fontWeight: 600, fontSize: 20 }}>{byId.get(e.exerciseId)?.name}</a>
+          {e.setup && <span className="chip outline" style={{ alignSelf: 'flex-start' }}>{e.setup}</span>}
+          {e.sets.map((x, k) => (
+            <div key={k} className="row" style={{ fontSize: 18 }}>
+              <span className="muted" style={{ width: 22, fontWeight: 700, fontSize: 13 }}>{x.kind === 'warmup' ? 'W' : x.drop ? 'D' : ''}</span>
+              <RepsWeight s={x} />
+              {visibleNote(x.note) && <span className="muted small">{visibleNote(x.note)}</span>}
+            </div>
+          ))}
+          {e.nextTime && <span className="nudge" style={{ fontSize: 13 }}><Icon name="note" size={16} />{e.nextTime}</span>}
+        </section>
+      ))}
+      {s.notes.map((n, i) => <p key={i} className="card muted" style={{ margin: 0 }}>{n}</p>)}
+      {del && <ConfirmSheet title="Delete this workout?" text="It disappears from your history and your statistics." confirm="Delete workout" onClose={() => setDel(false)} onConfirm={async () => { await repo.deleteSession(s.id); await reload(); toast('Workout deleted'); go('history'); }} />}
+      <button type="button" className="btn big ghost" onClick={() => back(['history'])}>Close</button>
+    </div>
+  );
+}

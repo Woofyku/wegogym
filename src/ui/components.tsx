@@ -1,0 +1,191 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import manifest from '../../public/exercises/manifest.json';
+import { formatSetParts } from '../domain/format';
+import type { Exercise, SetEntry } from '../domain/types';
+import { Icon } from './icons';
+import { href } from './router';
+import { useStore } from './store';
+
+/* ------------------------------------------------------------ illustrations */
+
+type ManifestEntry = { file: string; redraw?: boolean };
+const MANIFEST = manifest as Record<string, ManifestEntry>;
+
+/** URL de l'illustration embarquée d'un exo de la bibliothèque (null si absente ou en attente de redessin). */
+export function exerciseImageUrl(ex: Pick<Exercise, 'libraryId'>): string | null {
+  if (!ex.libraryId) return null;
+  const e = MANIFEST[ex.libraryId.replace(/^lib-/, '')];
+  return e && !e.redraw ? `${import.meta.env.BASE_URL}exercises/${e.file}` : null;
+}
+
+/** Image ajoutée à la main par l'utilisateur (table `media`), sous forme d'URL locale. */
+function useUserImage(imageId: string | null): string | null {
+  const { repo } = useStore();
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!imageId) {
+      setUrl(null);
+      return;
+    }
+    let made: string | null = null;
+    let live = true;
+    void repo.getImage(imageId).then((row) => {
+      if (!live || !row) return;
+      made = URL.createObjectURL(new Blob([row.data.slice()], { type: row.mime }));
+      setUrl(made);
+    });
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [repo, imageId]);
+  return url;
+}
+
+const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+
+export function ExerciseImage({ ex, hero = false }: { ex: Exercise; hero?: boolean }) {
+  const own = useUserImage(ex.imageId);
+  const src = own ?? exerciseImageUrl(ex);
+  const cls = hero ? 'hero-img' : 'thumb';
+  if (!src) return hero ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
+  return <img className={cls} src={src} alt={hero ? `${ex.name} illustration` : ''} loading="lazy" decoding="async" />;
+}
+
+/* ------------------------------------------------------------------- séries */
+
+/** Un « + » seul vient des carnets (ancien poids poulie) : il est gardé dans les données mais jamais affiché. */
+export const visibleNote = (note: string | null): string | null => (note && !/^[+\s]+$/.test(note) ? note : null);
+
+/** « 12 reps  45 kg » : reps en Inter gras (encre), poids en Newsreader (brique). */
+export function RepsWeight({ s, units = true }: { s: Pick<SetEntry, 'reps' | 'repsMax' | 'approx' | 'weight' | 'kind' | 'drop' | 'tags' | 'note'>; units?: boolean }) {
+  const p = formatSetParts(s as SetEntry);
+  return (
+    <>
+      {p.reps && (
+        <span className="reps">
+          {p.reps}
+          {units && <small> reps</small>}
+        </span>
+      )}{' '}
+      {p.weight && (
+        <span className="wt">
+          {p.weight}
+          {units && <small> kg</small>}
+        </span>
+      )}
+    </>
+  );
+}
+
+/* --------------------------------------------------------------- segments */
+
+export function Segments({ total, on, label, thick = false }: { total: number; on: number; label: string; thick?: boolean }) {
+  return (
+    <div className={`seg${thick ? ' thick' : ''}`} role="img" aria-label={label}>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={i < on ? 'on' : ''} />
+      ))}
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- feuille */
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const id = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('input, textarea, select')?.focus();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('keydown', key);
+      // on rend le focus au déclencheur seulement s'il est perdu : si un champ de l'écran (ex. la série qu'on vient d'ajouter) l'a pris, on le laisse
+      if (!document.activeElement || document.activeElement === document.body) prev?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={id} ref={ref}>
+        <div className="grip" aria-hidden="true" />
+        <div className="sheet-head">
+          <h2 id={id}>{title}</h2>
+          <button type="button" className="icon-btn plain" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmSheet({ title, text, confirm, danger = true, onConfirm, onClose }: { title: string; text: string; confirm: string; danger?: boolean; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <p className="muted" style={{ margin: 0 }}>{text}</p>
+      <button type="button" className={`btn big ${danger ? 'danger' : 'primary'}`} onClick={onConfirm}>{confirm}</button>
+      <button type="button" className="btn big ghost" onClick={onClose}>Cancel</button>
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ divers */
+
+export function TopBar({ title, left, right }: { title?: string; left?: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="topbar">
+      <div style={{ minWidth: 44 }}>{left}</div>
+      {title && <h1>{title}</h1>}
+      <div style={{ minWidth: 44, display: 'flex', justifyContent: 'flex-end' }}>{right}</div>
+    </div>
+  );
+}
+
+export function BackButton({ to }: { to: string }) {
+  return (
+    <a className="icon-btn" href={to} aria-label="Back">
+      <Icon name="back" />
+    </a>
+  );
+}
+
+export function Toasts() {
+  const { toasts } = useStore();
+  return (
+    <div aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast${t.error ? ' err' : ''}`} role={t.error ? 'alert' : 'status'}>{t.text}</div>
+      ))}
+    </div>
+  );
+}
+
+const TABS = [
+  { to: [], label: 'Home', icon: 'home' },
+  { to: ['playlists'], label: 'Playlists', icon: 'list' },
+  { to: ['exercises'], label: 'Exercises', icon: 'dumbbell' },
+  { to: ['history'], label: 'History', icon: 'clock' },
+];
+
+export function BottomNav({ current }: { current: string }) {
+  return (
+    <nav className="nav" aria-label="Main">
+      <div className="nav-inner">
+        {TABS.map((t) => (
+          <a key={t.label} href={href(...t.to)} aria-current={(t.to[0] ?? '') === current ? 'page' : undefined}>
+            <Icon name={t.icon} />
+            {t.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
+}

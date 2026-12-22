@@ -1,7 +1,8 @@
 {
  "arnold-press": {
   "bytes": 3920,
-  "file": "arnold-press.webp"
+  "file": "arnold-press.webp",
+  "redraw": true
  },
  "barbell-bend-row": {
   "bytes": 5762,
@@ -13,11 +14,13 @@
  },
  "barbell-hamstring-curl": {
   "bytes": 5332,
-  "file": "barbell-hamstring-curl.webp"
+  "file": "barbell-hamstring-curl.webp",
+  "redraw": true
  },
  "barbell-hip-thrust": {
   "bytes": 4226,
-  "file": "barbell-hip-thrust.webp"
+  "file": "barbell-hip-thrust.webp",
+  "redraw": true
  },
  "barbell-shrug": {
   "bytes": 4644,
@@ -25,19 +28,23 @@
  },
  "behind-the-back-cable-curl": {
   "bytes": 5552,
-  "file": "behind-the-back-cable-curl.webp"
+  "file": "behind-the-back-cable-curl.webp",
+  "redraw": true
  },
  "bench-cable-fly": {
   "bytes": 6492,
-  "file": "bench-cable-fly.webp"
+  "file": "bench-cable-fly.webp",
+  "redraw": true
  },
  "bench-press": {
   "bytes": 8248,
-  "file": "bench-press.webp"
+  "file": "bench-press.webp",
+  "redraw": true
  },
  "bench-press-smith": {
   "bytes": 8702,
-  "file": "bench-press-smith.webp"
+  "file": "bench-press-smith.webp",
+  "redraw": true
  },
  "bent-over-reverse-fly": {
   "bytes": 6788,
@@ -45,15 +52,18 @@
  },
  "bulgarian-split-squat": {
   "bytes": 4968,
-  "file": "bulgarian-split-squat.webp"
+  "file": "bulgarian-split-squat.webp",
+  "redraw": true
  },
  "bulgarian-split-squat-smith": {
   "bytes": 7304,
-  "file": "bulgarian-split-squat-smith.webp"
+  "file": "bulgarian-split-squat-smith.webp",
+  "redraw": true
  },
  "butterfly": {
   "bytes": 6426,
-  "file": "butterfly.webp"
+  "file": "butterfly.webp",
+  "redraw": true
  },
  "cable-crossover": {
   "bytes": 5942,
@@ -133,11 +143,13 @@
  },
  "dumbbell-row": {
   "bytes": 7026,
-  "file": "dumbbell-row.webp"
+  "file": "dumbbell-row.webp",
+  "redraw": true
  },
  "dumbbell-shrug": {
   "bytes": 4142,
-  "file": "dumbbell-shrug.webp"
+  "file": "dumbbell-shrug.webp",
+  "redraw": true
  },
  "ez-bar-curl": {
   "bytes": 4596,
@@ -153,7 +165,8 @@
  },
  "hack-squat": {
   "bytes": 7766,
-  "file": "hack-squat.webp"
+  "file": "hack-squat.webp",
+  "redraw": true
  },
  "hammer-curl": {
   "bytes": 4726,
@@ -161,7 +174,8 @@
  },
  "hanging-leg-raise": {
   "bytes": 7084,
-  "file": "hanging-leg-raise.webp"
+  "file": "hanging-leg-raise.webp",
+  "redraw": true
  },
  "hip-abduction": {
   "bytes": 8096,
@@ -173,11 +187,13 @@
  },
  "hip-thrust": {
   "bytes": 7738,
-  "file": "hip-thrust.webp"
+  "file": "hip-thrust.webp",
+  "redraw": true
  },
  "incline-bench-dumbbell-shrug": {
   "bytes": 6940,
-  "file": "incline-bench-dumbbell-shrug.webp"
+  "file": "incline-bench-dumbbell-shrug.webp",
+  "redraw": true
  },
  "incline-dumbbell-curl": {
   "bytes": 5638,
@@ -205,11 +221,13 @@
  },
  "lateral-raise": {
   "bytes": 3836,
-  "file": "lateral-raise.webp"
+  "file": "lateral-raise.webp",
+  "redraw": true
  },
  "lateral-raise-banc": {
   "bytes": 5790,
-  "file": "lateral-raise-banc.webp"
+  "file": "lateral-raise-banc.webp",
+  "redraw": true
  },
  "lateral-raise-machine": {
   "bytes": 7466,
@@ -241,7 +259,8 @@
  },
  "military-press-dumbbells": {
   "bytes": 4330,
-  "file": "military-press-dumbbells.webp"
+  "file": "military-press-dumbbells.webp",
+  "redraw": true
  },
  "overhead-cable-curl": {
   "bytes": 4584,
@@ -257,11 +276,13 @@
  },
  "prone-leg-curl": {
   "bytes": 7596,
-  "file": "prone-leg-curl.webp"
+  "file": "prone-leg-curl.webp",
+  "redraw": true
  },
  "pull-up": {
   "bytes": 4046,
-  "file": "pull-up.webp"
+  "file": "pull-up.webp",
+  "redraw": true
  },
  "push-up": {
   "bytes": 5196,
@@ -281,7 +302,8 @@
  },
  "reverse-curl": {
   "bytes": 4118,
-  "file": "reverse-curl.webp"
+  "file": "reverse-curl.webp",
+  "redraw": true
  },
  "romanian-deadlift": {
   "bytes": 4526,
@@ -301,7 +323,8 @@
  },
  "seated-leg-curl": {
   "bytes": 7282,
-  "file": "seated-leg-curl.webp"
+  "file": "seated-leg-curl.webp",
+  "redraw": true
  },
  "seated-row": {
   "bytes": 6214,
@@ -321,19 +344,23 @@
  },
  "sissy-squat": {
   "bytes": 7060,
-  "file": "sissy-squat.webp"
+  "file": "sissy-squat.webp",
+  "redraw": true
  },
  "skull-crusher": {
   "bytes": 5952,
-  "file": "skull-crusher.webp"
+  "file": "skull-crusher.webp",
+  "redraw": true
  },
  "smith-calf-raise": {
   "bytes": 5700,
-  "file": "smith-calf-raise.webp"
+  "file": "smith-calf-raise.webp",
+  "redraw": true
  },
  "smith-hamstring-curl": {
   "bytes": 6062,
-  "file": "smith-hamstring-curl.webp"
+  "file": "smith-hamstring-curl.webp",
+  "redraw": true
  },
  "smith-shrug": {
   "bytes": 6610,
@@ -401,7 +428,8 @@
  },
  "wide-grip-seated-row": {
   "bytes": 4974,
-  "file": "wide-grip-seated-row.webp"
+  "file": "wide-grip-seated-row.webp",
+  "redraw": true
  },
  "wrist-curl": {
   "bytes": 5210,

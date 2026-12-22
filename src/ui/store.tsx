@@ -1,0 +1,117 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WegogymDB } from '../data/db';
+import { createRepo, type Repo } from '../data/repo';
+import { emptyPlan } from '../domain/planning';
+import type { Exercise, Plan, Playlist, Run, Session } from '../domain/types';
+
+export interface AppData {
+  exercises: Exercise[];
+  playlists: Playlist[];
+  /** Toutes les séances, y compris celle en cours. */
+  sessions: Session[];
+  plan: Plan;
+  runs: Run[];
+}
+
+interface Toast {
+  id: number;
+  text: string;
+  error: boolean;
+}
+
+export interface Store {
+  repo: Repo;
+  data: AppData;
+  /** Séances terminées ou importées (l'historique et les statistiques ne voient pas la séance en cours). */
+  history: Session[];
+  /** Séance en cours, s'il y en a une. */
+  active: Session | null;
+  reload: () => Promise<void>;
+  /** Remplace une séance en mémoire tout de suite et l'enregistre (écriture en file, dans l'ordre). */
+  commitSession: (s: Session) => Promise<void>;
+  toast: (text: string, error?: boolean) => void;
+  toasts: Toast[];
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export const useStore = (): Store => {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore outside <StoreProvider>');
+  return s;
+};
+
+const isFinished = (s: Session): boolean => s.source === 'import' || s.endedAt !== null;
+
+let sharedRepo: Repo | null = null;
+const defaultRepo = (): Repo => (sharedRepo ??= createRepo(new WegogymDB()));
+
+export function StoreProvider({ children, repo: given }: { children: ReactNode; repo?: Repo }) {
+  const repo = useMemo(() => given ?? defaultRepo(), [given]);
+  const [data, setData] = useState<AppData | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [fatal, setFatal] = useState<string | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const seq = useRef(0);
+
+  const load = useCallback(async (): Promise<AppData> => {
+    const [exercises, playlists, sessions, plan, runs] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns()]);
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs };
+  }, [repo]);
+
+  const reload = useCallback(async () => {
+    await queue.current;
+    setData(await load());
+  }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        await repo.ensureLibrary();
+        const d = await load();
+        if (live) setData(d);
+      } catch (e) {
+        if (live) setFatal(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [repo, load]);
+
+  const toast = useCallback((text: string, error = false) => {
+    const id = ++seq.current;
+    setToasts((t) => [...t.slice(-1), { id, text, error }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), error ? 4500 : 2200);
+  }, []);
+
+  const commitSession = useCallback(
+    async (s: Session) => {
+      setData((d) => (d ? { ...d, sessions: d.sessions.some((x) => x.id === s.id) ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [s, ...d.sessions] } : d));
+      queue.current = queue.current.then(() => repo.saveSession(s)).catch((e: unknown) => {
+        toast(e instanceof Error ? e.message : 'Could not save.', true);
+      });
+      await queue.current;
+    },
+    [repo, toast],
+  );
+
+  if (fatal) {
+    return (
+      <div className="app">
+        <div className="screen no-nav">
+          <h1 className="page-title">WE GO GYM</h1>
+          <p className="error" role="alert">The local database could not be opened: {fatal}</p>
+          <p className="muted">Private browsing or a full disk can block it. Close this tab, open the app again and retry.</p>
+        </div>
+      </div>
+    );
+  }
+  if (!data) return <div className="loading" role="status">WE GO GYM</div>;
+
+  const history = data.sessions.filter(isFinished);
+  const active = data.sessions.find((s) => !isFinished(s)) ?? null;
+  const store: Store = { repo, data, history, active, reload, commitSession, toast, toasts };
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}

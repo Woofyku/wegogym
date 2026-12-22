@@ -1,0 +1,20 @@
+import '@fontsource-variable/inter';
+import '@fontsource/newsreader/600.css';
+import './ui/styles.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './ui/App';
+import { StoreProvider } from './ui/store';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <StoreProvider>
+      <App />
+    </StoreProvider>
+  </StrictMode>,
+);
+
+// hors ligne : le service worker garde l'appli en cache (production seulement)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+}

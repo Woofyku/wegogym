@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+
+const PATHS: Record<string, ReactNode> = {
+  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  list: (<><path d="M3 6h13M3 12h13M3 18h8" /><path d="M17 15l5 3-5 3z" /></>),
+  dumbbell: (<><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /></>),
+  clock: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  back: <path d="M15 5l-7 7 7 7" />,
+  chevron: <path d="M9 5l7 7-7 7" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  pencil: (<><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></>),
+  trash: (<><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>),
+  dots: (<><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>),
+  target: (<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" /></>),
+  play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" />,
+  swap: <path d="M4 8h14l-3-3M20 16H6l3 3" />,
+  note: (<><path d="M5 4h10l4 4v12H5z" /><path d="M14 4v5h5" /></>),
+  gear: (<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),
+  sliders: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />,
+  search: (<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></>),
+  up: <path d="M12 19V6M6 11l6-6 6 6" />,
+  down: <path d="M12 5v13M6 13l6 6 6-6" />,
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  trophy: (<><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8M12 14v4M8 20h8" /></>),
+  download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
+  upload: <path d="M12 16V5M7 9l5-5 5 5M5 20h14" />,
+  run: (<><circle cx="15" cy="5" r="1.8" /><path d="M5 20l4-5 3 2 2-5-3-2 2-3 4 2 2 3M9 8l-3 1" /></>),
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+};
+
+export function Icon({ name, size = 22, stroke = 2 }: { name: keyof typeof PATHS | string; size?: number; stroke?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {PATHS[name]}
+    </svg>
+  );
+}
