@@ -545,3 +545,20 @@ describe('robustesse', () => {
     for (const n of noise) expect(() => parseExerciseLine(n)).not.toThrow();
   });
 });
+
+describe('régressions de performance (ReDoS)', () => {
+  it('ne signale la parenthèse non fermée qu’une seule fois', () => {
+    const e = parseExerciseLine('Nom : (((((x')!;
+    expect(e.warnings.filter((w) => /Parenthèse/.test(w))).toHaveLength(1);
+  });
+  it('normalizeText reste linéaire sur de longs blancs', () => {
+    const t0 = performance.now();
+    normalizeText('a' + ' '.repeat(200000) + 'b');
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+  it('normalizeText conserve le comportement sur les flèches', () => {
+    expect(normalizeText('a->b')).toBe('a > b');
+    expect(normalizeText('a   ->   b')).toBe('a > b');
+    expect(normalizeText('x45→x40')).toBe('x45 > x40');
+  });
+});

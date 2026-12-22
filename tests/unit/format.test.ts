@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest';
+import { formatWeight, formatReps, formatSet } from '../../src/domain/format';
+import type { SetEntry } from '../../src/domain/types';
+
+const s = (o: Partial<SetEntry>): SetEntry => ({
+  kind: 'work', weight: null, plus: 0, reps: null, repsMax: null, approx: false, drop: false, tags: [], note: null, ...o,
+});
+
+describe('format', () => {
+  it('formatWeight : micro-disques en "+"', () => {
+    expect(formatWeight(45, 0)).toBe('45');
+    expect(formatWeight(45, 1)).toBe('45+');
+    expect(formatWeight(52, 2)).toBe('52++');
+    expect(formatWeight(57.5, 0)).toBe('57.5');
+    expect(formatWeight(null, 0)).toBe('–');
+  });
+  it('formatReps : fourchette, approx, inconnu', () => {
+    expect(formatReps(10, null, false)).toBe('10');
+    expect(formatReps(8, 10, false)).toBe('8-10');
+    expect(formatReps(10, null, true)).toBe('~10');
+    expect(formatReps(null, null, false)).toBe('');
+  });
+  it('formatSet : style du carnet "reps × poids"', () => {
+    expect(formatSet(s({ weight: 100, reps: 10 }))).toBe('10 × 100');
+    expect(formatSet(s({ weight: 25, plus: 1, reps: 8, repsMax: 10 }))).toBe('8-10 × 25+');
+    expect(formatSet(s({ weight: 14 }))).toBe('× 14');
+  });
+  it('formatSet : tags et dégressive', () => {
+    expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 × 80 · slow');
+    expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ × 27.5 · max');
+    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('chauffe × 20');
+  });
+});

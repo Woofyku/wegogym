@@ -1,0 +1,145 @@
+/**
+ * Sécurité : un fichier de sauvegarde est une entrée non fiable.
+ * Il ne doit jamais pouvoir polluer, saturer ou injecter du contenu.
+ */
+import { describe, it, expect } from 'vitest';
+import { createBackup, parseBackup, BACKUP_MAX_BYTES } from '../../src/data/backup';
+import { mkExercise, mkSession, mkPlaylist } from '../helpers/factories';
+
+const valid = () =>
+  createBackup({
+    exercises: [mkExercise('e1', 'Leg extension')],
+    playlists: [mkPlaylist('p1', [['e1']])],
+    sessions: [mkSession('s1', '2026-03-16', ['e1'])],
+  });
+const text = (o: unknown) => JSON.stringify(o);
+const mutate = (fn: (b: any) => void): string => {
+  const b = JSON.parse(JSON.stringify(valid()));
+  fn(b);
+  return text(b);
+};
+const rejects = (t: string) => {
+  const r = parseBackup(t);
+  expect(r.ok).toBe(false);
+  return r;
+};
+
+describe('parseBackup — accepte une sauvegarde valide', () => {
+  it('roundtrip exact', () => {
+    const r = parseBackup(text(valid()));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.sessions[0]?.id).toBe('s1');
+  });
+});
+
+describe('parseBackup — entrées hostiles', () => {
+  it('rejette un JSON invalide ou vide', () => {
+    rejects('');
+    rejects('{not json');
+    rejects('null');
+    rejects('[]');
+    rejects('"string"');
+  });
+
+  it('rejette un fichier trop gros avant même de le parser', () => {
+    const big = '{"app":"wegogym","pad":"' + 'x'.repeat(BACKUP_MAX_BYTES + 10) + '"}';
+    const r = rejects(big);
+    if (!r.ok) expect(r.error).toMatch(/volumineux|taille/i);
+  });
+
+  it('rejette une autre appli ou une version inconnue', () => {
+    rejects(mutate((b) => (b.app = 'autre')));
+    rejects(mutate((b) => (b.version = 999)));
+    rejects(mutate((b) => delete b.version));
+  });
+
+  it('rejette les clés inconnues (strict) à tous les niveaux', () => {
+    rejects(mutate((b) => (b.extra = 1)));
+    rejects(mutate((b) => (b.exercises[0].admin = true)));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].evil = 'x')));
+  });
+
+  it('ne pollue jamais Object.prototype (__proto__, constructor, prototype)', () => {
+    const payloads = [
+      '{"__proto__":{"polluted":true},"app":"wegogym","version":1,"exportedAt":"x","exercises":[],"playlists":[],"sessions":[]}',
+      '{"app":"wegogym","version":1,"exportedAt":"x","exercises":[{"__proto__":{"polluted":true}}],"playlists":[],"sessions":[]}',
+      '{"constructor":{"prototype":{"polluted":true}}}',
+    ];
+    for (const p of payloads) parseBackup(p);
+    expect(({} as any).polluted).toBeUndefined();
+    expect((Object.prototype as any).polluted).toBeUndefined();
+  });
+
+  it('rejette des chaînes démesurées', () => {
+    rejects(mutate((b) => (b.exercises[0].name = 'x'.repeat(5000))));
+    rejects(mutate((b) => (b.sessions[0].notes = ['x'.repeat(5000)])));
+  });
+
+  it('rejette trop d’éléments dans un tableau', () => {
+    rejects(
+      mutate((b) => {
+        b.exercises[0].aliases = Array.from({ length: 500 }, (_, i) => `a${i}`);
+      }),
+    );
+    rejects(
+      mutate((b) => {
+        b.sessions[0].exercises[0].sets = Array.from({ length: 5000 }, () => b.sessions[0].exercises[0].sets[0]);
+      }),
+    );
+  });
+
+  it('rejette caractères de contrôle et caractères bidi (usurpation d’affichage)', () => {
+    rejects(mutate((b) => (b.exercises[0].name = 'Leg\u0000extension')));
+    rejects(mutate((b) => (b.exercises[0].name = 'Leg\u202Eextension')));
+    rejects(mutate((b) => (b.sessions[0].title = 'ok\u2066x')));
+  });
+
+  it('rejette des nombres absurdes (négatifs, NaN, infinis, énormes)', () => {
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].weight = -5)));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].weight = 1e9)));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].reps = 1.5)));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].plus = 99)));
+    rejects(mutate((b) => (b.exercises[0].plusKg = -1)));
+    rejects('{"app":"wegogym","version":1,"exportedAt":"x","exercises":[],"playlists":[],"sessions":[{"id":"s","title":"t","date":null,"playlistId":null,"source":"app","importIndex":null,"exercises":[{"exerciseId":"e","setup":null,"sets":[{"kind":"work","weight":NaN}],"notes":[],"supersetWithPrevious":false,"alternativeOfPrevious":false}],"notes":[],"feeling":null}]}');
+  });
+
+  it('rejette des dates mal formées ou impossibles', () => {
+    rejects(mutate((b) => (b.sessions[0].date = '16/03/2026')));
+    rejects(mutate((b) => (b.sessions[0].date = '2026-13-45')));
+    rejects(mutate((b) => (b.sessions[0].date = '<script>')));
+  });
+
+  it('rejette des identifiants contenant autre chose que [A-Za-z0-9_-]', () => {
+    for (const id of ['../../etc/passwd', '<script>alert(1)</script>', 'a b', 'é', '', 'x'.repeat(200)]) {
+      rejects(mutate((b) => (b.exercises[0].id = id)));
+    }
+  });
+
+  it('rejette les références cassées (séance → exo inexistant, playlist → exo inexistant)', () => {
+    const r1 = rejects(mutate((b) => (b.sessions[0].exercises[0].exerciseId = 'fantome')));
+    if (!r1.ok) expect(r1.error).toMatch(/fantome/);
+    rejects(mutate((b) => (b.playlists[0].slots[0].exerciseIds = ['fantome'])));
+  });
+
+  it('rejette les doublons d’identifiants', () => {
+    rejects(mutate((b) => b.exercises.push({ ...b.exercises[0] })));
+    rejects(mutate((b) => b.sessions.push({ ...b.sessions[0] })));
+  });
+
+  it('rejette des types incorrects', () => {
+    rejects(mutate((b) => (b.exercises = 'oops')));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].tags = 'slow')));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].tags = ['inconnu'])));
+    rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].kind = 'cardio')));
+  });
+});
+
+describe('contenu actif : stocké tel quel, jamais interprété', () => {
+  it('un nom contenant du HTML/JS reste une simple chaîne (l’UI l’échappe)', () => {
+    const xss = '<img src=x onerror=alert(1)>';
+    const b = createBackup({ exercises: [mkExercise('e1', xss)], playlists: [], sessions: [] });
+    const r = parseBackup(JSON.stringify(b));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.exercises[0]?.name).toBe(xss);
+  });
+});

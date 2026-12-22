@@ -17,8 +17,10 @@ export function normalizeText(s: string): string {
   return s
     .replace(/[\u00a0\u2007\u2009\u202f\u200b\ufeff]/g, ' ')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
-    .replace(/\s*(?:->|→)\s*/g, ' > ')
+    // 1) compacter les espaces AVANT toute regex avec "\s*" (sinon quadratique sur de longs blancs)
     .replace(/[ \t\r\n]+/g, ' ')
+    .replace(/ ?(?:->|→) ?/g, ' > ')
+    .replace(/ {2,}/g, ' ')
     .trim();
 }
 
@@ -160,6 +162,7 @@ const rangeMax = (v: number, m: string | undefined): number | null => {
 
 function tokenize(text: string, warnings: string[]): Tok[] {
   const toks: Tok[] = [];
+  let strayParenWarned = false;
   for (const m of text.matchAll(TOKEN_RE)) {
     const start = m.index ?? 0;
     const end = start + m[0].length;
@@ -183,7 +186,10 @@ function tokenize(text: string, warnings: string[]): Tok[] {
     } else if (m[11] !== undefined) toks.push({ t: 'x', start, end, attL: false, attR: false });
     else if (m[12] !== undefined) toks.push({ t: 'word', text: m[12] });
     else if (m[13] === '(' || m[13] === ')') {
-      if (!warnings.some((w) => w.includes('parenthèse'))) warnings.push('Parenthèse non fermée');
+      if (!strayParenWarned) {
+        strayParenWarned = true;
+        warnings.push('Parenthèse non fermée');
+      }
     }
     // autres caractères isolés (",", "-", "=", "*"…) : ignorés
   }
@@ -662,11 +668,17 @@ function parseSets(rest: string, opts: { bodyweight: boolean }): SetsResult {
         }
         let j = i + 1;
         const seg: Tok[] = [];
+        let hasData = false;
+        // arrêt dès qu'une donnée chiffrée apparaît : évite un parcours quadratique
         while (j < tokens.length && at(j)?.t !== 'pipe' && at(j)?.t !== 'sep') {
-          seg.push(tokens[j] as Tok);
+          const nt = tokens[j] as Tok;
+          if (nt.t === 'num' || nt.t === 'x' || nt.t === 'unk') {
+            hasData = true;
+            break;
+          }
+          seg.push(nt);
           j++;
         }
-        const hasData = seg.some((s) => s.t === 'num' || s.t === 'x' || s.t === 'unk');
         if (!hasData) {
           const text = seg
             .map((s) => (s.t === 'word' ? s.text : s.t === 'paren' ? `(${s.text})` : ''))

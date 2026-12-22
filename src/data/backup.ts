@@ -1,0 +1,214 @@
+/**
+ * Format de sauvegarde (JSON) et validation stricte.
+ * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
+ */
+import { z } from 'zod';
+import { ALL_SET_TAGS, type Exercise, type Playlist, type Session } from '../domain/types';
+
+export const BACKUP_VERSION = 1 as const;
+export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
+
+// contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
+// eslint-disable-next-line no-control-regex
+const FORBIDDEN_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/;
+
+const text = (max: number, min = 0) =>
+  z
+    .string()
+    .min(min)
+    .max(max)
+    .refine((s) => !FORBIDDEN_CHARS.test(s), 'caractères interdits');
+
+const id = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/, 'identifiant invalide');
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, 'date impossible');
+
+const muscle = z.enum([
+  'chest', 'lats', 'upper_back', 'traps', 'front_delts', 'side_delts', 'rear_delts',
+  'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'adductors',
+  'abductors', 'calves', 'abs', 'lower_back',
+]);
+const equipment = z.enum(['barbell', 'dumbbell', 'cable', 'machine', 'smith', 'bodyweight', 'ez_bar', 'plate', 'other']);
+
+export const SetSchema = z
+  .object({
+    kind: z.enum(['warmup', 'work']),
+    weight: z.number().finite().min(0).max(1000).nullable(),
+    plus: z.number().int().min(0).max(10),
+    reps: z.number().int().min(0).max(1000).nullable(),
+    repsMax: z.number().int().min(0).max(1000).nullable(),
+    approx: z.boolean(),
+    drop: z.boolean(),
+    tags: z.array(z.enum(ALL_SET_TAGS as [string, ...string[]])).max(12),
+    note: text(300).nullable(),
+  })
+  .strict();
+
+export const ExerciseSchema = z
+  .object({
+    id,
+    name: text(120, 1),
+    aliases: z.array(text(120)).max(50),
+    muscle: muscle.nullable(),
+    equipment: equipment.nullable(),
+    bodyweight: z.boolean(),
+    plusKg: z.number().finite().min(0).max(20),
+    defaultSetup: text(200).nullable(),
+    libraryId: id.nullable(),
+    custom: z.boolean(),
+  })
+  .strict();
+
+export const PlaylistSchema = z
+  .object({
+    id,
+    name: text(120, 1),
+    slots: z
+      .array(
+        z
+          .object({
+            id,
+            exerciseIds: z.array(id).min(1).max(10),
+            supersetWithPrevious: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(200),
+    createdAt: text(40),
+    updatedAt: text(40),
+  })
+  .strict();
+
+export const SessionSchema = z
+  .object({
+    id,
+    title: text(160),
+    date: isoDate.nullable(),
+    playlistId: id.nullable(),
+    source: z.enum(['app', 'import']),
+    importIndex: z.number().int().min(0).max(1_000_000).nullable(),
+    exercises: z
+      .array(
+        z
+          .object({
+            exerciseId: id,
+            setup: text(200).nullable(),
+            sets: z.array(SetSchema).max(100),
+            notes: z.array(text(500)).max(50),
+            supersetWithPrevious: z.boolean(),
+            alternativeOfPrevious: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(100),
+    notes: z.array(text(500)).max(50),
+    feeling: z
+      .object({ pleasure: z.number().int().min(1).max(5), pain: z.number().int().min(0).max(5) })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
+const BackupSchema = z
+  .object({
+    app: z.literal('wegogym'),
+    version: z.literal(BACKUP_VERSION),
+    exportedAt: text(40),
+    exercises: z.array(ExerciseSchema).max(5000),
+    playlists: z.array(PlaylistSchema).max(1000),
+    sessions: z.array(SessionSchema).max(20000),
+  })
+  .strict();
+
+export interface Backup {
+  app: 'wegogym';
+  version: typeof BACKUP_VERSION;
+  exportedAt: string;
+  exercises: Exercise[];
+  playlists: Playlist[];
+  sessions: Session[];
+}
+
+export function createBackup(
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[] },
+  now: Date = new Date(),
+): Backup {
+  return {
+    app: 'wegogym',
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    exercises: data.exercises,
+    playlists: data.playlists,
+    sessions: data.sessions,
+  };
+}
+
+export type ParseResult = { ok: true; data: Backup } | { ok: false; error: string };
+
+const byteLength = (s: string): number =>
+  s.length > BACKUP_MAX_BYTES ? s.length : new TextEncoder().encode(s).length;
+
+function dupes(ids: string[]): string | null {
+  const seen = new Set<string>();
+  for (const i of ids) {
+    if (seen.has(i)) return i;
+    seen.add(i);
+  }
+  return null;
+}
+
+export function parseBackup(raw: string): ParseResult {
+  if (typeof raw !== 'string' || raw.length === 0) return { ok: false, error: 'Fichier vide.' };
+  if (byteLength(raw) > BACKUP_MAX_BYTES) {
+    return { ok: false, error: 'Fichier trop volumineux (taille maximale : 25 Mo).' };
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "Ce fichier n'est pas un JSON valide." };
+  }
+  const parsed = BackupSchema.safeParse(json);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue ? issue.path.join('.') : '';
+    return { ok: false, error: `Sauvegarde invalide${where ? ` (${where})` : ''} : ${issue?.message ?? 'format inconnu'}.` };
+  }
+  const data = parsed.data as unknown as Backup;
+
+  for (const [label, list] of [
+    ['exercices', data.exercises],
+    ['playlists', data.playlists],
+    ['séances', data.sessions],
+  ] as const) {
+    const d = dupes(list.map((x) => x.id));
+    if (d) return { ok: false, error: `Identifiant en double dans les ${label} : ${d}.` };
+  }
+
+  const known = new Set(data.exercises.map((e) => e.id));
+  for (const s of data.sessions) {
+    for (const e of s.exercises) {
+      if (!known.has(e.exerciseId)) {
+        return { ok: false, error: `La séance « ${s.id} » référence un exercice inconnu : ${e.exerciseId}.` };
+      }
+    }
+  }
+  for (const p of data.playlists) {
+    for (const sl of p.slots) {
+      for (const x of sl.exerciseIds) {
+        if (!known.has(x)) return { ok: false, error: `La playlist « ${p.id} » référence un exercice inconnu : ${x}.` };
+      }
+    }
+  }
+  return { ok: true, data };
+}
