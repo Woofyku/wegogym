@@ -1,0 +1,414 @@
+{
+ "arnold-press": {
+  "bytes": 3920,
+  "file": "arnold-press.webp"
+ },
+ "barbell-bend-row": {
+  "bytes": 5762,
+  "file": "barbell-bend-row.webp"
+ },
+ "barbell-curl": {
+  "bytes": 4280,
+  "file": "barbell-curl.webp"
+ },
+ "barbell-hamstring-curl": {
+  "bytes": 5332,
+  "file": "barbell-hamstring-curl.webp"
+ },
+ "barbell-hip-thrust": {
+  "bytes": 4226,
+  "file": "barbell-hip-thrust.webp"
+ },
+ "barbell-shrug": {
+  "bytes": 4644,
+  "file": "barbell-shrug.webp"
+ },
+ "behind-the-back-cable-curl": {
+  "bytes": 5552,
+  "file": "behind-the-back-cable-curl.webp"
+ },
+ "bench-cable-fly": {
+  "bytes": 6492,
+  "file": "bench-cable-fly.webp"
+ },
+ "bench-press": {
+  "bytes": 8248,
+  "file": "bench-press.webp"
+ },
+ "bench-press-smith": {
+  "bytes": 8702,
+  "file": "bench-press-smith.webp"
+ },
+ "bent-over-reverse-fly": {
+  "bytes": 6788,
+  "file": "bent-over-reverse-fly.webp"
+ },
+ "bulgarian-split-squat": {
+  "bytes": 4968,
+  "file": "bulgarian-split-squat.webp"
+ },
+ "bulgarian-split-squat-smith": {
+  "bytes": 7304,
+  "file": "bulgarian-split-squat-smith.webp"
+ },
+ "butterfly": {
+  "bytes": 6426,
+  "file": "butterfly.webp"
+ },
+ "cable-crossover": {
+  "bytes": 5942,
+  "file": "cable-crossover.webp"
+ },
+ "cable-crunch": {
+  "bytes": 6032,
+  "file": "cable-crunch.webp"
+ },
+ "cable-curl": {
+  "bytes": 5654,
+  "file": "cable-curl.webp"
+ },
+ "cable-fly": {
+  "bytes": 5120,
+  "file": "cable-fly.webp"
+ },
+ "cable-glute-kickback": {
+  "bytes": 5570,
+  "file": "cable-glute-kickback.webp"
+ },
+ "cable-overhead-triceps-extension": {
+  "bytes": 4914,
+  "file": "cable-overhead-triceps-extension.webp"
+ },
+ "cable-shrug": {
+  "bytes": 5100,
+  "file": "cable-shrug.webp"
+ },
+ "chest-press-machine": {
+  "bytes": 9512,
+  "file": "chest-press-machine.webp"
+ },
+ "chest-supported-row": {
+  "bytes": 7696,
+  "file": "chest-supported-row.webp"
+ },
+ "close-grip-bar-cable-curl": {
+  "bytes": 5436,
+  "file": "close-grip-bar-cable-curl.webp"
+ },
+ "close-grip-bench-press": {
+  "bytes": 4862,
+  "file": "close-grip-bench-press.webp"
+ },
+ "concentration-curl": {
+  "bytes": 6210,
+  "file": "concentration-curl.webp"
+ },
+ "crunch": {
+  "bytes": 6634,
+  "file": "crunch.webp"
+ },
+ "deadlift": {
+  "bytes": 5240,
+  "file": "deadlift.webp"
+ },
+ "declined-bench-halteres": {
+  "bytes": 8470,
+  "file": "declined-bench-halteres.webp"
+ },
+ "declined-bench-press": {
+  "bytes": 6312,
+  "file": "declined-bench-press.webp"
+ },
+ "dips": {
+  "bytes": 4742,
+  "file": "dips.webp"
+ },
+ "dumbbell-bench-press": {
+  "bytes": 5018,
+  "file": "dumbbell-bench-press.webp"
+ },
+ "dumbbell-curl": {
+  "bytes": 4074,
+  "file": "dumbbell-curl.webp"
+ },
+ "dumbbell-row": {
+  "bytes": 7026,
+  "file": "dumbbell-row.webp"
+ },
+ "dumbbell-shrug": {
+  "bytes": 4142,
+  "file": "dumbbell-shrug.webp"
+ },
+ "ez-bar-curl": {
+  "bytes": 4596,
+  "file": "ez-bar-curl.webp"
+ },
+ "face-pull": {
+  "bytes": 5132,
+  "file": "face-pull.webp"
+ },
+ "front-raise": {
+  "bytes": 3816,
+  "file": "front-raise.webp"
+ },
+ "hack-squat": {
+  "bytes": 7766,
+  "file": "hack-squat.webp"
+ },
+ "hammer-curl": {
+  "bytes": 4726,
+  "file": "hammer-curl.webp"
+ },
+ "hanging-leg-raise": {
+  "bytes": 7084,
+  "file": "hanging-leg-raise.webp"
+ },
+ "hip-abduction": {
+  "bytes": 8096,
+  "file": "hip-abduction.webp"
+ },
+ "hip-adduction": {
+  "bytes": 7170,
+  "file": "hip-adduction.webp"
+ },
+ "hip-thrust": {
+  "bytes": 7738,
+  "file": "hip-thrust.webp"
+ },
+ "incline-bench-dumbbell-shrug": {
+  "bytes": 6940,
+  "file": "incline-bench-dumbbell-shrug.webp"
+ },
+ "incline-dumbbell-curl": {
+  "bytes": 5638,
+  "file": "incline-dumbbell-curl.webp"
+ },
+ "incline-machine-press": {
+  "bytes": 9404,
+  "file": "incline-machine-press.webp"
+ },
+ "inclined-bench-press": {
+  "bytes": 7378,
+  "file": "inclined-bench-press.webp"
+ },
+ "inclined-dumbbell-press": {
+  "bytes": 7588,
+  "file": "inclined-dumbbell-press.webp"
+ },
+ "iso-lateral-low-row": {
+  "bytes": 7982,
+  "file": "iso-lateral-low-row.webp"
+ },
+ "lat-pulldown": {
+  "bytes": 6054,
+  "file": "lat-pulldown.webp"
+ },
+ "lateral-raise": {
+  "bytes": 3836,
+  "file": "lateral-raise.webp"
+ },
+ "lateral-raise-banc": {
+  "bytes": 5790,
+  "file": "lateral-raise-banc.webp"
+ },
+ "lateral-raise-machine": {
+  "bytes": 7466,
+  "file": "lateral-raise-machine.webp"
+ },
+ "lateral-raise-poulie": {
+  "bytes": 5038,
+  "file": "lateral-raise-poulie.webp"
+ },
+ "leg-extension": {
+  "bytes": 7636,
+  "file": "leg-extension.webp"
+ },
+ "leg-press": {
+  "bytes": 8884,
+  "file": "leg-press.webp"
+ },
+ "leg-press-calf-raise": {
+  "bytes": 8008,
+  "file": "leg-press-calf-raise.webp"
+ },
+ "lower-back-extension": {
+  "bytes": 8424,
+  "file": "lower-back-extension.webp"
+ },
+ "machine-row": {
+  "bytes": 6198,
+  "file": "machine-row.webp"
+ },
+ "military-press-dumbbells": {
+  "bytes": 4330,
+  "file": "military-press-dumbbells.webp"
+ },
+ "overhead-cable-curl": {
+  "bytes": 4584,
+  "file": "overhead-cable-curl.webp"
+ },
+ "plank": {
+  "bytes": 4278,
+  "file": "plank.webp"
+ },
+ "preacher-curl": {
+  "bytes": 6574,
+  "file": "preacher-curl.webp"
+ },
+ "prone-leg-curl": {
+  "bytes": 7596,
+  "file": "prone-leg-curl.webp"
+ },
+ "pull-up": {
+  "bytes": 4046,
+  "file": "pull-up.webp"
+ },
+ "push-up": {
+  "bytes": 5196,
+  "file": "push-up.webp"
+ },
+ "rear-delt-machine": {
+  "bytes": 6618,
+  "file": "rear-delt-machine.webp"
+ },
+ "rear-delt-poulie": {
+  "bytes": 6188,
+  "file": "rear-delt-poulie.webp"
+ },
+ "reverse-cable-curl": {
+  "bytes": 5632,
+  "file": "reverse-cable-curl.webp"
+ },
+ "reverse-curl": {
+  "bytes": 4118,
+  "file": "reverse-curl.webp"
+ },
+ "romanian-deadlift": {
+  "bytes": 4526,
+  "file": "romanian-deadlift.webp"
+ },
+ "rope-pushdown": {
+  "bytes": 5612,
+  "file": "rope-pushdown.webp"
+ },
+ "seated-calf-raise": {
+  "bytes": 7086,
+  "file": "seated-calf-raise.webp"
+ },
+ "seated-dip": {
+  "bytes": 7712,
+  "file": "seated-dip.webp"
+ },
+ "seated-leg-curl": {
+  "bytes": 7282,
+  "file": "seated-leg-curl.webp"
+ },
+ "seated-row": {
+  "bytes": 6214,
+  "file": "seated-row.webp"
+ },
+ "shoulder-press-barre": {
+  "bytes": 4008,
+  "file": "shoulder-press-barre.webp"
+ },
+ "shoulder-press-machine": {
+  "bytes": 7566,
+  "file": "shoulder-press-machine.webp"
+ },
+ "single-arm-cable-pushdown": {
+  "bytes": 5200,
+  "file": "single-arm-cable-pushdown.webp"
+ },
+ "sissy-squat": {
+  "bytes": 7060,
+  "file": "sissy-squat.webp"
+ },
+ "skull-crusher": {
+  "bytes": 5952,
+  "file": "skull-crusher.webp"
+ },
+ "smith-calf-raise": {
+  "bytes": 5700,
+  "file": "smith-calf-raise.webp"
+ },
+ "smith-hamstring-curl": {
+  "bytes": 6062,
+  "file": "smith-hamstring-curl.webp"
+ },
+ "smith-shrug": {
+  "bytes": 6610,
+  "file": "smith-shrug.webp"
+ },
+ "smith-squat": {
+  "bytes": 6098,
+  "file": "smith-squat.webp"
+ },
+ "spider-curl": {
+  "bytes": 6558,
+  "file": "spider-curl.webp"
+ },
+ "squat": {
+  "bytes": 5196,
+  "file": "squat.webp"
+ },
+ "standing-calf-raise": {
+  "bytes": 6940,
+  "file": "standing-calf-raise.webp"
+ },
+ "standing-leg-curl": {
+  "bytes": 6234,
+  "file": "standing-leg-curl.webp"
+ },
+ "step-up": {
+  "bytes": 5922,
+  "file": "step-up.webp"
+ },
+ "straight-arm-pulldown": {
+  "bytes": 5318,
+  "file": "straight-arm-pulldown.webp"
+ },
+ "straight-bar-pushdown": {
+  "bytes": 5118,
+  "file": "straight-bar-pushdown.webp"
+ },
+ "t-bar-row": {
+  "bytes": 6032,
+  "file": "t-bar-row.webp"
+ },
+ "triceps-kickback": {
+  "bytes": 5642,
+  "file": "triceps-kickback.webp"
+ },
+ "unilateral-cable-fly": {
+  "bytes": 5878,
+  "file": "unilateral-cable-fly.webp"
+ },
+ "unilateral-low-row": {
+  "bytes": 6854,
+  "file": "unilateral-low-row.webp"
+ },
+ "v-bar-pushdown": {
+  "bytes": 5492,
+  "file": "v-bar-pushdown.webp"
+ },
+ "walking-lunge": {
+  "bytes": 5192,
+  "file": "walking-lunge.webp"
+ },
+ "wide-grip-lat-pulldown": {
+  "bytes": 4720,
+  "file": "wide-grip-lat-pulldown.webp"
+ },
+ "wide-grip-seated-row": {
+  "bytes": 4974,
+  "file": "wide-grip-seated-row.webp"
+ },
+ "wrist-curl": {
+  "bytes": 5210,
+  "file": "wrist-curl.webp"
+ },
+ "zottman-curl": {
+  "bytes": 4730,
+  "file": "zottman-curl.webp"
+ }
+}
