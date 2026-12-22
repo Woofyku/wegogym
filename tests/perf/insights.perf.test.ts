@@ -1,0 +1,51 @@
+/** Performance des résumés (accueil, récap, séries) avec ~2 ans d'historique : 520 séances × 8 exos. */
+import { describe, it, expect, beforeAll } from 'vitest';
+import { LIBRARY } from '../../src/domain/library';
+import { exerciseSeries, homeSummary, sessionRecap, weeklySeries } from '../../src/domain/insights';
+import { emptyPlan, setTemplateDay } from '../../src/domain/planning';
+import type { Session } from '../../src/domain/types';
+import { mkPlaylist, mkSession, mkSet } from '../helpers/factories';
+import { budget, time } from '../helpers/perf';
+
+const exercises = LIBRARY.slice(0, 40).map((e) => ({ ...e, secondary: [...e.secondary], aliases: [...e.aliases] }));
+let sessions: Session[];
+
+beforeAll(() => {
+  const ids = exercises.map((e) => e.id);
+  const start = new Date('2024-12-23T00:00:00Z');
+  sessions = Array.from({ length: 520 }, (_, i) => {
+    const d = new Date(start.getTime() + Math.floor((i * 730) / 520) * 86400000);
+    const s = mkSession(`s${i}`, d.toISOString().slice(0, 10), [...new Set(Array.from({ length: 8 }, (_, k) => ids[(i * 3 + k) % ids.length]!))], {
+      playlistId: `pl${i % 4}`,
+    });
+    for (const e of s.exercises) {
+      e.sets = [mkSet({ kind: 'warmup', weight: 20, reps: 12 }), mkSet({ weight: 60 + (i % 20), reps: 10 }), mkSet({ weight: 60 + (i % 20), reps: 9 })];
+    }
+    return s;
+  });
+});
+
+describe('performance des résumés', () => {
+  it('écran d’accueil (2 ans d’historique) < 1,5 s', async () => {
+    const playlists = [0, 1, 2, 3].map((n) => mkPlaylist(`pl${n}`, [[exercises[n]!.id], [exercises[n + 4]!.id]], `P${n}`));
+    let plan = emptyPlan();
+    for (let d = 0; d < 7; d += 2) plan = setTemplateDay(plan, d, [`pl${d % 4}`]);
+    const { ms, value } = await time(() => homeSummary({ plan, sessions, exercises, playlists, today: '2026-12-01' }));
+    expect(value.lastSession).not.toBeNull();
+    expect(ms).toBeLessThan(budget(1500));
+  });
+
+  it('récap d’une séance < 500 ms', async () => {
+    const { ms, value } = await time(() => sessionRecap(sessions[500]!, exercises, sessions));
+    expect(value.workSets).toBeGreaterThan(0);
+    expect(ms).toBeLessThan(budget(500));
+  });
+
+  it('courbe d’un exo + volume sur 52 semaines < 500 ms', async () => {
+    const { ms } = await time(() => {
+      exerciseSeries(sessions, exercises[0]!.id, 2.3);
+      return weeklySeries(sessions, exercises, '2026-12-14', 52);
+    });
+    expect(ms).toBeLessThan(budget(500));
+  });
+});
