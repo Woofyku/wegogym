@@ -23,7 +23,7 @@ Règles :
 - **Une seule couleur vive** (l'accent) : série en cours, aujourd'hui, objectifs, records. Le reste est encre et papier.
 - **Aucun dégradé, lueur ni ombre portée.**
 - **Séries écrites comme dans le carnet** : `12 x45+` (reps, espace, `x` collé au poids, `+` = poids poulie), `↳ 8 x35` pour une dégressive, `15 x20` en gris pour un warm-up. **Ligatures contextuelles désactivées** (`font-feature-settings: "calt" 0`) : sinon Inter transforme `10 x85` en `10 ×85`.
-- Chiffres tabulaires, plus gros que le texte autour ; zones tactiles ≥ 40 px ; contraste texte ≥ 4,5:1 (à re-vérifier sur la palette D avant de coder l'UI).
+- Chiffres tabulaires, plus gros que le texte autour ; zones tactiles ≥ 40 px ; contraste texte ≥ 4,5:1 (calculé sur la palette D : encre/papier 15,4 ; encre douce/papier 6,0 ; accent vert/papier 5,8 ; blanc/accent 6,4 ; accent/puce 4,9 ; danger/carte 6,4 ; brique/papier 6,3).
 - Bouton **`+`** (poids poulie) à côté du poids : vide = 0, plein = `+`, double = `++`.
 - Barres de progression pour quota de séances et objectifs de charge ; points (●●○○) pour le nombre de séances par muscle.
 - Feuilles basculantes (bottom sheets) pour : ajouter une série, choisir l'alternative `OU`, quota hebdo, objectif de charge, récap d'une semaine.
