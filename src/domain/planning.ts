@@ -7,7 +7,7 @@ import { weekStartOf } from './stats';
 import type { Plan, Session } from './types';
 
 export function emptyPlan(): Plan {
-  return { template: Array.from({ length: 7 }, () => []), overrides: {}, weeklyQuota: null };
+  return { template: Array.from({ length: 7 }, () => []), overrides: {}, defaultDays: null, weekDays: {}, weeklyRuns: null };
 }
 
 const dedupe = (ids: readonly string[]): string[] => [...new Set(ids)];
@@ -66,7 +66,8 @@ export function clearOverride(plan: Plan, dateISO: string): Plan {
 /** Supprime les ajustements antérieurs à `beforeDate` (le plan ne doit pas grossir indéfiniment). */
 export function pruneOverrides(plan: Plan, beforeDate: string): Plan {
   const overrides = Object.fromEntries(Object.entries(plan.overrides).filter(([d]) => d >= beforeDate));
-  return { ...plan, template: plan.template.map((d) => [...d]), overrides };
+  const weekDays = Object.fromEntries(Object.entries(plan.weekDays).filter(([w]) => addDays(w, 6) >= beforeDate));
+  return { ...copyPlan(plan), overrides, weekDays };
 }
 
 /** Retire d'un plan les playlists qui n'existent plus. */
@@ -156,14 +157,48 @@ export function weekProgress(plan: Plan, sessions: readonly Session[], weekStart
   return { days, plannedCount, doneCount, extra: inWeek.filter((s) => !used.has(s.id)) };
 }
 
-export type QuotaResult = { ok: true; plan: Plan } | { ok: false; error: string };
+export type PlanResult = { ok: true; plan: Plan } | { ok: false; error: string };
 
-/** Définit (ou retire avec null) le quota de séances par semaine. */
-export function setWeeklyQuota(plan: Plan, quota: number | null): QuotaResult {
-  if (quota !== null && !(Number.isInteger(quota) && quota >= 1 && quota <= 14)) {
-    return { ok: false, error: 'Le quota doit être un nombre entier de séances entre 1 et 14 par semaine.' };
+const copyPlan = (plan: Plan): Plan => ({
+  ...plan,
+  template: plan.template.map((d) => [...d]),
+  overrides: { ...plan.overrides },
+  defaultDays: plan.defaultDays ? [...plan.defaultDays] : null,
+  weekDays: Object.fromEntries(Object.entries(plan.weekDays).map(([k, v]) => [k, [...v]])),
+});
+
+const isMonday = (iso: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(iso) && addDays(iso, 0) === iso && weekdayOf(iso) === 0;
+
+/** Jours d'entraînement d'une semaine : ceux choisis pour cette semaine, sinon le défaut, sinon null. */
+export function trainingDays(plan: Plan, weekStart: string): number[] | null {
+  return plan.weekDays[weekStart] ?? plan.defaultDays;
+}
+
+/**
+ * Choisit les jours d'entraînement (0 = lundi … 6 = dimanche).
+ * `repeat` = chaque semaine (devient le défaut) ; sinon seulement pour la semaine qui commence ce lundi.
+ * [] = semaine de repos (ou, avec `repeat`, plus de jours par défaut).
+ */
+export function setWeekDays(plan: Plan, weekStart: string, days: readonly number[], repeat: boolean): PlanResult {
+  if (!isMonday(weekStart)) return { ok: false, error: 'A week starts on a Monday.' };
+  if (!days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return { ok: false, error: 'Days must be between Monday and Sunday.' };
+  const clean = [...new Set(days)].sort((a, b) => a - b);
+  const next = copyPlan(plan);
+  if (repeat) {
+    next.defaultDays = clean.length ? clean : null;
+    delete next.weekDays[weekStart];
+  } else {
+    next.weekDays[weekStart] = clean;
   }
-  return { ok: true, plan: { ...plan, template: plan.template.map((d) => [...d]), overrides: { ...plan.overrides }, weeklyQuota: quota } };
+  return { ok: true, plan: next };
+}
+
+/** Objectif de courses par semaine (1 à 7), ou null pour le retirer. */
+export function setWeeklyRuns(plan: Plan, runs: number | null): PlanResult {
+  if (runs !== null && !(Number.isInteger(runs) && runs >= 1 && runs <= 7)) {
+    return { ok: false, error: 'Runs per week must be a whole number from 1 to 7.' };
+  }
+  return { ok: true, plan: { ...copyPlan(plan), weeklyRuns: runs } };
 }
 
 export interface QuotaProgress {
@@ -173,14 +208,15 @@ export interface QuotaProgress {
   /** 0 à 100, une décimale. */
   pct: number;
   reached: boolean;
-  /** « quota » = choisi par l'utilisateur ; « plan » = nombre de séances prévues cette semaine. */
-  source: 'quota' | 'plan';
+  /** « days » = jours choisis ; « plan » = nombre de séances prévues cette semaine. */
+  source: 'days' | 'plan';
 }
 
-/** Séances faites cette semaine (toutes playlists) par rapport au quota. null s'il n'y a aucun objectif. */
+/** Séances faites cette semaine (toutes playlists) par rapport aux jours choisis (ou aux séances prévues). null s'il n'y a aucun objectif. */
 export function quotaProgress(plan: Plan, sessions: readonly Session[], weekStart: string): QuotaProgress | null {
+  const days = trainingDays(plan, weekStart);
   const planned = weekPlan(plan, weekStart).reduce((n, d) => n + d.playlistIds.length, 0);
-  const target = plan.weeklyQuota ?? planned;
+  const target = days !== null ? days.length : planned;
   if (target <= 0) return null;
   const end = addDays(weekStart, 6);
   const done = sessions.filter((s) => s.date !== null && s.date >= weekStart && s.date <= end).length;
@@ -190,6 +226,6 @@ export function quotaProgress(plan: Plan, sessions: readonly Session[], weekStar
     remaining: Math.max(0, target - done),
     pct: Math.min(100, Math.round((done / target) * 1000) / 10),
     reached: done >= target,
-    source: plan.weeklyQuota !== null ? 'quota' : 'plan',
+    source: days !== null ? 'days' : 'plan',
   };
 }

@@ -9,7 +9,7 @@ import {
   weeklyMuscleFrequency,
   weeklySeries,
 } from '../../src/domain/insights';
-import { emptyPlan, setTemplateDay, setWeeklyQuota } from '../../src/domain/planning';
+import { emptyPlan, setTemplateDay, setWeekDays, setWeeklyRuns } from '../../src/domain/planning';
 import type { Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
 
@@ -302,16 +302,33 @@ describe('homeSummary — quota et fréquence par muscle', () => {
   it('expose le quota de la semaine et les muscles travaillés cette semaine', () => {
     const exs = [mkExercise('bench', 'Bench', { muscle: 'chest' }), mkExercise('row', 'Row', { muscle: 'lats' })];
     const pls = [mkPlaylist('pl-push', [['bench']], 'Push')];
-    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 2, ['pl-push']), 4);
-    if (!q.ok) throw new Error('quota');
+    const q = setWeekDays(setTemplateDay(emptyPlan(), 2, ['pl-push']), '2026-03-16', [0, 1, 2, 4], false);
+    if (!q.ok) throw new Error('days');
     const ss = [sess('a', '2026-03-16', 'pl-push', { bench: sets([60, 10]) }), sess('b', '2026-03-17', null, { row: sets([50, 10]) })];
     const h = homeSummary({ plan: q.plan, sessions: ss, exercises: exs, playlists: pls, today: '2026-03-18' });
-    expect(h.quota).toMatchObject({ target: 4, done: 2, remaining: 2, source: 'quota' });
+    expect(h.quota).toMatchObject({ target: 4, done: 2, remaining: 2, source: 'days' });
     expect(h.muscleFrequency.map((x) => [x.muscle, x.sessions])).toEqual([['chest', 1], ['lats', 1]]);
   });
   it('sans plan ni séance : quota null, aucun muscle', () => {
     const h = homeSummary({ plan: emptyPlan(), sessions: [], exercises: [], playlists: [], today: '2026-03-18' });
     expect(h.quota).toBeNull();
     expect(h.muscleFrequency).toEqual([]);
+  });
+});
+
+describe('homeSummary — courses', () => {
+  it('suivi des courses de la semaine (objectif, km), indépendant des séances de muscu', () => {
+    const p = setWeeklyRuns(emptyPlan(), 2);
+    if (!p.ok) throw new Error('runs');
+    const runs = [
+      { id: 'r1', date: '2026-03-17', distanceKm: 5, durationMin: 30, note: null },
+      { id: 'r0', date: '2026-03-10', distanceKm: 9, durationMin: 50, note: null },
+    ];
+    const h = homeSummary({ plan: p.plan, sessions: [], exercises: [], playlists: [], runs, today: '2026-03-18' });
+    expect(h.runs).toEqual({ target: 2, done: 1, remaining: 1, reached: false, km: 5, minutes: 30 });
+    expect(h.quota).toBeNull(); // les courses ne comptent pas dans les séances de musculation
+  });
+  it('sans courses ni objectif : null (et le paramètre est facultatif)', () => {
+    expect(homeSummary({ plan: emptyPlan(), sessions: [], exercises: [], playlists: [], today: '2026-03-18' }).runs).toBeNull();
   });
 });

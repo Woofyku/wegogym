@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Exercise, Playlist, Session } from '../domain/types';
+import type { Exercise, Playlist, Run, Session } from '../domain/types';
 import type { ImageMime } from '../domain/media';
 
 export interface MediaRow {
@@ -20,6 +20,7 @@ export class WegogymDB extends Dexie {
   playlists!: Table<Playlist, string>;
   sessions!: Table<Session, string>;
   media!: Table<MediaRow, string>;
+  runs!: Table<Run, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name = 'wegogym') {
@@ -35,6 +36,14 @@ export class WegogymDB extends Dexie {
       playlists: 'id, name, updatedAt',
       sessions: 'id, date, playlistId, importIndex',
       media: 'id',
+      meta: 'key',
+    });
+    this.version(3).stores({
+      exercises: 'id, name, muscle, libraryId',
+      playlists: 'id, name, updatedAt',
+      sessions: 'id, date, playlistId, importIndex',
+      media: 'id',
+      runs: 'id, date',
       meta: 'key',
     });
   }

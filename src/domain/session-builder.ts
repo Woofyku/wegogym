@@ -244,57 +244,24 @@ export function addDropSet(s: Session, index: number, input: SetInput): SessionR
 
 export type SetType = 'warmup' | 'work' | 'drop';
 
-const roundStep = (n: number, step: number): number => Math.round(n / step) * step;
-const WARMUP_FACTORS = [0.5, 0.7, 0.85] as const;
+const BLANK: SetInput = { weight: null, plus: 0, reps: null };
 
 /**
- * Série pré-remplie selon le type choisi (warm-up, dégressive ou série de travail).
- * Valeurs modifiables ensuite. null si ce type n'a pas de sens (dégressive sans série avant).
+ * Ajoute une série VIDE d'un type donné : warm-up, dégressive ou série de travail.
+ * Aucune valeur n'est proposée : l'utilisateur remplit les cases. Un warm-up s'insère avant
+ * la première série de travail ; une dégressive suit une série de travail.
  */
-export function proposeSet(sets: readonly SetEntry[], type: SetType, plusKg: number, step = 2.5): SetInput | null {
-  const work = sets.filter((x) => x.kind === 'work');
-  const lastWork = work.at(-1);
-  const top = work.reduce<number | null>((m, x) => {
-    if (x.weight === null) return m;
-    const w = x.weight + x.plus * plusKg;
-    return m === null || w > m ? w : m;
-  }, null);
-  const cap = (w: number | null): number | null => (w === null ? null : Math.min(MAX_WEIGHT, Math.max(0, Math.round(w * 100) / 100)));
-  if (type === 'drop') {
-    if (!lastWork) return null;
-    return { kind: 'work', weight: cap(lastWork.weight === null ? null : Math.max(0, Math.floor((lastWork.weight * 0.75) / step) * step)), plus: 0, reps: lastWork.reps }; // arrondi vers le bas : une dégressive ne dépasse jamais ~75 %
-  }
-  if (type === 'warmup') {
-    const n = sets.filter((x) => x.kind === 'warmup').length;
-    const factor = WARMUP_FACTORS[Math.min(n, WARMUP_FACTORS.length - 1)]!;
-    return { kind: 'warmup', weight: top === null ? null : cap(Math.max(step, roundStep(top * factor, step))), plus: 0, reps: top === null ? 15 : 12 };
-  }
-  const lastStraight = [...work].reverse().find((x) => !x.drop) ?? lastWork;
-  if (!lastStraight) return { kind: 'work', weight: null, plus: 0, reps: 12 };
-  return { kind: 'work', weight: cap(lastStraight.weight), plus: lastStraight.plus, reps: lastStraight.reps };
-}
-
-/**
- * Ajoute une série d'un type donné (chauffe, dégressive, travail), pré-remplie
- * par proposeSet sauf valeurs fournies. Une chauffe s'insère avant la première série de travail.
- */
-export function addTypedSet(s: Session, index: number, type: SetType, plusKg: number, override?: SetInput): SessionResult {
-  if (!inRange(s, index)) return fail('Exercice introuvable.');
-  const cur = s.exercises[index]!;
-  const proposal = proposeSet(cur.sets, type, plusKg);
-  if (proposal === null) return fail('Une dégressive suit une série de travail : ajoutez d’abord une série.');
-  const input: SetInput = { ...proposal, ...override };
-  if (type === 'drop') return addDropSet(s, index, input);
-  const added = addSet(s, index, { ...input, kind: type === 'warmup' ? 'warmup' : 'work' });
+export function addTypedSet(s: Session, index: number, type: SetType): SessionResult {
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  if (type === 'drop') return addDropSet(s, index, BLANK);
+  const added = addSet(s, index, { ...BLANK, kind: type === 'warmup' ? 'warmup' : 'work' });
   if (!added.ok || type !== 'warmup') return added;
-  // chauffe : on la remonte avant la première série de travail
   const sets = added.session.exercises[index]!.sets;
   const warm = sets[sets.length - 1]!;
   const rest = sets.slice(0, -1);
   const firstWork = rest.findIndex((x) => x.kind === 'work');
   const at = firstWork < 0 ? rest.length : firstWork;
-  const ordered = [...rest.slice(0, at), warm, ...rest.slice(at)];
-  return done(replaceAt(added.session, index, { ...added.session.exercises[index]!, sets: ordered }));
+  return done(replaceAt(added.session, index, { ...added.session.exercises[index]!, sets: [...rest.slice(0, at), warm, ...rest.slice(at)] }));
 }
 
 export function updateSet(s: Session, index: number, setIndex: number, patch: SetInput): SessionResult {
@@ -391,7 +358,9 @@ export function carryOverNotes(
 
 /** Termine la séance : retire les exos sans série et fixe l'heure de fin. */
 export function finishSession(s: Session, now: string): SessionResult {
-  const exercises = s.exercises.filter((e) => e.sets.length > 0);
+  // les séries restées vides (ni charge ni reps) sont retirées, puis les exos sans série
+  const isBlank = (x: SetEntry) => x.weight === null && x.reps === null;
+  const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => !isBlank(x)) })).filter((e) => e.sets.length > 0);
   if (exercises.length === 0) return fail('Ajoutez au moins une série avant de terminer la séance.');
   if (s.startedAt !== null && now < s.startedAt) return fail("L'heure de fin précède le début de la séance.");
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };

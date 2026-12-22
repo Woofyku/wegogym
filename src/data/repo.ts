@@ -3,6 +3,7 @@ import {
   ExerciseSchema,
   PlanSchema,
   PlaylistSchema,
+  RunSchema,
   SessionSchema,
   createBackup,
   parseBackup,
@@ -12,7 +13,7 @@ import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
 import type { ImportResult } from '../domain/import/importer';
 import { emptyPlan, sanitizePlan } from '../domain/planning';
-import type { Exercise, Plan, Playlist, Session } from '../domain/types';
+import type { Exercise, Plan, Playlist, Run, Session } from '../domain/types';
 
 export interface ImportCounts {
   exercisesAdded: number;
@@ -43,7 +44,7 @@ function mergeIncoming(existing: Exercise, incoming: Exercise): Exercise {
 }
 
 export function createRepo(db: WegogymDB) {
-  const tables = [db.exercises, db.playlists, db.sessions] as const;
+  const tables = [db.exercises, db.playlists, db.sessions, db.runs] as const;
 
   return {
     /* ---------- bibliothèque ---------- */
@@ -205,6 +206,15 @@ export function createRepo(db: WegogymDB) {
       });
     },
 
+    /* ---------- courses ---------- */
+    async saveRun(r: Run): Promise<void> {
+      await db.runs.put(RunSchema.parse(r) as Run);
+    },
+    deleteRun: (id: string): Promise<void> => db.runs.delete(id),
+    async listRuns(): Promise<Run[]> {
+      return (await db.runs.toArray()).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    },
+
     /* ---------- planning ---------- */
     async getPlan(): Promise<Plan> {
       const row = await db.meta.get('plan');
@@ -254,47 +264,49 @@ export function createRepo(db: WegogymDB) {
 
     /* ---------- sauvegarde ---------- */
     async exportBackup(): Promise<string> {
-      const [exercises, playlists, sessions, rows, plan] = await Promise.all([
+      const [exercises, playlists, sessions, rows, plan, runs] = await Promise.all([
         db.exercises.toArray(),
         db.playlists.toArray(),
         db.sessions.toArray(),
         db.media.toArray(),
         this.getPlan(),
+        db.runs.toArray(),
       ]);
       const media = rows.map((m) => ({ id: m.id, mime: m.mime, data: toBase64(m.data) }));
-      return JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan }));
+      return JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs }));
     },
 
     async importBackup(
       raw: string,
       mode: 'merge' | 'replace',
-    ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number } } | { ok: false; error: string }> {
+    ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number; runs: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { exercises, playlists, sessions, media, plan } = parsed.data;
+      const { exercises, playlists, sessions, media, plan, runs } = parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
         id: m.id,
         mime: m.mime,
         data: fromBase64(m.data) as Uint8Array, // déjà validé par parseBackup
         createdAt: new Date().toISOString(),
       }));
-      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, db.meta, async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.meta], async () => {
         if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan')]);
         await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
         await db.playlists.bulkPut(playlists);
         await db.sessions.bulkPut(sessions);
+        await db.runs.bulkPut(runs);
         // le planning : remplacé en mode « replace » ; en fusion, on ne touche pas à un planning déjà rempli
         const row = await db.meta.get('plan');
         const current = row ? PlanSchema.safeParse(row.value) : null;
-        const empty = !current?.success || (current.data.template.every((d) => d.length === 0) && Object.keys(current.data.overrides).length === 0 && current.data.weeklyQuota === null);
+        const empty = !current?.success || (current.data.template.every((d) => d.length === 0) && Object.keys(current.data.overrides).length === 0 && current.data.defaultDays === null && Object.keys(current.data.weekDays).length === 0 && current.data.weeklyRuns === null);
         if (mode === 'replace' || empty) await db.meta.put({ key: 'plan', value: plan });
       });
-      return { ok: true, counts: { exercises: exercises.length, playlists: playlists.length, sessions: sessions.length } };
+      return { ok: true, counts: { exercises: exercises.length, playlists: playlists.length, sessions: sessions.length, runs: runs.length } };
     },
 
     async wipeAll(): Promise<void> {
-      await db.transaction('rw', db.exercises, db.playlists, db.sessions, db.media, db.meta, async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.meta], async () => {
         await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.clear()]);
       });
     },

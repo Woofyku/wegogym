@@ -4,7 +4,8 @@
  * la première (après l'exo principal) est le choix de remplacement par défaut, modifiable.
  * Fonctions pures et immuables.
  */
-import type { Exercise, Playlist, PlaylistSlot } from './types';
+import { ALL_MUSCLES } from './stats';
+import type { Exercise, Muscle, Playlist, PlaylistSlot } from './types';
 
 export type EditResult = { ok: true; playlist: Playlist } | { ok: false; error: string };
 
@@ -22,7 +23,7 @@ function cleanName(name: string): { ok: true; name: string } | { ok: false; erro
 }
 
 export function newPlaylist(id: string, name: string, now: string): Playlist {
-  return { id, name: name.trim(), slots: [], createdAt: now, updatedAt: now };
+  return { id, name: name.trim(), slots: [], muscles: null, createdAt: now, updatedAt: now };
 }
 
 export function renamePlaylist(p: Playlist, name: string, now: string): EditResult {
@@ -162,4 +163,28 @@ export function promoteAlternative(p: Playlist, slotId: string, exerciseId: stri
   const [main, ...alts] = slot.exerciseIds;
   if (!alts.includes(exerciseId)) return fail('Cette alternative n’existe pas.');
   return { ok: true, playlist: replaceSlot(p, i, { ...slot, exerciseIds: [exerciseId, main!, ...alts.filter((id) => id !== exerciseId)] }, now) };
+}
+
+/**
+ * Tags de muscles d'une playlist : ceux choisis par l'utilisateur, sinon déduits des exos principaux
+ * des créneaux (du plus présent au moins présent, à égalité dans l'ordre anatomique).
+ */
+export function playlistMuscles(p: Playlist, exercises: readonly Exercise[]): Muscle[] {
+  if (p.muscles !== null) return [...p.muscles];
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const count = new Map<Muscle, number>();
+  for (const slot of p.slots) {
+    const m = byId.get(slot.exerciseIds[0] ?? '')?.muscle;
+    if (m) count.set(m, (count.get(m) ?? 0) + 1);
+  }
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || ALL_MUSCLES.indexOf(a[0]) - ALL_MUSCLES.indexOf(b[0])).map(([m]) => m);
+}
+
+/** Choisit les tags de muscles (null = automatique, [] = aucun). Chaque muscle doit exister, une seule fois. */
+export function setPlaylistMuscles(p: Playlist, muscles: readonly Muscle[] | null, now: string): EditResult {
+  if (muscles !== null) {
+    if (!muscles.every((m) => ALL_MUSCLES.includes(m))) return fail('Unknown muscle.');
+    if (new Set(muscles).size !== muscles.length) return fail('Each muscle can be added only once.');
+  }
+  return { ok: true, playlist: { ...p, muscles: muscles === null ? null : [...muscles], updatedAt: now } };
 }

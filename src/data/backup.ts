@@ -3,7 +3,7 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type Exercise, type Plan, type Playlist, type Session } from '../domain/types';
+import { ALL_SET_TAGS, type Exercise, type Plan, type Playlist, type Run, type Session } from '../domain/types';
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
@@ -90,6 +90,11 @@ export const PlaylistSchema = z
           .strict(),
       )
       .max(200),
+    muscles: z
+      .array(muscle)
+      .max(18)
+      .refine((a) => new Set(a).size === a.length, 'duplicate muscle')
+      .nullable(),
     createdAt: text(40),
     updatedAt: text(40),
   })
@@ -136,6 +141,25 @@ export const MediaSchema = z
   })
   .strict();
 
+const days = z
+  .array(z.number().int().min(0).max(6))
+  .max(7)
+  .refine((a) => new Set(a).size === a.length && a.every((v, i) => i === 0 || a[i - 1]! < v), 'days must be sorted and unique');
+const isRealMonday = (iso: string): boolean => {
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).getUTCDay() === 1;
+};
+
+export const RunSchema = z
+  .object({
+    id,
+    date: isoDate,
+    distanceKm: z.number().finite().gt(0).max(300).nullable(),
+    durationMin: z.number().finite().gt(0).max(1440).nullable(),
+    note: text(200).nullable(),
+  })
+  .strict();
+
 export const PlanSchema = z
   .object({
     /** 7 jours (lundi → dimanche), chacun avec les playlists prévues. */
@@ -144,7 +168,14 @@ export const PlanSchema = z
     overrides: z
       .record(isoDate, z.array(id).max(10))
       .refine((o) => Object.keys(o).length <= 800, 'trop d’ajustements'),
-    weeklyQuota: z.number().int().min(1).max(14).nullable(),
+    /** Jours d'entraînement chaque semaine (0 = lundi … 6 = dimanche), sans doublon, triés. */
+    defaultDays: days.nullable(),
+    /** Jours choisis pour une semaine précise : la clé est un lundi réel. */
+    weekDays: z
+      .record(isoDate, days)
+      .refine((o) => Object.keys(o).length <= 200, 'too many weeks')
+      .refine((o) => Object.keys(o).every(isRealMonday), 'week must start on a Monday'),
+    weeklyRuns: z.number().int().min(1).max(7).nullable(),
   })
   .strict();
 
@@ -158,6 +189,7 @@ const BackupSchema = z
     sessions: z.array(SessionSchema).max(20000),
     media: z.array(MediaSchema).max(500),
     plan: PlanSchema,
+    runs: z.array(RunSchema).max(10000),
   })
   .strict();
 
@@ -170,6 +202,7 @@ export interface Backup {
   sessions: Session[];
   media: BackupMedia[];
   plan: Plan;
+  runs: Run[];
 }
 
 export interface BackupMedia {
@@ -179,7 +212,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -191,6 +224,7 @@ export function createBackup(
     sessions: data.sessions,
     media: data.media ?? [],
     plan: data.plan ?? emptyPlan(),
+    runs: data.runs ?? [],
   };
 }
 
@@ -231,6 +265,7 @@ export function parseBackup(raw: string): ParseResult {
     ['exercices', data.exercises],
     ['playlists', data.playlists],
     ['séances', data.sessions],
+    ['courses', data.runs],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));

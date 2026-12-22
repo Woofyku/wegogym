@@ -26,12 +26,15 @@ export function formatReps(reps: number | null, repsMax: number | null, approx: 
   return approx ? `~${body}` : body;
 }
 
-/** Affichage d'une série dans le style du carnet : "10 x100", "8-10 x25+", "↳ x27.5 · max" (x collé au poids). */
+/** Séparateur entre reps et poids à l'affichage : « 10 *100 ». (Le parseur lit toujours le « x » des carnets.) */
+export const SET_SEP = '*';
+
+/** Affichage d'une série : "10 *100", "8-10 *25+", "↳ *27.5 · max" (séparateur collé au poids, + = poids poulie). */
 export function formatSet(s: SetEntry): string {
   const reps = formatReps(s.reps, s.repsMax, s.approx);
   let body: string;
   if (s.weight === null) body = reps ? `${reps} reps` : '–';
-  else body = reps ? `${reps} x${formatWeight(s.weight, s.plus)}` : `x${formatWeight(s.weight, s.plus)}`;
+  else body = reps ? `${reps} ${SET_SEP}${formatWeight(s.weight, s.plus)}` : `${SET_SEP}${formatWeight(s.weight, s.plus)}`;
   let out = body;
   if (s.kind === 'warmup') out = `warm-up ${body}`.replace(/ –$/, '');
   else if (s.drop) out = `↳ ${body}`;
@@ -51,7 +54,7 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   upper_back: 'Upper back',
   traps: 'Traps',
   front_delts: 'Front delts',
-  side_delts: 'Side delts',
+  side_delts: 'Lateral delts',
   rear_delts: 'Rear delts',
   biceps: 'Biceps',
   triceps: 'Triceps',

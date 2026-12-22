@@ -210,6 +210,7 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
       id: `pl-${slug(input.name)}`,
       name: label,
       slots,
+      muscles: null,
       createdAt: IMPORT_EPOCH,
       updatedAt: IMPORT_EPOCH,
     });

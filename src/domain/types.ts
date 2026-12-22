@@ -175,14 +175,28 @@ export interface Exercise {
   imageId: string | null;
 }
 
+/** Une course à pied (suivi à part de la musculation). */
+export interface Run {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  distanceKm: number | null;
+  durationMin: number | null;
+  note: string | null;
+}
+
 /** Planning : quelles playlists, quels jours. */
 export interface Plan {
   /** Gabarit de semaine : index 0 = lundi … 6 = dimanche, ids de playlists prévues ce jour-là. */
   template: string[][];
   /** Ajustements pour une date précise (YYYY-MM-DD) : remplace le gabarit ce jour-là ; [] = repos. */
   overrides: Record<string, string[]>;
-  /** Nombre de séances visé par semaine (1 à 14). null = autant que de séances prévues. */
-  weeklyQuota: number | null;
+  /** Jours d'entraînement (0 = lundi … 6 = dimanche) répétés chaque semaine. null = non choisis. */
+  defaultDays: number[] | null;
+  /** Jours choisis pour UNE semaine précise (clé = lundi de la semaine) : remplacent le défaut. [] = semaine de repos. */
+  weekDays: Record<string, number[]>;
+  /** Objectif de courses par semaine (1 à 7). null = pas d'objectif. */
+  weeklyRuns: number | null;
 }
 
 export interface PlaylistSlot {
@@ -196,6 +210,8 @@ export interface Playlist {
   id: string;
   name: string;
   slots: PlaylistSlot[];
+  /** Tags de muscles affichés pour la playlist. null = déduits automatiquement des exos. */
+  muscles: Muscle[] | null;
   createdAt: string;
   updatedAt: string;
 }

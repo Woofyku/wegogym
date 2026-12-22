@@ -6,15 +6,19 @@ import {
   makeDefaultAlternative,
   moveSlot,
   newPlaylist,
+  playlistMuscles,
   promoteAlternative,
   removeAlternative,
   removeSlot,
   renamePlaylist,
   setAlternative,
+  setPlaylistMuscles,
   toggleSlotSuperset,
 } from '../../src/domain/playlist-editor';
 import type { Playlist } from '../../src/domain/types';
-import { mkExercise } from '../helpers/factories';
+import { mkExercise, mkPlaylist } from '../helpers/factories';
+
+const NOW = '2026-03-03T10:00:00.000Z';
 
 const exercises = ['a', 'b', 'c', 'd', 'e'].map((id) => mkExercise(id, id.toUpperCase()));
 const T0 = '2026-03-01T10:00:00.000Z';
@@ -32,7 +36,7 @@ const base = (): Playlist => {
 
 describe('création et renommage', () => {
   it('une nouvelle playlist est vide, horodatée', () => {
-    expect(newPlaylist('p', '  Push  ', T0)).toEqual({ id: 'p', name: 'Push', slots: [], createdAt: T0, updatedAt: T0 });
+    expect(newPlaylist('p', '  Push  ', T0)).toEqual({ id: 'p', name: 'Push', slots: [], muscles: null, createdAt: T0, updatedAt: T0 });
   });
   it('renomme (nom non vide, borné) et met à jour la date', () => {
     const p = ok(renamePlaylist(base(), ' Pull ', T1)).playlist;
@@ -134,5 +138,43 @@ describe('alternatives « OU » : un exo existant, choisi et modifiable', () => 
     ok(removeSlot(p, 'sl-1', T1));
     ok(moveSlot(p, 'sl-2', 0, T1));
     expect(JSON.stringify(p)).toBe(frozen);
+  });
+});
+
+describe('tags de muscles d’une playlist', () => {
+  const exs = [
+    mkExercise('bench', 'Bench', { muscle: 'chest' }),
+    mkExercise('fly', 'Fly', { muscle: 'chest' }),
+    mkExercise('row', 'Row', { muscle: 'lats' }),
+    mkExercise('curl', 'Curl', { muscle: 'biceps' }),
+    mkExercise('mystery', 'Mystery', { muscle: null }),
+  ];
+  const pl = (): Playlist => mkPlaylist('p', [['bench'], ['fly'], ['row', 'curl'], ['mystery']]);
+  it('par défaut (null) : déduits des exos, du plus au moins présent ; alternatives et exos sans muscle ignorés', () => {
+    expect(pl().muscles).toBeNull();
+    expect(playlistMuscles(pl(), exs)).toEqual(['chest', 'lats']);
+  });
+  it('tags choisis : remplacent la déduction, dans l’ordre donné', () => {
+    const r = setPlaylistMuscles(pl(), ['rear_delts', 'lats', 'front_delts'], NOW);
+    expect(r).toMatchObject({ ok: true });
+    if (!r.ok) return;
+    expect(playlistMuscles(r.playlist, exs)).toEqual(['rear_delts', 'lats', 'front_delts']);
+    expect(r.playlist.updatedAt).toBe(NOW);
+    expect(pl().muscles).toBeNull(); // original intact
+  });
+  it('null = revenir à la déduction automatique ; [] = aucun tag', () => {
+    const r = setPlaylistMuscles(pl(), ['lats'], NOW);
+    if (!r.ok) throw new Error('x');
+    const back = setPlaylistMuscles(r.playlist, null, NOW);
+    expect(back).toMatchObject({ ok: true, playlist: { muscles: null } });
+    const none = setPlaylistMuscles(pl(), [], NOW);
+    expect(none.ok && playlistMuscles(none.playlist, exs)).toEqual([]);
+  });
+  it('les trois deltoïdes sont des muscles à part entière', () => {
+    expect(setPlaylistMuscles(pl(), ['front_delts', 'side_delts', 'rear_delts'], NOW)).toMatchObject({ ok: true });
+  });
+  it('refuse un muscle inconnu ou en double', () => {
+    expect(setPlaylistMuscles(pl(), ['nope' as never], NOW)).toMatchObject({ ok: false });
+    expect(setPlaylistMuscles(pl(), ['lats', 'lats'], NOW)).toMatchObject({ ok: false });
   });
 });

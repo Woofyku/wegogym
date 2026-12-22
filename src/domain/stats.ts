@@ -152,3 +152,35 @@ export function weeklyMuscleLoad(
   for (const m of ALL_MUSCLES) out[m].volume = Math.round(out[m].volume * 100) / 100;
   return out;
 }
+
+export interface LastHeavySets {
+  sessionId: string;
+  date: string | null;
+  /** Les séries les plus lourdes, dans l'ordre où elles ont été faites. */
+  sets: SetEntry[];
+}
+
+/**
+ * Rappel pour la séance en cours : la ou les `n` (2 par défaut) séries de travail les plus lourdes
+ * de la dernière séance qui contient cet exo (charge réelle, puis nombre de reps).
+ * Les séances sans date passent avant toutes les séances datées (ordre du carnet).
+ */
+export function lastHeavySets(sessions: readonly Session[], exerciseId: string, plusKg: number, n = 2): LastHeavySets | null {
+  const ordered = [...sessions].sort(compareSessions);
+  for (let i = ordered.length - 1; i >= 0; i--) {
+    const s = ordered[i]!;
+    const work = s.exercises
+      .filter((e) => e.exerciseId === exerciseId)
+      .flatMap((e) => e.sets)
+      .filter((x) => x.kind === 'work' && (x.weight !== null || x.reps !== null));
+    if (work.length === 0) continue;
+    const rank = (x: SetEntry) => [effectiveWeight(x, plusKg) ?? -1, x.reps ?? -1] as const;
+    const top = [...work.entries()]
+      .sort(([ai, a], [bi, b]) => rank(b)[0] - rank(a)[0] || rank(b)[1] - rank(a)[1] || ai - bi)
+      .slice(0, Math.max(1, n))
+      .sort(([ai], [bi]) => ai - bi)
+      .map(([, x]) => x);
+    return { sessionId: s.id, date: s.date, sets: top };
+  }
+  return null;
+}

@@ -6,7 +6,7 @@ import { importDocuments } from '../../src/domain/import/importer';
 import { LIBRARY } from '../../src/domain/library';
 import { allFixtures } from '../helpers/fixtures';
 import { freshDbName, mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
-import { emptyPlan, moveSession, setTemplateDay, setWeeklyQuota } from '../../src/domain/planning';
+import { emptyPlan, moveSession, setTemplateDay, setWeekDays } from '../../src/domain/planning';
 
 let db: WegogymDB;
 let repo: Repo;
@@ -296,17 +296,17 @@ describe('intégrité des playlists enregistrées', () => {
 
 describe('planning enregistré', () => {
   it('getPlan renvoie un plan vide au départ, savePlan/getPlan font l’aller-retour', async () => {
-    expect(await repo.getPlan()).toEqual({ template: [[], [], [], [], [], [], []], overrides: {}, weeklyQuota: null });
+    expect(await repo.getPlan()).toEqual({ template: [[], [], [], [], [], [], []], overrides: {}, defaultDays: null, weekDays: {}, weeklyRuns: null });
     await repo.upsertExercise(mkExercise('a'));
     await repo.savePlaylist(mkPlaylist('p1', [['a']]));
-    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 2, ['p1']), 3);
-    if (!q.ok) throw new Error('quota');
+    const q = setWeekDays(setTemplateDay(emptyPlan(), 2, ['p1']), '2026-03-16', [0, 2, 4], true);
+    if (!q.ok) throw new Error('days');
     await repo.savePlan(q.plan);
     expect(await repo.getPlan()).toEqual(q.plan);
   });
   it('savePlan refuse une playlist inconnue ou un plan mal formé', async () => {
     await expect(repo.savePlan(setTemplateDay(emptyPlan(), 0, ['fantome']))).rejects.toThrow(/fantome/);
-    await expect(repo.savePlan({ template: [[]], overrides: {}, weeklyQuota: null } as never)).rejects.toThrow();
+    await expect(repo.savePlan({ template: [[]], overrides: {}, defaultDays: null, weekDays: {}, weeklyRuns: null } as never)).rejects.toThrow();
   });
   it('supprimer une playlist la retire aussi du planning', async () => {
     await repo.upsertExercise(mkExercise('a'));
@@ -324,8 +324,8 @@ describe('planning enregistré', () => {
   it('le planning fait partie de la sauvegarde et de la restauration', async () => {
     await repo.upsertExercise(mkExercise('a'));
     await repo.savePlaylist(mkPlaylist('p1', [['a']]));
-    const q = setWeeklyQuota(setTemplateDay(emptyPlan(), 1, ['p1']), 5);
-    if (!q.ok) throw new Error('quota');
+    const q = setWeekDays(setTemplateDay(emptyPlan(), 1, ['p1']), '2026-03-16', [1, 3, 5], true);
+    if (!q.ok) throw new Error('days');
     await repo.savePlan(q.plan);
     const json = await repo.exportBackup();
     await repo.wipeAll();
@@ -336,8 +336,8 @@ describe('planning enregistré', () => {
   it('fusion : un planning existant est conservé, un planning vide est complété', async () => {
     await repo.upsertExercise(mkExercise('a'));
     await repo.savePlaylist(mkPlaylist('p1', [['a']]));
-    const mine = setWeeklyQuota(setTemplateDay(emptyPlan(), 1, ['p1']), 5);
-    if (!mine.ok) throw new Error('quota');
+    const mine = setWeekDays(setTemplateDay(emptyPlan(), 1, ['p1']), '2026-03-16', [1, 3, 5], true);
+    if (!mine.ok) throw new Error('days');
     const json = await repo.exportBackup(); // sauvegarde avec plan vide
     await repo.savePlan(mine.plan);
     await repo.importBackup(json, 'merge');
@@ -347,5 +347,43 @@ describe('planning enregistré', () => {
     await repo.savePlan(emptyPlan());
     await repo.importBackup(withPlan, 'merge');
     expect(await repo.getPlan()).toEqual(mine.plan); // plan vide => complété
+  });
+});
+
+describe('courses', () => {
+  const run = (id: string, date: string, o: Record<string, unknown> = {}) => ({ id, date, distanceKm: 5, durationMin: 30, note: null, ...o });
+  it('enregistre, liste (plus récentes d’abord), modifie, supprime', async () => {
+    await repo.saveRun(run('a', '2026-03-10'));
+    await repo.saveRun(run('b', '2026-03-17'));
+    expect((await repo.listRuns()).map((r) => r.id)).toEqual(['b', 'a']);
+    await repo.saveRun(run('a', '2026-03-10', { distanceKm: 6 }));
+    expect((await repo.listRuns()).find((r) => r.id === 'a')?.distanceKm).toBe(6);
+    await repo.deleteRun('a');
+    expect((await repo.listRuns()).map((r) => r.id)).toEqual(['b']);
+  });
+  it('refuse une course invalide', async () => {
+    await expect(repo.saveRun(run('x', '2026-02-30'))).rejects.toThrow();
+    await expect(repo.saveRun(run('x', '2026-03-10', { distanceKm: -3 }))).rejects.toThrow();
+    await expect(repo.saveRun({ ...run('x', '2026-03-10'), extra: 1 } as never)).rejects.toThrow();
+    expect(await repo.listRuns()).toEqual([]);
+  });
+  it('les courses font partie de la sauvegarde / restauration et de l’effacement', async () => {
+    await repo.saveRun(run('a', '2026-03-10'));
+    await repo.saveRun(run('b', '2026-03-17'));
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect(await repo.listRuns()).toEqual([]);
+    const r = await repo.importBackup(json, 'replace');
+    expect(r).toMatchObject({ ok: true, counts: { runs: 2 } });
+    expect((await repo.listRuns()).map((x) => x.id)).toEqual(['b', 'a']);
+  });
+  it('fusion : ajoute les courses sans dupliquer ; remplacement : efface les autres', async () => {
+    await repo.saveRun(run('a', '2026-03-10'));
+    const json = await repo.exportBackup();
+    await repo.saveRun(run('z', '2026-03-12'));
+    await repo.importBackup(json, 'merge');
+    expect((await repo.listRuns()).map((x) => x.id).sort()).toEqual(['a', 'z']);
+    await repo.importBackup(json, 'replace');
+    expect((await repo.listRuns()).map((x) => x.id)).toEqual(['a']);
   });
 });

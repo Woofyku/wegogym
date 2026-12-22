@@ -21,6 +21,7 @@ export const mkSession = (id: string, date: string | null, exerciseIds: string[]
 export const mkPlaylist = (id: string, exerciseIds: string[][], name = id): Playlist => ({
   id, name,
   slots: exerciseIds.map((ids, i) => ({ id: `sl-${i + 1}`, exerciseIds: ids, supersetWithPrevious: false })),
+  muscles: null,
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 });
 

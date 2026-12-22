@@ -3,7 +3,6 @@ import {
   addDropSet,
   addTypedSet,
   defaultReplacement,
-  proposeSet,
   swapToDefault,
   addExercise,
   addNote,
@@ -264,70 +263,50 @@ describe('finishSession', () => {
   });
 });
 
-describe('proposeSet — une série pré-remplie selon le type choisi', () => {
-  const sets = [mkSet({ kind: 'warmup', weight: 20, reps: 15 }), mkSet({ weight: 45, plus: 1, reps: 12 })];
-  it('série de travail : reprend la dernière (poids, poids poulie, reps)', () => {
-    expect(proposeSet(sets, 'work', 2.3)).toMatchObject({ kind: 'work', weight: 45, plus: 1, reps: 12 });
-  });
-  it('série de travail après une dégressive : on repart de la dernière vraie série, pas de la dégressive', () => {
-    const withDrop = [mkSet({ weight: 45, plus: 1, reps: 11 }), mkSet({ weight: 35, reps: 8, drop: true })];
-    expect(proposeSet(withDrop, 'work', 2.3)).toMatchObject({ weight: 45, plus: 1, reps: 11 });
-    // la dégressive suivante part, elle, de la toute dernière série
-    expect(proposeSet(withDrop, 'drop', 2.3)).toMatchObject({ weight: 25, reps: 8 });
-  });
-  it('warm-up : charge progressive à partir de la charge de travail, arrondie à 2,5 kg', () => {
-    expect(proposeSet([mkSet({ weight: 45, plus: 1, reps: 12 })], 'warmup', 2.3)).toMatchObject({ kind: 'warmup', weight: 22.5, plus: 0, reps: 12 });
-    // 2e warm-up : plus lourd que le 1er
-    expect(proposeSet([mkSet({ kind: 'warmup', weight: 22.5, reps: 12 }), mkSet({ weight: 45, plus: 1, reps: 12 })], 'warmup', 2.3)).toMatchObject({ weight: 32.5 });
-  });
-  it('dégressive : environ 75 % de la dernière série, sans poids poulie, enchaînée', () => {
-    expect(proposeSet(sets, 'drop', 2.3)).toMatchObject({ kind: 'work', weight: 32.5, plus: 0, reps: 12 });
-  });
-  it('sans aucune série : on ne devine rien (charge vide), sauf reps usuelles ; pas de dégressive possible', () => {
-    expect(proposeSet([], 'work', 2.3)).toMatchObject({ kind: 'work', weight: null, reps: 12 });
-    expect(proposeSet([], 'warmup', 2.3)).toMatchObject({ kind: 'warmup', weight: null, reps: 15 });
-    expect(proposeSet([], 'drop', 2.3)).toBeNull();
-  });
-  it('ne renvoie jamais de valeurs hors bornes', () => {
-    const big = [mkSet({ weight: 999, plus: 10, reps: 12 })];
-    const p = proposeSet(big, 'work', 20);
-    expect(p?.weight).toBeLessThanOrEqual(1000);
-  });
-});
-
-describe('addTypedSet — ajouter une série : chauffe, dégressive ou autre', () => {
+describe('addTypedSet — ajouter une série : warm-up, dégressive ou de travail (cases vides)', () => {
   const withSets = (): Session => {
     let s = start();
     s = ok(addSet(s, 0, { kind: 'warmup', weight: 20, reps: 15 })).session;
     s = ok(addSet(s, 0, { weight: 45, plus: 1, reps: 12 })).session;
     return s;
   };
-  it('chauffe : proposée, insérée avant les séries de travail', () => {
-    const s = ok(addTypedSet(withSets(), 0, 'warmup', 2.3)).session;
-    expect(s.exercises[0]!.sets.map((x) => [x.kind, x.weight])).toEqual([['warmup', 20], ['warmup', 32.5], ['work', 45]]);
+  const blank = { weight: null, plus: 0, reps: null, repsMax: null };
+  it('warm-up : série vide insérée avant les séries de travail', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'warmup')).session;
+    expect(s.exercises[0]!.sets.map((x) => [x.kind, x.weight])).toEqual([['warmup', 20], ['warmup', null], ['work', 45]]);
+    expect(s.exercises[0]!.sets[1]).toMatchObject({ ...blank, drop: false });
   });
-  it('dégressive : ajoutée à la fin, marquée drop', () => {
-    const s = ok(addTypedSet(withSets(), 0, 'drop', 2.3)).session;
-    const last = s.exercises[0]!.sets.at(-1)!;
-    expect(last).toMatchObject({ kind: 'work', drop: true, weight: 32.5, reps: 12 });
+  it('dégressive : série vide à la fin, enchaînée (drop)', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'drop')).session;
+    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ kind: 'work', drop: true, ...blank });
   });
-  it('série de travail : ajoutée à la fin avec les valeurs de la précédente', () => {
-    const s = ok(addTypedSet(withSets(), 0, 'work', 2.3)).session;
-    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ kind: 'work', drop: false, weight: 45, plus: 1, reps: 12 });
+  it('série de travail : série vide à la fin — aucune valeur proposée', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'work')).session;
+    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ kind: 'work', drop: false, ...blank });
   });
-  it('les valeurs saisies priment sur la proposition', () => {
-    const s = ok(addTypedSet(withSets(), 0, 'drop', 2.3, { weight: 30, reps: 8 })).session;
-    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ weight: 30, reps: 8, drop: true });
+  it('sur un exo sans série : warm-up et travail possibles, pas de dégressive', () => {
+    expect(addTypedSet(start(), 0, 'warmup')).toMatchObject({ ok: true });
+    expect(addTypedSet(start(), 0, 'work')).toMatchObject({ ok: true });
+    expect(addTypedSet(start(), 0, 'drop')).toMatchObject({ ok: false });
   });
-  it('refuse une dégressive sans série de travail, ou un exo inconnu', () => {
-    expect(addTypedSet(start(), 0, 'drop', 2.3)).toMatchObject({ ok: false });
-    expect(addTypedSet(start(), 9, 'work', 2.3)).toMatchObject({ ok: false });
+  it('refuse un exo inconnu', () => {
+    expect(addTypedSet(start(), 9, 'work')).toMatchObject({ ok: false });
   });
-  it('les séries existantes restent modifiables et supprimables après ajout', () => {
-    let s = ok(addTypedSet(withSets(), 0, 'warmup', 2.3)).session;
-    s = ok(updateSet(s, 0, 1, { weight: 35 })).session;
+  it('la série vide se remplit ensuite avec updateSet, se supprime avec removeSet', () => {
+    let s = ok(addTypedSet(withSets(), 0, 'warmup')).session;
+    s = ok(updateSet(s, 0, 1, { weight: 35, reps: 12 })).session;
+    expect(s.exercises[0]!.sets[1]).toMatchObject({ weight: 35, reps: 12 });
     s = ok(removeSet(s, 0, 0)).session;
     expect(s.exercises[0]!.sets.map((x) => x.weight)).toEqual([35, 45]);
+  });
+  it('à la fin de la séance, les séries restées vides sont retirées (et l’exo s’il ne reste rien)', () => {
+    let s = start();
+    s = ok(addSet(s, 0, { weight: 45, reps: 12 })).session;
+    s = ok(addTypedSet(s, 0, 'work')).session; // vide
+    s = ok(addTypedSet(s, 1, 'warmup')).session; // exo 1 : uniquement du vide
+    const f = ok(finishSession(s, '2026-03-18T12:00:00.000Z')).session;
+    expect(f.exercises).toHaveLength(1);
+    expect(f.exercises[0]!.sets).toHaveLength(1);
   });
 });
 

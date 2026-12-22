@@ -13,7 +13,8 @@ import {
   weekStartOf,
   type ExerciseSessionStats,
 } from './stats';
-import type { Exercise, Muscle, Plan, Playlist, Session } from './types';
+import type { Exercise, Muscle, Plan, Playlist, Run, Session } from './types';
+import { runProgress, type RunProgress } from './runs';
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -322,6 +323,8 @@ export interface HomeSummary {
   quota: QuotaProgress | null;
   /** Combien de fois chaque muscle est travaillé cette semaine. */
   muscleFrequency: MuscleFrequency[];
+  /** Courses de la semaine par rapport à l'objectif. */
+  runs: RunProgress | null;
 }
 
 export interface HomeInput {
@@ -329,6 +332,8 @@ export interface HomeInput {
   sessions: readonly Session[];
   exercises: readonly Exercise[];
   playlists: readonly Playlist[];
+  /** Courses à pied (facultatif). */
+  runs?: readonly Run[];
   today: string;
 }
 
@@ -398,6 +403,7 @@ export function homeSummary(input: HomeInput): HomeSummary {
     recentRecords: recentRecords.slice(0, 5),
     quota: quotaProgress(plan, sessions, weekStart),
     muscleFrequency: weeklyMuscleFrequency(sessions, exercises, weekStart),
+    runs: runProgress(plan, input.runs ?? [], weekStart),
   };
 }
 

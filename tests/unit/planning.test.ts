@@ -8,7 +8,9 @@ import {
   pruneOverrides,
   quotaProgress,
   sanitizePlan,
-  setWeeklyQuota,
+  setWeekDays,
+  setWeeklyRuns,
+  trainingDays,
   setTemplateDay,
   weekPlan,
   weekProgress,
@@ -202,41 +204,94 @@ describe('suivi de la semaine', () => {
   });
 });
 
-describe('quota de séances par semaine', () => {
-  it('définit, modifie et retire le quota (entier de 1 à 14)', () => {
+describe('jours d’entraînement par semaine', () => {
+  const MON2 = '2026-03-23'; // lundi suivant
+  it('par défaut : aucun jour choisi (null) ; chaque semaine peut avoir les siens', () => {
     const p = base();
-    expect(p.weeklyQuota).toBeNull();
-    const q = setWeeklyQuota(p, 4);
-    expect(q).toMatchObject({ ok: true, plan: { weeklyQuota: 4 } });
-    expect(p.weeklyQuota).toBeNull(); // plan d'origine intact
-    if (!q.ok) return;
-    expect(setWeeklyQuota(q.plan, null)).toMatchObject({ ok: true, plan: { weeklyQuota: null } });
-    for (const v of [0, -1, 15, 2.5, Number.NaN]) expect(setWeeklyQuota(p, v)).toMatchObject({ ok: false });
+    expect(p.defaultDays).toBeNull();
+    expect(trainingDays(p, MON)).toBeNull();
+    const a = setWeekDays(p, MON, [3, 0, 5, 0], false);
+    expect(a).toMatchObject({ ok: true });
+    if (!a.ok) return;
+    expect(trainingDays(a.plan, MON)).toEqual([0, 3, 5]); // triés, sans doublon
+    expect(trainingDays(a.plan, MON2)).toBeNull(); // pas forcément les mêmes d'une semaine à l'autre
+    expect(p.weekDays).toEqual({}); // plan d'origine intact
   });
-  it('le quota est conservé par toutes les opérations sur le plan', () => {
-    let p = (setWeeklyQuota(base(), 4) as { plan: ReturnType<typeof base> }).plan;
+  it('« chaque semaine » : devient le défaut et remplace le choix de cette semaine', () => {
+    let p = (setWeekDays(base(), MON, [1], false) as { plan: ReturnType<typeof base> }).plan;
+    p = (setWeekDays(p, MON, [0, 2, 4], true) as { plan: ReturnType<typeof base> }).plan;
+    expect(p.defaultDays).toEqual([0, 2, 4]);
+    expect(p.weekDays[MON]).toBeUndefined();
+    expect(trainingDays(p, MON2)).toEqual([0, 2, 4]);
+    // une semaine précise peut ensuite s'écarter du défaut
+    const q = (setWeekDays(p, MON2, [1, 3], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(trainingDays(q, MON2)).toEqual([1, 3]);
+    expect(trainingDays(q, '2026-03-30')).toEqual([0, 2, 4]);
+  });
+  it('semaine de repos : [] ; « chaque semaine » avec [] retire le défaut', () => {
+    const p = (setWeekDays(base(), MON, [], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(trainingDays(p, MON)).toEqual([]);
+    const d = (setWeekDays(p, MON, [2], true) as { plan: ReturnType<typeof base> }).plan;
+    expect((setWeekDays(d, MON, [], true) as { plan: ReturnType<typeof base> }).plan.defaultDays).toBeNull();
+  });
+  it('refuse un jour hors 0-6, un non-entier, une date qui n’est pas un lundi', () => {
+    for (const days of [[7], [-1], [1.5], [Number.NaN]]) expect(setWeekDays(base(), MON, days, false)).toMatchObject({ ok: false });
+    expect(setWeekDays(base(), '2026-03-18', [1], false)).toMatchObject({ ok: false });
+    expect(setWeekDays(base(), 'demain', [1], false)).toMatchObject({ ok: false });
+  });
+  it('les jours sont conservés par toutes les opérations sur le plan', () => {
+    let p = (setWeekDays(base(), MON, [0, 3], true) as { plan: ReturnType<typeof base> }).plan;
+    p = (setWeekDays(p, MON2, [1], false) as { plan: ReturnType<typeof base> }).plan;
     p = setTemplateDay(p, 3, ['pl-arms']);
     const m = moveSession(p, WED, THU, 'pl-push');
     if (!m.ok) throw new Error('move');
-    expect(m.plan.weeklyQuota).toBe(4);
-    expect(clearOverride(m.plan, WED).weeklyQuota).toBe(4);
-    expect(pruneOverrides(m.plan, '2026-03-19').weeklyQuota).toBe(4);
-    expect(sanitizePlan(m.plan, ['pl-back']).weeklyQuota).toBe(4);
+    for (const q of [m.plan, clearOverride(m.plan, WED), sanitizePlan(m.plan, ['pl-back'])]) {
+      expect(q.defaultDays).toEqual([0, 3]);
+      expect(q.weekDays[MON2]).toEqual([1]);
+    }
+    expect(pruneOverrides(m.plan, '2026-03-19').weekDays[MON2]).toEqual([1]);
   });
-  it('quotaProgress : quota choisi, sinon nombre de séances prévues cette semaine', () => {
+  it('pruneOverrides retire les semaines entièrement passées', () => {
+    const p = (setWeekDays((setWeekDays(base(), '2026-03-02', [1], false) as { plan: ReturnType<typeof base> }).plan, MON2, [2], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(Object.keys(pruneOverrides(p, '2026-03-16').weekDays)).toEqual([MON2]);
+  });
+  it('quotaProgress : cible = jours choisis cette semaine ; sinon séances prévues ; rien = null', () => {
     const sessions = [mkSession('s1', MON, ['e'], { playlistId: 'pl-back' }), mkSession('s2', THU, ['e'], { playlistId: 'pl-x' })];
-    const fromPlan = quotaProgress(base(), sessions, MON);
-    expect(fromPlan).toEqual({ target: 3, done: 2, remaining: 1, pct: 66.7, reached: false, source: 'plan' });
-    const chosen = quotaProgress((setWeeklyQuota(base(), 2) as { plan: ReturnType<typeof base> }).plan, sessions, MON);
-    expect(chosen).toEqual({ target: 2, done: 2, remaining: 0, pct: 100, reached: true, source: 'quota' });
+    expect(quotaProgress(base(), sessions, MON)).toEqual({ target: 3, done: 2, remaining: 1, pct: 66.7, reached: false, source: 'plan' });
+    const chosen = (setWeekDays(base(), MON, [0, 3, 4, 5], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(quotaProgress(chosen, sessions, MON)).toEqual({ target: 4, done: 2, remaining: 2, pct: 50, reached: false, source: 'days' });
+    expect(quotaProgress(chosen, sessions, MON2)).toMatchObject({ source: 'plan' }); // autre semaine : pas de jours choisis
+    expect(quotaProgress(emptyPlan(), sessions, MON)).toBeNull();
+    const rest = (setWeekDays(emptyPlan(), MON, [], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(quotaProgress(rest, sessions, MON)).toBeNull(); // semaine de repos volontaire
   });
-  it('quotaProgress : dépassé = 100 % max, séances sans date ou d’une autre semaine ignorées, aucun objectif = null', () => {
+  it('quotaProgress : dépassé = 100 % max ; séances sans date ou d’une autre semaine ignorées', () => {
     const sessions = [
-      mkSession('a', MON, ['e']), mkSession('b', WED, ['e']), mkSession('c', THU, ['e']), mkSession('d', SAT, ['e']),
+      mkSession('a', MON, ['e']), mkSession('b', WED, ['e']), mkSession('c', THU, ['e']),
       mkSession('old', null, ['e']), mkSession('prev', '2026-03-10', ['e']),
     ];
-    const p = (setWeeklyQuota(emptyPlan(), 3) as { plan: ReturnType<typeof base> }).plan;
-    expect(quotaProgress(p, sessions, MON)).toMatchObject({ done: 4, remaining: 0, pct: 100, reached: true });
-    expect(quotaProgress(emptyPlan(), sessions, MON)).toBeNull();
+    const p = (setWeekDays(emptyPlan(), MON, [0, 2], false) as { plan: ReturnType<typeof base> }).plan;
+    expect(quotaProgress(p, sessions, MON)).toMatchObject({ target: 2, done: 3, remaining: 0, pct: 100, reached: true });
+  });
+});
+
+describe('objectif de courses par semaine', () => {
+  it('définit, modifie et retire (entier de 1 à 7)', () => {
+    const p = base();
+    expect(p.weeklyRuns).toBeNull();
+    const q = setWeeklyRuns(p, 2);
+    expect(q).toMatchObject({ ok: true, plan: { weeklyRuns: 2 } });
+    expect(p.weeklyRuns).toBeNull();
+    if (!q.ok) return;
+    expect(setWeeklyRuns(q.plan, null)).toMatchObject({ ok: true, plan: { weeklyRuns: null } });
+    for (const v of [0, -1, 8, 1.5, Number.NaN]) expect(setWeeklyRuns(p, v)).toMatchObject({ ok: false });
+  });
+  it('conservé par les opérations sur le plan', () => {
+    const p = (setWeeklyRuns(base(), 2) as { plan: ReturnType<typeof base> }).plan;
+    expect(setTemplateDay(p, 1, ['pl-back']).weeklyRuns).toBe(2);
+    expect(clearOverride(p, WED).weeklyRuns).toBe(2);
+    expect(sanitizePlan(p, []).weeklyRuns).toBe(2);
+    expect(pruneOverrides(p, '2026-03-19').weeklyRuns).toBe(2);
+    expect((setWeekDays(p, MON, [1], false) as { plan: ReturnType<typeof base> }).plan.weeklyRuns).toBe(2);
   });
 });
