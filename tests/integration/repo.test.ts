@@ -80,7 +80,7 @@ describe('exercices', () => {
     await repo.upsertExercise(mkExercise('good', 'Hip adduction'));
     await repo.upsertExercise(mkExercise('typo', 'Hip addiction'));
     await repo.saveSession(mkSession('s1', '2026-01-01', ['typo', 'good']));
-    await repo.savePlaylist(mkPlaylist('p1', [['typo', 'good'], ['typo']]));
+    await db.playlists.put(mkPlaylist('p1', [['typo', 'good'], ['typo']])); // état hérité (doublon) que la fusion doit nettoyer
     expect(await repo.mergeExercises('typo', 'good')).toEqual({ ok: true });
     expect(await db.exercises.get('typo')).toBeUndefined();
     const good = await db.exercises.get('good');
@@ -261,5 +261,34 @@ describe('intégrité des séances enregistrées', () => {
     await repo.upsertExercise(mkExercise('e1'));
     await expect(repo.saveSession(mkSession('s1', '2026-03-18', ['e1']))).resolves.toBeUndefined();
     expect(await db.sessions.count()).toBe(1);
+  });
+});
+
+describe('objectif de charge', () => {
+  it('l’objectif survit à la sauvegarde / restauration et à la fusion de deux exos', async () => {
+    await repo.upsertExercise(mkExercise('keep'));
+    await repo.upsertExercise(mkExercise('drop', 'D', { goalKg: 60 }));
+    expect(await repo.mergeExercises('drop', 'keep')).toEqual({ ok: true });
+    expect((await db.exercises.get('keep'))?.goalKg).toBe(60);
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
+    expect((await db.exercises.get('keep'))?.goalKg).toBe(60);
+  });
+});
+
+describe('intégrité des playlists enregistrées', () => {
+  it('savePlaylist refuse un exercice inconnu ou un exo présent deux fois', async () => {
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.upsertExercise(mkExercise('b'));
+    await expect(repo.savePlaylist(mkPlaylist('p1', [['a'], ['fantome']]))).rejects.toThrow(/fantome/);
+    await expect(repo.savePlaylist(mkPlaylist('p2', [['a'], ['b', 'a']]))).rejects.toThrow(/deux fois|plusieurs fois/i);
+    expect(await db.playlists.count()).toBe(0);
+  });
+  it('savePlaylist accepte une playlist cohérente, alternatives comprises', async () => {
+    await repo.upsertExercise(mkExercise('a'));
+    await repo.upsertExercise(mkExercise('b'));
+    await expect(repo.savePlaylist(mkPlaylist('p1', [['a', 'b']]))).resolves.toBeUndefined();
+    expect(await db.playlists.count()).toBe(1);
   });
 });

@@ -100,6 +100,11 @@ describe('parseBackup — entrées hostiles', () => {
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].reps = 1.5)));
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].plus = 99)));
     rejects(mutate((b) => (b.exercises[0].plusKg = -1)));
+    rejects(mutate((b) => (b.exercises[0].goalKg = 0)));
+    rejects(mutate((b) => (b.exercises[0].goalKg = -20)));
+    rejects(mutate((b) => (b.exercises[0].goalKg = 1e6)));
+    rejects(mutate((b) => (b.exercises[0].goalKg = '60')));
+    rejects(mutate((b) => delete b.exercises[0].goalKg));
     rejects('{"app":"wegogym","version":1,"exportedAt":"x","exercises":[],"playlists":[],"sessions":[{"id":"s","title":"t","date":null,"playlistId":null,"source":"app","importIndex":null,"exercises":[{"exerciseId":"e","setup":null,"sets":[{"kind":"work","weight":NaN}],"notes":[],"supersetWithPrevious":false,"alternativeOfPrevious":false}],"notes":[]}]}');
   });
 

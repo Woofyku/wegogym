@@ -33,6 +33,7 @@ function mergeIncoming(existing: Exercise, incoming: Exercise): Exercise {
     aliases: union(existing.aliases, incoming.aliases).filter((a) => a !== name),
     muscle: existing.muscle ?? incoming.muscle,
     secondary: existing.secondary.length ? existing.secondary : incoming.secondary,
+    goalKg: existing.goalKg ?? incoming.goalKg,
     equipment: existing.equipment ?? incoming.equipment,
     bodyweight: existing.bodyweight || incoming.bodyweight,
     defaultSetup: existing.defaultSetup ?? incoming.defaultSetup,
@@ -143,6 +144,7 @@ export function createRepo(db: WegogymDB) {
           defaultSetup: to.defaultSetup ?? from.defaultSetup,
           secondary: to.secondary.length ? to.secondary : from.secondary,
           description: to.description ?? from.description,
+          goalKg: to.goalKg ?? from.goalKg,
           imageId: to.imageId ?? from.imageId,
         });
         // l'image de l'exo supprimé n'est conservée que si elle a été reprise par l'autre
@@ -178,8 +180,15 @@ export function createRepo(db: WegogymDB) {
 
     /* ---------- playlists ---------- */
     listPlaylists: (): Promise<Playlist[]> => db.playlists.orderBy('name').toArray(),
+    /** Enregistre une playlist après validation du schéma ET des références (exos connus, sans doublon). */
     async savePlaylist(p: Playlist): Promise<void> {
-      await db.playlists.put(PlaylistSchema.parse(p) as Playlist);
+      const playlist = PlaylistSchema.parse(p) as Playlist;
+      const ids = playlist.slots.flatMap((s) => s.exerciseIds);
+      if (new Set(ids).size !== ids.length) throw new Error('Un exercice est présent plusieurs fois (deux fois ou plus) dans la playlist.');
+      const found = await db.exercises.bulkGet(ids);
+      const missing = ids.filter((_, i) => !found[i]);
+      if (missing.length > 0) throw new Error(`Exercice(s) inconnu(s) dans la playlist : ${missing.join(', ')}`);
+      await db.playlists.put(playlist);
     },
     deletePlaylist: (id: string): Promise<void> => db.playlists.delete(id),
 

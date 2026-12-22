@@ -111,6 +111,19 @@ export function swapExercise(s: Session, index: number, to: string): SessionResu
   return done(replaceAt(s, index, { ...cur, exerciseId: to, options, setup: null }));
 }
 
+/** Alternative proposée par défaut pour cet exo (la première des options « OU »). */
+export function defaultReplacement(e: Pick<SessionExercise, 'options'>): string | null {
+  return e.options[0] ?? null;
+}
+
+/** Bascule sur l'alternative par défaut. */
+export function swapToDefault(s: Session, index: number): SessionResult {
+  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  const to = defaultReplacement(s.exercises[index]!);
+  if (to === null) return fail('Aucune alternative définie pour cet exercice.');
+  return swapExercise(s, index, to);
+}
+
 export interface AddExerciseOptions {
   at?: number;
   setup?: string | null;
@@ -227,6 +240,60 @@ export function addDropSet(s: Session, index: number, input: SetInput): SessionR
   }
   if (cur.sets.length >= MAX_SETS) return fail('Trop de séries pour cet exercice.');
   return done(replaceAt(s, index, { ...cur, sets: [...cur.sets, toSet({ ...input, kind: 'work' }, true)] }));
+}
+
+export type SetType = 'warmup' | 'work' | 'drop';
+
+const roundStep = (n: number, step: number): number => Math.round(n / step) * step;
+const WARMUP_FACTORS = [0.5, 0.7, 0.85] as const;
+
+/**
+ * Série pré-remplie selon le type choisi (warm-up, dégressive ou série de travail).
+ * Valeurs modifiables ensuite. null si ce type n'a pas de sens (dégressive sans série avant).
+ */
+export function proposeSet(sets: readonly SetEntry[], type: SetType, plusKg: number, step = 2.5): SetInput | null {
+  const work = sets.filter((x) => x.kind === 'work');
+  const lastWork = work.at(-1);
+  const top = work.reduce<number | null>((m, x) => {
+    if (x.weight === null) return m;
+    const w = x.weight + x.plus * plusKg;
+    return m === null || w > m ? w : m;
+  }, null);
+  const cap = (w: number | null): number | null => (w === null ? null : Math.min(MAX_WEIGHT, Math.max(0, Math.round(w * 100) / 100)));
+  if (type === 'drop') {
+    if (!lastWork) return null;
+    return { kind: 'work', weight: cap(lastWork.weight === null ? null : Math.max(0, Math.floor((lastWork.weight * 0.75) / step) * step)), plus: 0, reps: lastWork.reps }; // arrondi vers le bas : une dégressive ne dépasse jamais ~75 %
+  }
+  if (type === 'warmup') {
+    const n = sets.filter((x) => x.kind === 'warmup').length;
+    const factor = WARMUP_FACTORS[Math.min(n, WARMUP_FACTORS.length - 1)]!;
+    return { kind: 'warmup', weight: top === null ? null : cap(Math.max(step, roundStep(top * factor, step))), plus: 0, reps: top === null ? 15 : 12 };
+  }
+  if (!lastWork) return { kind: 'work', weight: null, plus: 0, reps: 12 };
+  return { kind: 'work', weight: cap(lastWork.weight), plus: lastWork.plus, reps: lastWork.reps };
+}
+
+/**
+ * Ajoute une série d'un type donné (chauffe, dégressive, travail), pré-remplie
+ * par proposeSet sauf valeurs fournies. Une chauffe s'insère avant la première série de travail.
+ */
+export function addTypedSet(s: Session, index: number, type: SetType, plusKg: number, override?: SetInput): SessionResult {
+  if (!inRange(s, index)) return fail('Exercice introuvable.');
+  const cur = s.exercises[index]!;
+  const proposal = proposeSet(cur.sets, type, plusKg);
+  if (proposal === null) return fail('Une dégressive suit une série de travail : ajoutez d’abord une série.');
+  const input: SetInput = { ...proposal, ...override };
+  if (type === 'drop') return addDropSet(s, index, input);
+  const added = addSet(s, index, { ...input, kind: type === 'warmup' ? 'warmup' : 'work' });
+  if (!added.ok || type !== 'warmup') return added;
+  // chauffe : on la remonte avant la première série de travail
+  const sets = added.session.exercises[index]!.sets;
+  const warm = sets[sets.length - 1]!;
+  const rest = sets.slice(0, -1);
+  const firstWork = rest.findIndex((x) => x.kind === 'work');
+  const at = firstWork < 0 ? rest.length : firstWork;
+  const ordered = [...rest.slice(0, at), warm, ...rest.slice(at)];
+  return done(replaceAt(added.session, index, { ...added.session.exercises[index]!, sets: ordered }));
 }
 
 export function updateSet(s: Session, index: number, setIndex: number, patch: SetInput): SessionResult {

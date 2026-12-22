@@ -131,7 +131,7 @@ describe('semaine et charge par muscle', () => {
   it('compte séries et volume par muscle sur une semaine', () => {
     const ex = (id: string, muscle: Exercise['muscle']): Exercise => ({
       id, name: id, aliases: [], muscle, secondary: [], equipment: 'machine', bodyweight: false,
-      plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, description: null, imageId: null,
+      plusKg: 2.3, defaultSetup: null, libraryId: null, custom: true, goalKg: null, description: null, imageId: null,
     });
     const exercises = [ex('quad', 'quads'), ex('chest', 'chest'), ex('none', null)];
     const sessions = [

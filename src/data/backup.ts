@@ -68,6 +68,7 @@ export const ExerciseSchema = z
     defaultSetup: text(200).nullable(),
     libraryId: id.nullable(),
     custom: z.boolean(),
+    goalKg: z.number().finite().gt(0).max(1000).nullable(),
     description: text(2000).nullable(),
     imageId: id.nullable(),
   })

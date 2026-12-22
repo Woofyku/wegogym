@@ -144,6 +144,7 @@ export const LIBRARY: readonly Exercise[] = ROWS.map(([name, muscle, equipment, 
   defaultSetup: null,
   libraryId: `lib-${slug(name)}`,
   custom: false,
+  goalKg: null,
   description: null,
   imageId: null,
 }));

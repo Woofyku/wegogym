@@ -167,6 +167,8 @@ export interface Exercise {
   /** id de la bibliothèque dont l'exo est issu, sinon null (exo perso). */
   libraryId: string | null;
   custom: boolean;
+  /** Objectif de charge (kg, poids poulie inclus) que l'utilisateur veut atteindre sur cet exo. */
+  goalKg: number | null;
   /** Description écrite par l'utilisateur (une étape par ligne). null = celle de la bibliothèque. */
   description: string | null;
   /** Id d'une image ajoutée par l'utilisateur (table `media`), sinon null. */

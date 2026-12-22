@@ -126,6 +126,7 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
           defaultSetup: null,
           libraryId: null,
           custom: true,
+          goalKg: null,
           description: null,
           imageId: null,
         };

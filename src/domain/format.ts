@@ -26,17 +26,22 @@ export function formatReps(reps: number | null, repsMax: number | null, approx: 
   return approx ? `~${body}` : body;
 }
 
-/** Affichage d'une série dans le style du carnet : "10 × 100", "8-10 × 25+", "↳ × 27.5 · max". */
+/** Affichage d'une série dans le style du carnet : "10 x100", "8-10 x25+", "↳ x27.5 · max" (x collé au poids). */
 export function formatSet(s: SetEntry): string {
   const reps = formatReps(s.reps, s.repsMax, s.approx);
   let body: string;
   if (s.weight === null) body = reps ? `${reps} reps` : '–';
-  else body = reps ? `${reps} × ${formatWeight(s.weight, s.plus)}` : `× ${formatWeight(s.weight, s.plus)}`;
+  else body = reps ? `${reps} x${formatWeight(s.weight, s.plus)}` : `x${formatWeight(s.weight, s.plus)}`;
   let out = body;
   if (s.kind === 'warmup') out = `warm-up ${body}`.replace(/ –$/, '');
   else if (s.drop) out = `↳ ${body}`;
   if (s.tags.length) out += ` · ${s.tags.map((t) => TAG_LABEL[t]).join(' · ')}`;
   return out;
+}
+
+/** Plusieurs séries sur une ligne, séparées par « | » comme dans le carnet. */
+export function formatSets(sets: readonly SetEntry[]): string {
+  return sets.map(formatSet).join(' | ');
 }
 
 /** Muscles : termes de salle, en anglais. */

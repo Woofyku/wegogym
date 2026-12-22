@@ -5,6 +5,7 @@ import {
   equipmentLabel,
   formatReps,
   formatSet,
+  formatSets,
   formatWeight,
   muscleLabel,
 } from '../../src/domain/format';
@@ -28,15 +29,26 @@ describe('format', () => {
     expect(formatReps(10, null, true)).toBe('~10');
     expect(formatReps(null, null, false)).toBe('');
   });
-  it('formatSet : style du carnet "reps × poids"', () => {
-    expect(formatSet(s({ weight: 100, reps: 10 }))).toBe('10 × 100');
-    expect(formatSet(s({ weight: 25, plus: 1, reps: 8, repsMax: 10 }))).toBe('8-10 × 25+');
-    expect(formatSet(s({ weight: 14 }))).toBe('× 14');
+  it('formatSet : style du carnet "reps xpoids" (x collé au poids, + pour le poids poulie)', () => {
+    expect(formatSet(s({ weight: 100, reps: 10 }))).toBe('10 x100');
+    expect(formatSet(s({ weight: 25, plus: 1, reps: 8, repsMax: 10 }))).toBe('8-10 x25+');
+    expect(formatSet(s({ weight: 14 }))).toBe('x14');
+    expect(formatSet(s({ weight: 45, plus: 2, reps: 12 }))).toBe('12 x45++');
   });
   it('formatSet : tags et dégressive', () => {
-    expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 × 80 · slow');
-    expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ × 27.5 · max');
-    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up × 20');
+    expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 x80 · slow');
+    expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ x27.5 · max');
+    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up x20');
+    expect(formatSet(s({ kind: 'warmup', weight: 20, reps: 15 }))).toBe('warm-up 15 x20');
+  });
+  it('formatSet : jamais de « × » ni d’espace après le x', () => {
+    for (const x of [s({ weight: 100, reps: 10 }), s({ weight: 14 }), s({ kind: 'warmup', weight: 20, reps: 12 }), s({ weight: 5, drop: true })]) {
+      expect(formatSet(x)).not.toMatch(/×|x /);
+    }
+  });
+  it('formatSets : une série après l’autre, comme dans le carnet', () => {
+    expect(formatSets([s({ kind: 'warmup', weight: 20, reps: 15 }), s({ weight: 45, plus: 1, reps: 12 }), s({ weight: 45, plus: 1, reps: 11 })]))
+      .toBe('warm-up 15 x20 | 12 x45+ | 11 x45+');
   });
 });
 

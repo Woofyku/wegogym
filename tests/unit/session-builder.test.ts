@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   addDropSet,
+  addTypedSet,
+  defaultReplacement,
+  proposeSet,
+  swapToDefault,
   addExercise,
   addNote,
   addSet,
@@ -257,5 +261,81 @@ describe('finishSession', () => {
   it('durée inconnue pour une séance importée ou en cours', () => {
     expect(sessionDurationMin(mkSession('x', '2026-01-01', ['a']))).toBeNull();
     expect(sessionDurationMin(start())).toBeNull();
+  });
+});
+
+describe('proposeSet — une série pré-remplie selon le type choisi', () => {
+  const sets = [mkSet({ kind: 'warmup', weight: 20, reps: 15 }), mkSet({ weight: 45, plus: 1, reps: 12 })];
+  it('série de travail : reprend la dernière (poids, poids poulie, reps)', () => {
+    expect(proposeSet(sets, 'work', 2.3)).toMatchObject({ kind: 'work', weight: 45, plus: 1, reps: 12 });
+  });
+  it('warm-up : charge progressive à partir de la charge de travail, arrondie à 2,5 kg', () => {
+    expect(proposeSet([mkSet({ weight: 45, plus: 1, reps: 12 })], 'warmup', 2.3)).toMatchObject({ kind: 'warmup', weight: 22.5, plus: 0, reps: 12 });
+    // 2e warm-up : plus lourd que le 1er
+    expect(proposeSet([mkSet({ kind: 'warmup', weight: 22.5, reps: 12 }), mkSet({ weight: 45, plus: 1, reps: 12 })], 'warmup', 2.3)).toMatchObject({ weight: 32.5 });
+  });
+  it('dégressive : environ 75 % de la dernière série, sans poids poulie, enchaînée', () => {
+    expect(proposeSet(sets, 'drop', 2.3)).toMatchObject({ kind: 'work', weight: 32.5, plus: 0, reps: 12 });
+  });
+  it('sans aucune série : on ne devine rien (charge vide), sauf reps usuelles ; pas de dégressive possible', () => {
+    expect(proposeSet([], 'work', 2.3)).toMatchObject({ kind: 'work', weight: null, reps: 12 });
+    expect(proposeSet([], 'warmup', 2.3)).toMatchObject({ kind: 'warmup', weight: null, reps: 15 });
+    expect(proposeSet([], 'drop', 2.3)).toBeNull();
+  });
+  it('ne renvoie jamais de valeurs hors bornes', () => {
+    const big = [mkSet({ weight: 999, plus: 10, reps: 12 })];
+    const p = proposeSet(big, 'work', 20);
+    expect(p?.weight).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe('addTypedSet — ajouter une série : chauffe, dégressive ou autre', () => {
+  const withSets = (): Session => {
+    let s = start();
+    s = ok(addSet(s, 0, { kind: 'warmup', weight: 20, reps: 15 })).session;
+    s = ok(addSet(s, 0, { weight: 45, plus: 1, reps: 12 })).session;
+    return s;
+  };
+  it('chauffe : proposée, insérée avant les séries de travail', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'warmup', 2.3)).session;
+    expect(s.exercises[0]!.sets.map((x) => [x.kind, x.weight])).toEqual([['warmup', 20], ['warmup', 32.5], ['work', 45]]);
+  });
+  it('dégressive : ajoutée à la fin, marquée drop', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'drop', 2.3)).session;
+    const last = s.exercises[0]!.sets.at(-1)!;
+    expect(last).toMatchObject({ kind: 'work', drop: true, weight: 32.5, reps: 12 });
+  });
+  it('série de travail : ajoutée à la fin avec les valeurs de la précédente', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'work', 2.3)).session;
+    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ kind: 'work', drop: false, weight: 45, plus: 1, reps: 12 });
+  });
+  it('les valeurs saisies priment sur la proposition', () => {
+    const s = ok(addTypedSet(withSets(), 0, 'drop', 2.3, { weight: 30, reps: 8 })).session;
+    expect(s.exercises[0]!.sets.at(-1)).toMatchObject({ weight: 30, reps: 8, drop: true });
+  });
+  it('refuse une dégressive sans série de travail, ou un exo inconnu', () => {
+    expect(addTypedSet(start(), 0, 'drop', 2.3)).toMatchObject({ ok: false });
+    expect(addTypedSet(start(), 9, 'work', 2.3)).toMatchObject({ ok: false });
+  });
+  it('les séries existantes restent modifiables et supprimables après ajout', () => {
+    let s = ok(addTypedSet(withSets(), 0, 'warmup', 2.3)).session;
+    s = ok(updateSet(s, 0, 1, { weight: 35 })).session;
+    s = ok(removeSet(s, 0, 0)).session;
+    expect(s.exercises[0]!.sets.map((x) => x.weight)).toEqual([35, 45]);
+  });
+});
+
+describe('OU : le remplacement par défaut', () => {
+  it('defaultReplacement = première alternative du créneau ; swapToDefault bascule dessus', () => {
+    const s = start();
+    expect(defaultReplacement(s.exercises[1]!)).toBe('c');
+    expect(defaultReplacement(s.exercises[0]!)).toBeNull();
+    const sw = ok(swapToDefault(s, 1)).session;
+    expect(sw.exercises[1]).toMatchObject({ exerciseId: 'c', options: ['b'] });
+    // après bascule, le « défaut » devient l'exo d'origine : on peut revenir en arrière
+    expect(ok(swapToDefault(sw, 1)).session.exercises[1]!.exerciseId).toBe('b');
+  });
+  it('swapToDefault refuse s’il n’y a pas d’alternative', () => {
+    expect(swapToDefault(start(), 0)).toMatchObject({ ok: false, error: expect.stringMatching(/alternative/i) });
   });
 });
