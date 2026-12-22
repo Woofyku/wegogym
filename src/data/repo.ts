@@ -184,8 +184,14 @@ export function createRepo(db: WegogymDB) {
     deletePlaylist: (id: string): Promise<void> => db.playlists.delete(id),
 
     /* ---------- séances ---------- */
+    /** Enregistre une séance après validation du schéma ET des références (exos connus). */
     async saveSession(s: Session): Promise<void> {
-      await db.sessions.put(SessionSchema.parse(s) as Session);
+      const session = SessionSchema.parse(s) as Session;
+      const refs = [...new Set(session.exercises.flatMap((e) => [e.exerciseId, ...e.options]))];
+      const found = await db.exercises.bulkGet(refs);
+      const missing = refs.filter((_, i) => !found[i]);
+      if (missing.length > 0) throw new Error(`Exercice(s) inconnu(s) dans la séance : ${missing.join(', ')}`);
+      await db.sessions.put(session);
     },
     getSession: (id: string): Promise<Session | undefined> => db.sessions.get(id),
     deleteSession: (id: string): Promise<void> => db.sessions.delete(id),

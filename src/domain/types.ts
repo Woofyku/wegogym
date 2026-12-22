@@ -173,6 +173,14 @@ export interface Exercise {
   imageId: string | null;
 }
 
+/** Planning : quelles playlists, quels jours. */
+export interface Plan {
+  /** Gabarit de semaine : index 0 = lundi … 6 = dimanche, ids de playlists prévues ce jour-là. */
+  template: string[][];
+  /** Ajustements pour une date précise (YYYY-MM-DD) : remplace le gabarit ce jour-là ; [] = repos. */
+  overrides: Record<string, string[]>;
+}
+
 export interface PlaylistSlot {
   id: string;
   /** [0] = exo principal, puis les alternatives ("OU"). */
@@ -195,6 +203,12 @@ export interface SessionExercise {
   notes: string[];
   supersetWithPrevious: boolean;
   alternativeOfPrevious: boolean;
+  /** Créneau de la playlist d'où vient l'exo (null = ajouté pendant la séance ou importé). */
+  slotId: string | null;
+  /** Autres choix du même créneau (« OU »), échangeables tant qu'aucune série n'est faite. */
+  options: string[];
+  /** Note à revoir à la prochaine séance, affichée sous cet exo. */
+  nextTime: string | null;
 }
 
 export interface Session {
@@ -207,6 +221,11 @@ export interface Session {
   /** Ordre d'import (pour trier l'historique sans date). */
   importIndex: number | null;
   exercises: SessionExercise[];
-  /** Notes de séance (dont « à retenir pour la prochaine fois »). */
+  /** Notes libres de la séance. */
   notes: string[];
+  /** Note à revoir au début de la prochaine séance de cette playlist. */
+  nextTime: string | null;
+  /** Horodatages ISO (null pour l'historique importé). endedAt null = séance en cours. */
+  startedAt: string | null;
+  endedAt: string | null;
 }

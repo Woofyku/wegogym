@@ -111,11 +111,17 @@ export const SessionSchema = z
             notes: z.array(text(500)).max(50),
             supersetWithPrevious: z.boolean(),
             alternativeOfPrevious: z.boolean(),
+            slotId: id.nullable(),
+            options: z.array(id).max(10),
+            nextTime: text(500).nullable(),
           })
           .strict(),
       )
       .max(100),
     notes: z.array(text(500)).max(50),
+    nextTime: text(500).nullable(),
+    startedAt: text(40).nullable(),
+    endedAt: text(40).nullable(),
   })
   .strict();
 

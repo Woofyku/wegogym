@@ -13,9 +13,9 @@ export const mkSession = (id: string, date: string | null, exerciseIds: string[]
   id, title: id, date, playlistId: null, source: 'app', importIndex: null,
   exercises: exerciseIds.map((exerciseId) => ({
     exerciseId, setup: null, sets: [mkSet(), mkSet({ weight: 60, reps: 8 })], notes: [],
-    supersetWithPrevious: false, alternativeOfPrevious: false,
+    supersetWithPrevious: false, alternativeOfPrevious: false, slotId: null, options: [], nextTime: null,
   })),
-  notes: [], ...o,
+  notes: [], nextTime: null, startedAt: null, endedAt: null, ...o,
 });
 
 export const mkPlaylist = (id: string, exerciseIds: string[][], name = id): Playlist => ({

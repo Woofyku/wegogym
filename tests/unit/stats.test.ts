@@ -30,12 +30,15 @@ const session = (id: string, date: string | null, exId: string, sets: SetEntry[]
   playlistId: null,
   source: 'app',
   importIndex,
-  exercises: [{ exerciseId: exId, setup: null, sets, notes: [], supersetWithPrevious: false, alternativeOfPrevious: false }],
+  exercises: [{ exerciseId: exId, setup: null, sets, notes: [], supersetWithPrevious: false, alternativeOfPrevious: false, slotId: null, options: [], nextTime: null }],
   notes: [],
+  nextTime: null,
+  startedAt: null,
+  endedAt: null,
 });
 
 describe('effectiveWeight', () => {
-  it('ajoute les micro-disques', () => {
+  it('ajoute le poids poulie (+)', () => {
     expect(effectiveWeight({ weight: 45, plus: 1 }, 2.3)).toBeCloseTo(47.3);
     expect(effectiveWeight({ weight: 52, plus: 2 }, 2.3)).toBeCloseTo(56.6);
     expect(effectiveWeight({ weight: 45, plus: 0 }, 2.3)).toBe(45);

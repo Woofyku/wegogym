@@ -152,6 +152,9 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
     notes: [...ex.notes],
     supersetWithPrevious: ex.supersetWithPrevious,
     alternativeOfPrevious: ex.alternativeOfPrevious,
+    slotId: null,
+    options: [],
+    nextTime: null,
   });
 
   for (const { input, doc, label } of parsed) {
@@ -167,6 +170,9 @@ export function importDocuments(inputs: ImportInput[], options: ImportOptions = 
         importIndex: importIndex++,
         exercises: block.exercises.map(toSessionExercise),
         notes: [],
+        nextTime: null,
+        startedAt: null,
+        endedAt: null,
       });
     });
   }

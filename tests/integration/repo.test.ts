@@ -110,6 +110,7 @@ describe('séances', () => {
   });
 
   it('liste les séances de la plus récente à la plus ancienne, sans date en dernier', async () => {
+    await repo.upsertExercise(mkExercise('x'));
     await repo.saveSession(mkSession('a', '2026-01-01', ['x']));
     await repo.saveSession(mkSession('c', '2026-03-01', ['x']));
     await repo.saveSession(mkSession('b', '2026-02-01', ['x']));
@@ -242,5 +243,23 @@ describe('images d’exercices (ajout manuel)', () => {
     expect(await db.media.count()).toBe(0);
     expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
     expect((await repo.getImage(a.id))?.data).toEqual(PNG);
+  });
+});
+
+describe('intégrité des séances enregistrées', () => {
+  it('saveSession refuse une séance qui référence un exercice inconnu (y compris une alternative)', async () => {
+    await repo.upsertExercise(mkExercise('e1'));
+    const bad = mkSession('s1', '2026-03-18', ['e1', 'fantome']);
+    await expect(repo.saveSession(bad)).rejects.toThrow(/fantome/);
+    const badOpt = mkSession('s2', '2026-03-18', ['e1']);
+    badOpt.exercises[0]!.options = ['autre-fantome'];
+    await expect(repo.saveSession(badOpt)).rejects.toThrow(/autre-fantome/);
+    expect(await db.sessions.count()).toBe(0);
+  });
+
+  it('saveSession accepte une séance dont tous les exercices existent', async () => {
+    await repo.upsertExercise(mkExercise('e1'));
+    await expect(repo.saveSession(mkSession('s1', '2026-03-18', ['e1']))).resolves.toBeUndefined();
+    expect(await db.sessions.count()).toBe(1);
   });
 });
