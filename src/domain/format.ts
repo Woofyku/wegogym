@@ -33,7 +33,7 @@ export function formatSet(s: SetEntry): string {
   if (s.weight === null) body = reps ? `${reps} reps` : '–';
   else body = reps ? `${reps} × ${formatWeight(s.weight, s.plus)}` : `× ${formatWeight(s.weight, s.plus)}`;
   let out = body;
-  if (s.kind === 'warmup') out = `chauffe ${body}`.replace(/ –$/, '');
+  if (s.kind === 'warmup') out = `warm-up ${body}`.replace(/ –$/, '');
   else if (s.drop) out = `↳ ${body}`;
   if (s.tags.length) out += ` · ${s.tags.map((t) => TAG_LABEL[t]).join(' · ')}`;
   return out;

@@ -9,7 +9,6 @@ import { distance, nameKey, slug } from '../names';
 import {
   DEFAULT_PLUS_KG,
   type Exercise,
-  type ParsedBlock,
   type ParsedDocument,
   type ParsedExercise,
   type Playlist,
@@ -73,12 +72,23 @@ const stripPrefix = (title: string): string =>
 /** Mouvements opposés qui ne doivent jamais être proposés à la fusion. */
 function opposite(ka: string, kb: string): boolean {
   const dir = (k: string) => (/\badduction\b/.test(k) ? 'ad' : /\babduction\b/.test(k) ? 'ab' : null);
+  const slope = (k: string) => (/\bincline[d]?\b|\binclin/.test(k) ? 'in' : /\bdecline[d]?\b|\bdeclin/.test(k) ? 'de' : null);
   const a = dir(ka);
   const b = dir(kb);
-  return a !== null && b !== null && a !== b;
+  const sa = slope(ka);
+  const sb = slope(kb);
+  return (a !== null && b !== null && a !== b) || (sa !== null && sb !== null && sa !== sb);
 }
 
-export function importDocuments(inputs: ImportInput[]): ImportResult {
+export interface ImportOptions {
+  /** Sections dont les exos n'entrent pas dans les playlists (vieilles notes). Défaut : LEGS. */
+  legacySections?: string[];
+}
+
+/** Vieilles notes de l'utilisateur : conservées en historique, jamais proposées en playlist. */
+export const LEGACY_SECTIONS: readonly string[] = ['LEGS'];
+
+export function importDocuments(inputs: ImportInput[], options: ImportOptions = {}): ImportResult {
   const parsed: { input: ImportInput; doc: ParsedDocument; label: string }[] = inputs.map((input) => {
     const doc = parseDocument(input.text);
     return { input, doc, label: stripPrefix(doc.title || input.name) };
@@ -99,12 +109,9 @@ export function importDocuments(inputs: ImportInput[]): ImportResult {
         e = sameLib; // autre graphie du même exo de bibliothèque
         if (!e.aliases.some((a) => nameKey(a) === key)) e.aliases.push(ex.name);
       } else if (lib) {
-        // on garde le nom de l'utilisateur ; la bibliothèque apporte muscle/matériel
-        e = {
-          ...lib,
-          name: ex.name,
-          aliases: [lib.name, ...lib.aliases].filter((a) => nameKey(a) !== key),
-        };
+        // nom anglais de la bibliothèque ; la graphie de l'utilisateur reste en alias (recherchable)
+        e = { ...lib, aliases: [...lib.aliases] };
+        if (nameKey(lib.name) !== key && !e.aliases.some((a) => nameKey(a) === key)) e.aliases.push(ex.name);
         byLibId.set(lib.id, e);
       } else {
         e = {
@@ -157,56 +164,45 @@ export function importDocuments(inputs: ImportInput[]): ImportResult {
         importIndex: importIndex++,
         exercises: block.exercises.map(toSessionExercise),
         notes: [],
-        feeling: null,
       });
     });
   }
 
   /* ---------- playlists ---------- */
+  // Une playlist par document : tous ses exos, sans tenir compte des dates,
+  // dédoublonnés dans l'ordre de première apparition. Les sections « legacy »
+  // (vieilles notes, ex. LEGS) restent dans l'historique mais pas dans les playlists.
+  const legacy = new Set((options.legacySections ?? LEGACY_SECTIONS).map((x) => x.toUpperCase()));
   const playlists: Playlist[] = [];
   for (const { input, doc, label } of parsed) {
-    // groupes par section de premier niveau, en gardant l'ordre d'apparition
-    const groups = new Map<string, ParsedBlock[]>();
-    for (const b of doc.blocks) {
-      const sec = b.exercises[0]?.section ?? '';
-      groups.set(sec, [...(groups.get(sec) ?? []), b]);
-    }
-    const multi = groups.size > 1;
-    for (const [sec, blocks] of groups) {
-      const dated = blocks.filter((b) => b.date !== null);
-      const chosen =
-        dated.length > 0
-          ? [dated.reduce((a, b) => ((b.date ?? '') >= (a.date ?? '') ? b : a))]
-          : blocks;
-      const slots: PlaylistSlot[] = [];
-      const seen = new Set<string>();
-      for (const block of chosen) {
-        for (const ex of block.exercises) {
-          const id = resolve(ex).id;
-          const prev = slots[slots.length - 1];
-          if (ex.alternativeOfPrevious && prev) {
-            if (!prev.exerciseIds.includes(id)) prev.exerciseIds.push(id);
-            seen.add(id);
-          } else if (!seen.has(id)) {
-            seen.add(id);
-            slots.push({
-              id: `sl-${slots.length + 1}`,
-              exerciseIds: [id],
-              supersetWithPrevious: ex.supersetWithPrevious,
-            });
-          }
+    const slots: PlaylistSlot[] = [];
+    const seen = new Set<string>();
+    for (const block of doc.blocks) {
+      for (const ex of block.exercises) {
+        if (ex.section && legacy.has(ex.section.toUpperCase())) continue;
+        const id = resolve(ex).id;
+        const prev = slots[slots.length - 1];
+        if (ex.alternativeOfPrevious && prev) {
+          if (!prev.exerciseIds.includes(id)) prev.exerciseIds.push(id);
+          seen.add(id);
+        } else if (!seen.has(id)) {
+          seen.add(id);
+          slots.push({
+            id: `sl-${slots.length + 1}`,
+            exerciseIds: [id],
+            supersetWithPrevious: ex.supersetWithPrevious,
+          });
         }
       }
-      if (slots.length === 0) continue;
-      const name = multi && sec ? `${label} · ${sec}` : label;
-      playlists.push({
-        id: `pl-${slug(input.name)}${multi && sec ? `-${slug(sec)}` : ''}`,
-        name,
-        slots,
-        createdAt: IMPORT_EPOCH,
-        updatedAt: IMPORT_EPOCH,
-      });
     }
+    if (slots.length === 0) continue;
+    playlists.push({
+      id: `pl-${slug(input.name)}`,
+      name: label,
+      slots,
+      createdAt: IMPORT_EPOCH,
+      updatedAt: IMPORT_EPOCH,
+    });
   }
 
   /* ---------- revue ---------- */
@@ -247,13 +243,19 @@ export function importDocuments(inputs: ImportInput[]): ImportResult {
     for (let j = i + 1; j < exercises.length; j++) {
       const a = exercises[i] as Exercise;
       const b = exercises[j] as Exercise;
-      const ka = nameKey(a.name);
-      const kb = nameKey(b.name);
-      if (Math.min(ka.length, kb.length) < 6) continue;
-      if (opposite(ka, kb)) continue;
-      const d = distance(ka, kb);
-      const near = d === 1 || (d === 2 && Math.min(ka.length, kb.length) >= 20);
-      if (near) mergeSuggestions.push({ a: a.name, b: b.name, distance: d });
+      // on compare toutes les graphies connues (nom + alias) : une faute de frappe
+      // proche d'un alias (ex. "Poulie unilatéral") doit rester repérable
+      let best: number | null = null;
+      for (const ka of [a.name, ...a.aliases].map(nameKey)) {
+        for (const kb of [b.name, ...b.aliases].map(nameKey)) {
+          if (Math.min(ka.length, kb.length) < 6) continue;
+          if (opposite(ka, kb)) continue;
+          const d = distance(ka, kb);
+          const near = d === 1 || (d === 2 && Math.min(ka.length, kb.length) >= 20);
+          if (near && (best === null || d < best)) best = d;
+        }
+      }
+      if (best !== null) mergeSuggestions.push({ a: a.name, b: b.name, distance: best });
     }
   }
 

@@ -15,7 +15,7 @@ export const mkSession = (id: string, date: string | null, exerciseIds: string[]
     exerciseId, setup: null, sets: [mkSet(), mkSet({ weight: 60, reps: 8 })], notes: [],
     supersetWithPrevious: false, alternativeOfPrevious: false,
   })),
-  notes: [], feeling: null, ...o,
+  notes: [], ...o,
 });
 
 export const mkPlaylist = (id: string, exerciseIds: string[][], name = id): Playlist => ({

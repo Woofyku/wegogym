@@ -1,12 +1,13 @@
 /**
  * Types du domaine WE GO GYM.
- * Tout le poids est en kg. Les micro-disques ("+") sont comptés à part
- * et convertis en kg via `plusKg` (≈ 2,3 kg par défaut, réglable par exo).
+ * Tout le poids est en kg. Le « poids poulie » ("+" dans le carnet : le petit
+ * disque ajouté sur la poulie) est compté à part et converti en kg via `plusKg`
+ * (≈ 2,3 kg par défaut, réglable par exo).
  */
 
 export const DEFAULT_PLUS_KG = 2.3;
 
-/** Échauffement ou série de travail. */
+/** Série de warm-up ou série de travail. */
 export type SetKind = 'warmup' | 'work';
 
 /** Étiquettes de série, issues du vocabulaire du carnet. */
@@ -41,9 +42,9 @@ export const ALL_SET_TAGS: readonly SetTag[] = [
 
 export interface SetEntry {
   kind: SetKind;
-  /** Charge de base en kg (sans micro-disques). null = non renseignée. */
+  /** Charge de base en kg (sans poids poulie). null = non renseignée. */
   weight: number | null;
-  /** Nombre de micro-disques ("+" = 1, "++" = 2). */
+  /** Nombre de « poids poulie » ("+" = 1, "++" = 2). */
   plus: number;
   /** Reps (borne basse si fourchette). null = non renseignées. */
   reps: number | null;
@@ -156,7 +157,7 @@ export interface Exercise {
   muscle: Muscle | null;
   equipment: Equipment | null;
   bodyweight: boolean;
-  /** Valeur en kg d'un "+" (micro-disque) pour cet exo. */
+  /** Valeur en kg d'un "+" (poids poulie) pour cet exo. */
   plusKg: number;
   /** Dernier réglage machine connu ("h6", "plate 5"…). */
   defaultSetup: string | null;
@@ -189,13 +190,6 @@ export interface SessionExercise {
   alternativeOfPrevious: boolean;
 }
 
-export interface Feeling {
-  /** Kiff 1..5 */
-  pleasure: number;
-  /** Douleur 0..5 */
-  pain: number;
-}
-
 export interface Session {
   id: string;
   title: string;
@@ -206,6 +200,6 @@ export interface Session {
   /** Ordre d'import (pour trier l'historique sans date). */
   importIndex: number | null;
   exercises: SessionExercise[];
+  /** Notes de séance (dont « à retenir pour la prochaine fois »). */
   notes: string[];
-  feeling: Feeling | null;
 }

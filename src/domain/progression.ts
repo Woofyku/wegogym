@@ -5,7 +5,7 @@ export type ProgressionAction = 'start' | 'increase' | 'add_reps' | 'hold';
 
 export interface Suggestion {
   action: ProgressionAction;
-  /** Charge conseillée en kg (micro-disques inclus), null si inconnue. */
+  /** Charge conseillée en kg (poids poulie inclus), null si inconnue. */
   weight: number | null;
   reps: number | null;
   reason: string;
@@ -19,8 +19,6 @@ export interface SuggestInput {
   step: number;
   /** Fourchette de reps visée. Sans elle : déduite des séries, sinon 8-12. */
   range?: { min: number; max: number } | undefined;
-  /** Douleur ressentie à la dernière séance (0..5). */
-  pain?: number | undefined;
 }
 
 export const DEFAULT_RANGE = { min: 8, max: 12 } as const;
@@ -44,7 +42,7 @@ const fmt = (n: number): string => String(r2(n)).replace('.', ',');
 
 /** Double progression : d'abord les reps jusqu'en haut de fourchette, puis la charge. */
 export function suggestNext(input: SuggestInput): Suggestion {
-  const { lastSets, plusKg, step, pain } = input;
+  const { lastSets, plusKg, step } = input;
   const work = lastSets.filter((s) => s.kind === 'work' && !s.drop && s.weight !== null);
   if (work.length === 0) {
     return { action: 'start', weight: null, reps: null, reason: 'Première fois : choisis une charge de départ.' };
@@ -61,15 +59,6 @@ export function suggestNext(input: SuggestInput): Suggestion {
     (derivedMax.length
       ? { min: Math.min(...repsList, DEFAULT_RANGE.min), max: Math.max(...derivedMax) }
       : DEFAULT_RANGE);
-
-  if (pain !== undefined && pain >= 4) {
-    return {
-      action: 'hold',
-      weight: r2(W),
-      reps: null,
-      reason: `Douleur élevée (${pain}/5) à la dernière séance : garde ${fmt(W)} kg et reste sur le muscle ciblé.`,
-    };
-  }
 
   const flagged = lastSets.some((s) => s.tags.includes('to_increase'));
   if (flagged && step > 0) {

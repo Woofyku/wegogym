@@ -117,7 +117,7 @@ const ROWS: Row[] = [
   ['Hip thrust', 'glutes', 'machine'],
   ['Barbell hip thrust', 'glutes', 'barbell'],
   ['Cable glute kickback', 'glutes', 'cable'],
-  ['Hip adduction', 'adductors', 'machine'],
+  ['Hip adduction', 'adductors', 'machine', 'Hip addiction'],
   ['Hip abduction', 'abductors', 'machine'],
   ['Standing calf raise', 'calves', 'machine', 'Mollets'],
   ['Seated calf raise', 'calves', 'machine'],

@@ -58,8 +58,10 @@ describe('import des carnets', () => {
     await repo.applyImport(r);
     const ids = (await db.exercises.toArray()).map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // le nom de l'utilisateur gagne sur le nom canonique de la bibliothèque
-    expect((await db.exercises.get('lib-incline-dumbbell-curl'))?.name).toBe('Curl incliné');
+    // le nom anglais de la bibliothèque est affiché, ton nom reste en alias
+    const curl = await db.exercises.get('lib-incline-dumbbell-curl');
+    expect(curl?.name).toBe('Incline dumbbell curl');
+    expect(curl?.aliases).toContain('Curl incliné');
   });
 });
 

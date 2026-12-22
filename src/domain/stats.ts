@@ -6,13 +6,13 @@ export const ALL_MUSCLES: readonly Muscle[] = [
   'abductors', 'calves', 'abs', 'lower_back',
 ];
 
-/** Charge réelle en kg, micro-disques inclus. null si le poids est inconnu. */
+/** Charge réelle en kg, poids poulie (+) inclus. null si le poids est inconnu. */
 export function effectiveWeight(s: Pick<SetEntry, 'weight' | 'plus'>, plusKg: number): number | null {
   if (s.weight === null) return null;
   return Math.round((s.weight + s.plus * plusKg) * 100) / 100;
 }
 
-/** Volume d'une série de travail (dégressives incluses, chauffes exclues). */
+/** Volume d'une série de travail (dégressives incluses, warm-up exclus). */
 export function setVolume(s: SetEntry, plusKg: number): number {
   if (s.kind !== 'work' || s.reps === null) return 0;
   const w = effectiveWeight(s, plusKg);

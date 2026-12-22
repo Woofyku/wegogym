@@ -11,27 +11,34 @@ describe('importDocuments — dictionnaire', () => {
         ['b', 'GYM // B\nCURL\u00a0INCLINE : 1x 16\nTruc bizarre : x12'],
       ),
     );
-    const names = r.exercises.map((e) => e.name);
-    expect(names.filter((n) => /curl inclin/i.test(n))).toHaveLength(1);
-    expect(names.filter((n) => /truc bizarre/i.test(n))).toHaveLength(1);
+    expect(r.exercises.filter((e) => e.libraryId === 'lib-incline-dumbbell-curl')).toHaveLength(1);
+    expect(r.exercises.filter((e) => /truc bizarre/i.test(e.name))).toHaveLength(1);
   });
 
-  it('garde le nom écrit par l’utilisateur pour un exo de bibliothèque (alias)', () => {
+  it('nomme un exo de bibliothèque en anglais et garde le nom écrit par l’utilisateur en alias', () => {
     const r = importDocuments(docs(['a', 'T\nCurl incliné (h6) : x14 | 10 x14']));
     const e = r.exercises[0]!;
-    expect(e.name).toBe('Curl incliné');
+    expect(e.name).toBe('Incline dumbbell curl');
     expect(e.libraryId).toBe('lib-incline-dumbbell-curl');
-    expect(e.aliases).toContain('Incline dumbbell curl');
+    expect(e.aliases).toContain('Curl incliné');
+    expect(e.aliases).not.toContain('Incline dumbbell curl');
     expect(e.muscle).toBe('biceps');
+  });
+
+  it('garde tel quel le nom d’un exo qui n’est pas dans la bibliothèque', () => {
+    const r = importDocuments(docs(['a', 'T\nCurl pupitre de dos : x14']));
+    expect(r.exercises[0]!.name).toBe('Curl pupitre de dos');
+    expect(r.exercises[0]!.custom).toBe(true);
   });
 
   it('rassemble deux graphies d’un même exo de bibliothèque en un seul exo', () => {
     const r = importDocuments(docs(['a', 'T\nSeated lateral raises : x10\nLateral raise banc : x12']));
     expect(r.exercises).toHaveLength(1);
-    expect(r.exercises[0]!.aliases).toContain('Lateral raise banc');
+    expect(r.exercises[0]!.name).toBe('Lateral raise banc');
+    expect(r.exercises[0]!.aliases).toContain('Seated lateral raises');
   });
 
-  it('relie un exo connu à la bibliothèque (muscle/matériel) et garde le nom de l’utilisateur', () => {
+  it('relie un exo connu à la bibliothèque (muscle/matériel)', () => {
     const r = importDocuments(docs(['a', 'T\nLeg extension : 2x 59 (10)']));
     const e = r.exercises.find((x) => x.libraryId === 'lib-leg-extension');
     expect(e).toBeDefined();
@@ -50,7 +57,7 @@ describe('importDocuments — dictionnaire', () => {
       docs(['a', 'T\nCable fly (h7) : x18 | 10 x27\nDips pdc : x12 | x7'], ['b', 'T\nCable fly (h9) : x18 | 10 x27']),
     );
     expect(r.exercises.find((e) => e.name === 'Cable fly')?.defaultSetup).toBe('h9');
-    expect(r.exercises.find((e) => e.name === 'Dips pdc')?.bodyweight).toBe(true);
+    expect(r.exercises.find((e) => e.libraryId === 'lib-dips')?.bodyweight).toBe(true);
   });
 
   it('applique 2,3 kg par "+" par défaut', () => {
@@ -59,19 +66,31 @@ describe('importDocuments — dictionnaire', () => {
   });
 
   it('propose une fusion pour les quasi-doublons sans les fusionner', () => {
-    const r = importDocuments(
-      docs(['a', 'T\nHip adduction : 1x 40\nHip addiction : 1x 45\nPoulie unilatérale : 1x 9\nPoulie unilatéral : 1x 9']),
-    );
+    const r = importDocuments(docs(['a', 'T\nPoulie unilatérale : 1x 9\nPoulie unilatéral : 1x 9']));
     const pairs = r.mergeSuggestions.map((m) => [m.a, m.b].sort().join(' | '));
-    expect(pairs).toContain('Hip addiction | Hip adduction');
-    expect(pairs).toContain('Poulie unilatéral | Poulie unilatérale');
-    expect(r.exercises.filter((e) => /hip ad/i.test(e.name))).toHaveLength(2);
+    expect(pairs).toEqual(['Poulie unilatéral | Single arm cable pushdown']);
+    expect(r.exercises).toHaveLength(2);
+  });
+
+  it('« Hip addiction » (faute connue) est fusionné d’office dans « Hip adduction »', () => {
+    const r = importDocuments(docs(['a', 'T\nHip adduction : 1x 40\nHip addiction : 1x 45']));
+    const hip = r.exercises.filter((e) => e.libraryId === 'lib-hip-adduction');
+    expect(hip).toHaveLength(1);
+    expect(hip[0]!.name).toBe('Hip adduction');
+    expect(hip[0]!.aliases).toContain('Hip addiction');
+    expect(r.mergeSuggestions).toEqual([]);
+    expect(r.sessions[0]!.exercises.map((e) => e.exerciseId)).toEqual(['lib-hip-adduction', 'lib-hip-adduction']);
   });
 });
 
 describe('importDocuments — bruit des suggestions', () => {
   it('ne propose pas de fusionner adduction et abduction (machines différentes)', () => {
     const r = importDocuments(docs(['a', 'T\nHip Adduction : 1x 40\nHip Abduction : 1x 45']));
+    expect(r.mergeSuggestions).toEqual([]);
+    expect(r.exercises).toHaveLength(2);
+  });
+  it('ne propose pas de fusionner incliné et décliné (exos différents)', () => {
+    const r = importDocuments(docs(['a', 'T\nInclined dumbbell press : 1x 30\nDeclined dumbbell press : 1x 30']));
     expect(r.mergeSuggestions).toEqual([]);
   });
   it('ne propose pas de fusion pour deux noms longs distincts à 2 lettres près', () => {
@@ -108,22 +127,44 @@ describe('importDocuments — playlists', () => {
     expect(r.playlists[0]!.slots.map((s) => s.supersetWithPrevious)).toEqual([false, true]);
   });
 
-  it('dédoublonne les exos répétés dans une playlist non datée (union)', () => {
+  it('dédoublonne les exos répétés dans une playlist (union, ordre de première apparition)', () => {
     const r = importDocuments(docs(['a', 'T\nA : x10\n-----\nB : x20\n-----\nA : x12']));
     expect(r.playlists[0]!.slots).toHaveLength(2);
   });
 
-  it('avec des blocs datés, la playlist reprend le dernier bloc daté', () => {
+  it('ignore les dates : une playlist par document reprend tous ses exos', () => {
     const r = importDocuments(
-      docs(['a', 'WE GO\nLEGS\nOld : x10\n---- 13/12/2025 ----\nMid : x20\n---- 13/07/2026 ----\nNew : x30\nNew2 : x40']),
+      docs(['a', 'WE GO\nPUSH\nOld : x10\n---- 13/12/2025 ----\nMid : x20\n---- 13/07/2026 ----\nNew : x30\nNew2 : x40']),
     );
+    expect(r.playlists).toHaveLength(1);
     const names = r.playlists[0]!.slots.map((s) => r.exercises.find((e) => e.id === s.exerciseIds[0])!.name);
-    expect(names).toEqual(['New', 'New2']);
+    expect(names).toEqual(['Old', 'Mid', 'New', 'New2']);
   });
 
-  it('plusieurs sections = plusieurs playlists "Doc · SECTION"', () => {
-    const r = importDocuments(docs(['a', 'WE GO GYM\nLEGS\nA : x10\nPUSH\nB : x20']));
-    expect(r.playlists.map((p) => p.name)).toEqual(['WE GO GYM · LEGS', 'WE GO GYM · PUSH']);
+  it('plusieurs sections = toujours une seule playlist, nommée comme le document', () => {
+    const r = importDocuments(docs(['a', 'WE GO GYM\nPUSH\nA : x10\nTRAPS\nB : x20']));
+    expect(r.playlists.map((p) => p.name)).toEqual(['WE GO GYM']);
+    expect(r.playlists[0]!.id).toBe('pl-a');
+    expect(r.playlists[0]!.slots).toHaveLength(2);
+  });
+
+  it('les vieilles notes LEGS restent dans l’historique mais pas dans les playlists', () => {
+    const r = importDocuments(docs(['a', 'WE GO GYM\nLEGS\nOldLeg : x10\nPUSH\nB : x20']));
+    expect(r.playlists[0]!.slots).toHaveLength(1);
+    expect(r.exercises.find((e) => e.id === r.playlists[0]!.slots[0]!.exerciseIds[0])!.name).toBe('B');
+    expect(r.sessions.flatMap((s) => s.exercises).length).toBe(2);
+    expect(r.exercises.some((e) => e.name === 'OldLeg')).toBe(true);
+  });
+
+  it('un document uniquement LEGS ne produit aucune playlist', () => {
+    const r = importDocuments(docs(['a', 'T\nLEGS\nOldLeg : x10']));
+    expect(r.playlists).toEqual([]);
+    expect(r.sessions).toHaveLength(1);
+  });
+
+  it('les séances importées ne portent plus de ressenti', () => {
+    const r = importDocuments(docs(['a', 'T\nA : x10']));
+    expect(r.sessions[0]).not.toHaveProperty('feeling');
   });
 });
 

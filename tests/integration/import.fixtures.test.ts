@@ -89,6 +89,14 @@ describe('documents réels — importeur', () => {
     expect(new Set(pid).size).toBe(pid.length);
   });
 
+  it('exactement une playlist par document', () => {
+    expect(result.playlists).toHaveLength(7);
+    expect(result.playlists.map((p) => p.id).sort()).toEqual([
+      'pl-back-triceps', 'pl-gym-arms', 'pl-gym-bak-shoushoo', 'pl-gym-call-backs', 'pl-gym-pekdo',
+      'pl-seance-back-biceps', 'pl-we-go-gym',
+    ]);
+  });
+
   it('les 7 documents donnent au moins une playlist chacun', () => {
     const titles = result.playlists.map((p) => p.name).join(' | ');
     for (const t of ['PEKDO', 'CALL BACKS', 'ARMS', 'BAK SHOUSHOO', 'BACK / TRICEPS', 'Back / Biceps', 'WE GO GYM']) {
@@ -106,22 +114,29 @@ describe('documents réels — importeur', () => {
     expect(dated).toEqual(['2025-12-13', '2026-02-23', '2026-03-16', '2026-07-13']);
   });
 
-  it('la playlist LEGS reprend la dernière séance datée (13/07/2026)', () => {
-    const legs = result.playlists.find((p) => p.name === 'WE GO GYM · LEGS')!;
-    const names = legs.slots.map((s) => result.exercises.find((e) => e.id === s.exerciseIds[0])!.name);
-    expect(names).toEqual([
-      'Split side legs plate',
-      'Bulgarian split squat plate',
-      'Hip addiction',
-      'Leg extension',
-      'Hack squat sissy way',
-    ]);
+  it('la playlist WE GO GYM oublie les vieilles notes jambes mais garde l’historique', () => {
+    const wgg = result.playlists.find((p) => p.id === 'pl-we-go-gym')!;
+    const libIds = new Set(wgg.slots.flatMap((s) => s.exerciseIds));
+    expect(libIds.has('lib-leg-extension')).toBe(false);
+    expect(libIds.has('lib-hip-adduction')).toBe(false);
+    const legsSessions = result.sessions.filter((s) => /LEGS/.test(s.title));
+    expect(legsSessions.length).toBeGreaterThanOrEqual(1);
+    expect(result.sessions.filter((s) => s.date !== null)).toHaveLength(4);
   });
 
-  it('signale la faute "Hip addiction" / "Hip adduction"', () => {
+  it('« Hip addiction » est fusionné d’office dans « Hip adduction » (plus de suggestion)', () => {
     const pairs = result.mergeSuggestions.map((m) => [nameKey(m.a), nameKey(m.b)].sort().join(' | '));
-    expect(pairs).toContain('hip addiction | hip adduction');
-    expect(pairs.some((p) => p.includes('abduction') && p.includes('adduction'))).toBe(false);
+    expect(pairs.some((p) => p.includes('hip ad'))).toBe(false);
+    const hip = result.exercises.filter((e) => e.libraryId === 'lib-hip-adduction');
+    expect(hip).toHaveLength(1);
+    expect(hip[0]!.aliases).toContain('Hip addiction');
+    expect(result.exercises.some((e) => nameKey(e.name) === 'hip addiction')).toBe(false);
+  });
+
+  it('les exos reconnus portent un nom anglais', () => {
+    const e = result.exercises.find((x) => x.libraryId === 'lib-incline-dumbbell-curl')!;
+    expect(e.name).toBe('Incline dumbbell curl');
+    expect(e.aliases).toContain('Curl incliné');
   });
 
   it('signale "Smith" comme nom ambigu (jambes vs trapèzes)', () => {

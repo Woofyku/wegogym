@@ -46,12 +46,6 @@ describe('suggestNext (double progression)', () => {
     expect(s.reason).toMatch(/A MONTER/i);
   });
 
-  it('ne monte pas si la douleur est élevée, même en haut de fourchette', () => {
-    const s = suggestNext({ ...base, lastSets: [w(100, 12), w(100, 12)], pain: 4 });
-    expect(s).toMatchObject({ action: 'hold', weight: 100 });
-    expect(s.reason).toMatch(/douleur/i);
-  });
-
   it('ignore chauffes et dégressives pour décider', () => {
     const s = suggestNext({
       ...base,

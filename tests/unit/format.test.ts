@@ -28,6 +28,6 @@ describe('format', () => {
   it('formatSet : tags et dégressive', () => {
     expect(formatSet(s({ weight: 80, reps: 10, tags: ['slow'] }))).toBe('10 × 80 · slow');
     expect(formatSet(s({ weight: 27.5, drop: true, tags: ['max'] }))).toBe('↳ × 27.5 · max');
-    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('chauffe × 20');
+    expect(formatSet(s({ kind: 'warmup', weight: 20 }))).toBe('warm-up × 20');
   });
 });

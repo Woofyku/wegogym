@@ -100,7 +100,7 @@ describe('parseBackup — entrées hostiles', () => {
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].reps = 1.5)));
     rejects(mutate((b) => (b.sessions[0].exercises[0].sets[0].plus = 99)));
     rejects(mutate((b) => (b.exercises[0].plusKg = -1)));
-    rejects('{"app":"wegogym","version":1,"exportedAt":"x","exercises":[],"playlists":[],"sessions":[{"id":"s","title":"t","date":null,"playlistId":null,"source":"app","importIndex":null,"exercises":[{"exerciseId":"e","setup":null,"sets":[{"kind":"work","weight":NaN}],"notes":[],"supersetWithPrevious":false,"alternativeOfPrevious":false}],"notes":[],"feeling":null}]}');
+    rejects('{"app":"wegogym","version":1,"exportedAt":"x","exercises":[],"playlists":[],"sessions":[{"id":"s","title":"t","date":null,"playlistId":null,"source":"app","importIndex":null,"exercises":[{"exerciseId":"e","setup":null,"sets":[{"kind":"work","weight":NaN}],"notes":[],"supersetWithPrevious":false,"alternativeOfPrevious":false}],"notes":[]}]}');
   });
 
   it('rejette des dates mal formées ou impossibles', () => {

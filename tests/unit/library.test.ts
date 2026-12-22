@@ -79,3 +79,10 @@ describe('devinettes pour les exos hors bibliothèque', () => {
     expect(guessEquipment('Cbum method')).toBeNull();
   });
 });
+
+describe('alias connus (fautes de frappe du carnet)', () => {
+  it('« Hip addiction » retrouve Hip adduction', () => {
+    expect(findLibraryExercise('Hip addiction')?.id).toBe('lib-hip-adduction');
+    expect(findLibraryExercise('hip  ADDICTION')?.id).toBe('lib-hip-adduction');
+  });
+});

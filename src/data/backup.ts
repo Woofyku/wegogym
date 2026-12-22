@@ -112,10 +112,6 @@ export const SessionSchema = z
       )
       .max(100),
     notes: z.array(text(500)).max(50),
-    feeling: z
-      .object({ pleasure: z.number().int().min(1).max(5), pain: z.number().int().min(0).max(5) })
-      .strict()
-      .nullable(),
   })
   .strict();
 

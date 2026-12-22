@@ -32,7 +32,6 @@ const session = (id: string, date: string | null, exId: string, sets: SetEntry[]
   importIndex,
   exercises: [{ exerciseId: exId, setup: null, sets, notes: [], supersetWithPrevious: false, alternativeOfPrevious: false }],
   notes: [],
-  feeling: null,
 });
 
 describe('effectiveWeight', () => {
