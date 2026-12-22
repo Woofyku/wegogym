@@ -135,8 +135,8 @@ describe('séance : le tableau REPS / WEIGHT', () => {
     await user.type(await screen.findByRole('textbox', { name: /machine setup/i }), 'Seat 4 · Back 3');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('button', { name: /machine setup: seat 4 · back 3/i })).toBeInTheDocument();
-    const ex = (await repo.listExercises()).find((e) => e.id === 'lib-seated-row')!;
-    expect(ex.defaultSetup).toBe('Seat 4 · Back 3');
+    // l'écriture en base se termine juste après l'affichage
+    await waitFor(async () => expect((await repo.listExercises()).find((e) => e.id === 'lib-seated-row')!.defaultSetup).toBe('Seat 4 · Back 3'));
   });
 
   it('terminer la séance : les séries vides sont retirées et le récap s’ouvre', async () => {

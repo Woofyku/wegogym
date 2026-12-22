@@ -30,6 +30,27 @@ async function importNotebooks(page: Page) {
   await expect(page.getByText('Last workout')).toBeVisible();
 }
 
+/** Les écritures sont enregistrées en arrière-plan : on attend qu'elles soient en base avant de recharger la page. */
+async function waitForSavedReps(page: Page, reps: number) {
+  await expect
+    .poll(() =>
+      page.evaluate(async (wanted) => {
+        const db = await new Promise<IDBDatabase>((res, rej) => {
+          const q = indexedDB.open('wegogym');
+          q.onsuccess = () => res(q.result);
+          q.onerror = () => rej(q.error);
+        });
+        const sessions = await new Promise<{ exercises: { sets: { reps: number | null }[] }[] }[]>((res) => {
+          const q = db.transaction('sessions').objectStore('sessions').getAll();
+          q.onsuccess = () => res(q.result);
+        });
+        db.close();
+        return sessions.some((s) => s.exercises.some((e) => e.sets.some((x) => x.reps === wanted)));
+      }, reps),
+    )
+    .toBe(true);
+}
+
 async function planEveryDay(page: Page, playlist: string) {
   await page.getByRole('button', { name: /choose days|edit days/i }).first().click();
   for (const d of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
@@ -81,7 +102,8 @@ test.describe('parcours complet', () => {
     await expect(page.getByLabel('Sets').locator('.reps').first()).toHaveText('12');
     await expect(page.getByLabel('Sets').locator('.wt').first()).toHaveText('45');
 
-    // la séance en cours survit à un rechargement
+    // la séance en cours survit à un rechargement (une fois la série réellement enregistrée)
+    await waitForSavedReps(page, 12);
     await page.reload();
     await expect(page.getByLabel('Sets').locator('.reps').first()).toHaveText('12');
 
