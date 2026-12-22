@@ -1,0 +1,15 @@
+# GYM // ARMS  (blocs 2, principes 0, orphelines 0)
+## bloc sans date
+  L2 Cable Unilateral pushdown [/] :: W14  W23  •10-12×41  •10-12×41  ↳32[max]
+  L5 Cable lateral raises {h9} [/] :: W15×14  •27  •23[slow]  •23[slow]
+  L6 SS rear delt cables [/] :: W?  •15×9  •9  ↳4.5
+  L9 Curl focus brachial {low grip} [/] :: W14  •20  •10×20  •11×14[unilateral]«supination»
+  L10 SS lateral raises [/] :: W?  •15×14  •14  •14
+  L13 Lateral raises [/] :: W20×10  •17×14  •17×14  •17×14[to_increase]
+  L16 Bar triceps pushdown [/] :: W?  •82  •10×82  •10×68[tempo]
+  L19 Curl poulie fin de séance [/] :: W32  •10×54  •9×45[slow]  •32«reverse curl»
+  L20 Curl grip poulie [/] :: W23  •32  •32  ↳32«reverse curl»
+! L21 SS Superset [/] :: W?  •54  •50  •45[slow]  ⚠ Nom de l'exercice du superset manquant
+! L24 Traps bench [/] :: •3×30  ⚠ « 3 x30 » : 3 reps ou 3 séries ?
+## bloc sans date
+  L26 Nyan unilateral [/] :: •36  •36

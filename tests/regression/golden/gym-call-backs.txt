@@ -1,0 +1,9 @@
+# GYM // CALL BACKS  (blocs 1, principes 0, orphelines 0)
+## bloc sans date
+  L2 Military press dumbells [/] :: W22  W28  •9×32  •7×32  ↳22[max]
+  L3 Arrière d'épaule [/] :: •10
+  L4 Curl incliné {h6} [/] :: W?  •14  •11×14  •10×14  ↳10[max]
+  L7 Vertical pulldown [/] :: W?  •10×100  •8-9×100  •10×80[slow]
+  L10 Lateral raise machine {h5} [/] :: W?  •10-12×57.5  •15×50  •50  ↳27.5[max]
+  L13 Cable pull up triceps [/] :: W?  •28.75«corde»  •11×28.75  ↳17.5[max]
+  L16 Iso lateral low row {h6} [/] :: W?  •100  •80  ↳40[max]

@@ -1,0 +1,211 @@
+/**
+ * Types du domaine WE GO GYM.
+ * Tout le poids est en kg. Les micro-disques ("+") sont comptés à part
+ * et convertis en kg via `plusKg` (≈ 2,3 kg par défaut, réglable par exo).
+ */
+
+export const DEFAULT_PLUS_KG = 2.3;
+
+/** Échauffement ou série de travail. */
+export type SetKind = 'warmup' | 'work';
+
+/** Étiquettes de série, issues du vocabulaire du carnet. */
+export type SetTag =
+  | 'slow' // "slow"
+  | 'very_slow' // "very slow" (retenir l'excentrique)
+  | 'tempo'
+  | 'max' // "max" (série à l'échec)
+  | 'squeeze'
+  | 'unilateral'
+  | 'myo' // myo-reps
+  | 'explosive'
+  | 'assisted' // "aide"
+  | 'eccentric' // focus phase négative
+  | 'iso'
+  | 'to_increase'; // "A MONTER" : objectif de progression
+
+export const ALL_SET_TAGS: readonly SetTag[] = [
+  'slow',
+  'very_slow',
+  'tempo',
+  'max',
+  'squeeze',
+  'unilateral',
+  'myo',
+  'explosive',
+  'assisted',
+  'eccentric',
+  'iso',
+  'to_increase',
+];
+
+export interface SetEntry {
+  kind: SetKind;
+  /** Charge de base en kg (sans micro-disques). null = non renseignée. */
+  weight: number | null;
+  /** Nombre de micro-disques ("+" = 1, "++" = 2). */
+  plus: number;
+  /** Reps (borne basse si fourchette). null = non renseignées. */
+  reps: number | null;
+  /** Borne haute d'une fourchette de reps ("8-10" → reps 8, repsMax 10). */
+  repsMax: number | null;
+  /** "~10" : nombre de reps approximatif. */
+  approx: boolean;
+  /** Série enchaînée sans repos à la précédente (dégressive, ">"). */
+  drop: boolean;
+  tags: SetTag[];
+  /** Texte libre conservé (ex. "corde", "reverse curl", "sur le côté"). */
+  note: string | null;
+}
+
+export type ParseStatus = 'ok' | 'review' | 'unparsed';
+
+export interface ParsedExercise {
+  name: string;
+  /** Réglage machine : "h6", "plate 5", "hauteur 3 banc hauteur 15 poulie"… */
+  setup: string | null;
+  sets: SetEntry[];
+  /** Notes libres (commentaires, texte non reconnu). */
+  notes: string[];
+  /** Ligne source, toujours conservée : aucune donnée n'est perdue. */
+  raw: string;
+  line: number;
+  /** Section de premier niveau (LEGS, PUSH, BACK…), ou null. */
+  section: string | null;
+  /** Sous-section (BICEPS, "Triceps intensive"…), ou null. */
+  subsection: string | null;
+  status: ParseStatus;
+  warnings: string[];
+  /** Exo précédé d'un "OU" : alternative de l'exo précédent. */
+  alternativeOfPrevious: boolean;
+  /** Ligne "Superset ..." : à enchaîner avec l'exo précédent. */
+  supersetWithPrevious: boolean;
+  /** Exo au poids du corps ("pdc") : "x12" = 12 reps. */
+  bodyweight: boolean;
+}
+
+/** Un bloc = un jour d'entraînement potentiel (délimité par date ou séparateur). */
+export interface ParsedBlock {
+  /** Date ISO (YYYY-MM-DD) si le document en donne une. */
+  date: string | null;
+  exercises: ParsedExercise[];
+}
+
+export type LineKind =
+  | 'title'
+  | 'section' // en-tête de premier niveau (LEGS, PUSH…)
+  | 'subsection' // sous-titre (BICEPS, "Triceps intensive :"…)
+  | 'date'
+  | 'separator'
+  | 'alt' // "OU"
+  | 'principle'
+  | 'exercise'
+  | 'continuation' // texte rattaché à l'exo précédent
+  | 'orphan'; // texte sans exo auquel se rattacher
+
+export interface ParsedDocument {
+  title: string;
+  /** Journal de classification : chaque ligne non vide du document y figure. */
+  lines: { line: number; text: string; kind: LineKind }[];
+  blocks: ParsedBlock[];
+  /** Principes / remarques générales ("=> Valider chaque semaine..."). */
+  principles: string[];
+  /** Lignes non classées (info, jamais perdues). */
+  orphanLines: { line: number; text: string }[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Entités persistées                                                  */
+/* ------------------------------------------------------------------ */
+
+export type Muscle =
+  | 'chest'
+  | 'lats'
+  | 'upper_back'
+  | 'traps'
+  | 'front_delts'
+  | 'side_delts'
+  | 'rear_delts'
+  | 'biceps'
+  | 'triceps'
+  | 'forearms'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'adductors'
+  | 'abductors'
+  | 'calves'
+  | 'abs'
+  | 'lower_back';
+
+export type Equipment =
+  | 'barbell'
+  | 'dumbbell'
+  | 'cable'
+  | 'machine'
+  | 'smith'
+  | 'bodyweight'
+  | 'ez_bar'
+  | 'plate'
+  | 'other';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  aliases: string[];
+  muscle: Muscle | null;
+  equipment: Equipment | null;
+  bodyweight: boolean;
+  /** Valeur en kg d'un "+" (micro-disque) pour cet exo. */
+  plusKg: number;
+  /** Dernier réglage machine connu ("h6", "plate 5"…). */
+  defaultSetup: string | null;
+  /** id de la bibliothèque dont l'exo est issu, sinon null (exo perso). */
+  libraryId: string | null;
+  custom: boolean;
+}
+
+export interface PlaylistSlot {
+  id: string;
+  /** [0] = exo principal, puis les alternatives ("OU"). */
+  exerciseIds: string[];
+  supersetWithPrevious: boolean;
+}
+
+export interface Playlist {
+  id: string;
+  name: string;
+  slots: PlaylistSlot[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SessionExercise {
+  exerciseId: string;
+  setup: string | null;
+  sets: SetEntry[];
+  notes: string[];
+  supersetWithPrevious: boolean;
+  alternativeOfPrevious: boolean;
+}
+
+export interface Feeling {
+  /** Kiff 1..5 */
+  pleasure: number;
+  /** Douleur 0..5 */
+  pain: number;
+}
+
+export interface Session {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD ; null = historique sans date (importé). */
+  date: string | null;
+  playlistId: string | null;
+  source: 'app' | 'import';
+  /** Ordre d'import (pour trier l'historique sans date). */
+  importIndex: number | null;
+  exercises: SessionExercise[];
+  notes: string[];
+  feeling: Feeling | null;
+}

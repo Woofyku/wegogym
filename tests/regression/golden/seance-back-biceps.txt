@@ -1,0 +1,30 @@
+# Séance Back / Biceps  (blocs 3, principes 0, orphelines 0)
+## bloc sans date
+  L3 Pulldown prise dorsaux [BACK/] :: •86  •10-12×86  •8-10×73  ↳?
+  L4 Pulldown prise arc [BACK/] :: •11-12×86  •7-9×86  •8-10×73+«fully extended»  ↳?
+  L5 Poulie corde / barre {h17} [BACK/] :: •50  •10-12×50+  •10-12×45+
+  L6 Barbell bend row [BACK/] :: •20  •20  •25  •20«sans banc»
+  L8 OU Rowing horizontal au bout du banc [BACK/] :: •11+  •18
+  L9 Sur le banc [BACK/] :: •18  •25[squeeze]
+  L11 OU Rowing vertical unilatéral {hauteur 3 banc hauteur 17 poulie} [BACK/] :: •41  •45  •10-12×45+
+! L12 OU Rowing vertical unilatéral {hauteur 3 banc hauteur 14 poulie} [BACK/] :: •36  •41  •41+  ⚠ Alternative : nom repris de l'exercice précédent, à vérifier
+  L13 Rear delt poulie [BACK/] :: •20×4.5  •4.5+  •4.5+  ↳?
+  L15 Seated row [BACK/BICEPS] :: •79  •10-12×79[tempo]
+  L18 Curl marteau [BACK/BICEPS] :: •16  •8×20  •16  •9×20«sur le côté»
+  L21 Spyder curl {h3} [BACK/BICEPS] :: •10-12×25  •6-8×25  •8-10×25
+  L23 OU Curl barre poulie close grip [BACK/BICEPS] :: •6-8×32  •9-10×27
+  L26 Reverse poulie {h8} [BACK/BICEPS] :: •14  •10-12×18
+  L27 SS Double poulie [BACK/BICEPS] :: •14  •14+
+  L29 OU Curl assis en arrière [BACK/BICEPS] :: •10  •8-10×10  •8-10×10
+## bloc sans date
+  L35 Curl marteau unilateral [BACK/BICEPS] :: •11-12×16  •~10×16
+  L36 AVEC FAT GRIPZ EN MÊME TEMPS [BACK/BICEPS] :: •14  •10×14
+  L37 FAT GRIPZ UNILATERAL [BACK/BICEPS] :: •10-11×14  •8-10×14
+  L40 Curl supination [BACK/BICEPS] :: •9×14  •8×14
+  L43 Spyder Curl {h3} [BACK/BICEPS] :: •25  •10×25  •8×25
+  L46 Curl poulie {h10} [BACK/BICEPS] :: •14+  •14+  •10×14
+  L48 OU Curl assis en arrière {h4} [BACK/BICEPS] :: •10×10  •8×10  •8
+  L51 Curl pupitre de dos [BACK/BICEPS] :: •14  •11×14  •10×12[unilateral]  •9×12«supination»
+## bloc sans date
+  L58 Barre squat [TRAPS/] :: •20[tempo]  •30  •30
+! L59 Haltères banc {h4} [TRAPS/] ::   ⚠ Aucune série reconnue
