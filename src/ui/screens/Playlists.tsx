@@ -1,5 +1,6 @@
+import { t, type Key } from '../../i18n';
 import { useState } from 'react';
-import { MUSCLE_LABEL, muscleLabel } from '../../domain/format';
+import { muscleLabel } from '../../domain/format';
 import {
   addSlot,
   moveSlot,
@@ -30,13 +31,13 @@ import { useStartWorkout } from '../lib/start';
 import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
 
-const MUSCLE_GROUPS: [string, Muscle[]][] = [
-  ['Chest', ['chest']],
-  ['Back', ['lats', 'upper_back', 'traps', 'lower_back']],
-  ['Shoulders', ['front_delts', 'side_delts', 'rear_delts']],
-  ['Arms', ['biceps', 'triceps', 'forearms']],
-  ['Legs', ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves']],
-  ['Core', ['abs']],
+const MUSCLE_GROUPS: [Key, Muscle[]][] = [
+  ['Chest|muscle', ['chest']],
+  ['Back|muscle', ['lats', 'upper_back', 'traps', 'lower_back']],
+  ['Shoulders|muscle', ['front_delts', 'side_delts', 'rear_delts']],
+  ['Arms|muscle', ['biceps', 'triceps', 'forearms']],
+  ['Legs|muscle', ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves']],
+  ['Core|muscle', ['abs']],
 ];
 
 export function Playlists() {
@@ -46,7 +47,7 @@ export function Playlists() {
   const [del, setDel] = useState<Playlist | null>(null);
   const create = async () => {
     const n = (name ?? '').trim();
-    if (!n) return toast('Give the playlist a name.', true);
+    if (!n) return toast(t('Give the playlist a name.'), true);
     const p = newPlaylist(uid('pl'), n, nowISO());
     await repo.savePlaylist(p);
     await reload();
@@ -55,30 +56,30 @@ export function Playlists() {
   };
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>Playlists</h1><button type="button" className="btn primary sm" onClick={() => setName('')}><Icon name="plus" size={16} /> New</button></div></header>
-      {data.playlists.length === 0 && <Empty>No playlist yet. Create one, or <a className="link" href={href('import')}>import your notebooks</a>.</Empty>}
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => setName('')}><Icon name="plus" size={16} /> {t('New')}</button></div></header>
+      {data.playlists.length === 0 && <Empty>{t('No playlist yet. Create one, or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>}
       <div className="stack">
         {data.playlists.map((p) => (
           <div key={p.id} className="card row between">
             <a href={href('playlists', p.id)} style={{ flex: 1, textDecoration: 'none', color: 'inherit', minWidth: 0 }}>
               <h2 style={{ fontSize: 24 }}>{p.name}</h2>
-              <div className="muted small" style={{ marginTop: 2 }}>{playlistMuscles(p, data.exercises).map(muscleLabel).join(' · ') || `${p.slots.length} exercises`}</div>
+              <div className="muted small" style={{ marginTop: 2 }}>{playlistMuscles(p, data.exercises).map(muscleLabel).join(' · ') || t('{0} exercises', p.slots.length)}</div>
             </a>
-            <button type="button" className="icon-btn plain" aria-label={`Actions for ${p.name}`} onClick={() => setMenu(p)}><Icon name="dots" /></button>
+            <button type="button" className="icon-btn plain" aria-label={t('Actions for {0}', p.name)} onClick={() => setMenu(p)}><Icon name="dots" /></button>
           </div>
         ))}
       </div>
       {menu && (
         <Sheet title={menu.name} onClose={() => setMenu(null)}>
-          <a className="opt" href={href('playlists', menu.id)}><Icon name="pencil" size={18} /> Edit</a>
-          <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={() => { setDel(menu); setMenu(null); }}><Icon name="trash" size={18} /> Delete</button>
+          <a className="opt" href={href('playlists', menu.id)}><Icon name="pencil" size={18} /> {t('Edit')}</a>
+          <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={() => { setDel(menu); setMenu(null); }}><Icon name="trash" size={18} /> {t('Delete')}</button>
         </Sheet>
       )}
-      {del && <ConfirmSheet title={`Delete ${del.name}?`} text="The playlist and its place in your week are removed. Past workouts stay in your history." confirm="Delete playlist" onClose={() => setDel(null)} onConfirm={async () => { await repo.deletePlaylist(del.id); await reload(); setDel(null); toast('Playlist deleted'); }} />}
+      {del && <ConfirmSheet title={t('Delete {0}?', del.name)} text={t('The playlist and its place in your week are removed. Past workouts stay in your history.')} confirm={t('Delete playlist')} onClose={() => setDel(null)} onConfirm={async () => { await repo.deletePlaylist(del.id); await reload(); setDel(null); toast(t('Playlist deleted')); }} />}
       {name !== null && (
-        <Sheet title="New playlist" onClose={() => setName(null)}>
-          <label className="field"><span>Name</span><input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} /></label>
-          <button type="button" className="btn primary big" onClick={create}>Create</button>
+        <Sheet title={t('New playlist')} onClose={() => setName(null)}>
+          <label className="field"><span>{t('Name')}</span><input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} /></label>
+          <button type="button" className="btn primary big" onClick={create}>{t('Create')}</button>
         </Sheet>
       )}
     </div>
@@ -106,7 +107,7 @@ export function PlaylistEditor({ id }: { id: string }) {
     return true;
   };
   const launch = useStartWorkout();
-  if (!p) return <div className="screen"><h1 className="page-title">Playlist not found</h1><a className="btn primary" href={href('playlists')}>Back to playlists</a></div>;
+  if (!p) return <div className="screen"><h1 className="page-title">{t('Playlist not found')}</h1><a className="btn primary" href={href('playlists')}>{t('Back to playlists')}</a></div>;
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   const muscles = playlistMuscles(p, data.exercises);
 
@@ -117,17 +118,17 @@ export function PlaylistEditor({ id }: { id: string }) {
       <header className="top">
       <div className="topbar">
         <BackButton to={href('playlists')} />
-        <button type="button" className="icon-btn" aria-label="Rename playlist" onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
+        <button type="button" className="icon-btn" aria-label={t('Rename playlist')} onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
       </div>
       <h1 className="page-title">{p.name}</h1>
-      <div className="chips" aria-label="Muscles">
+      <div className="chips" aria-label={t('Muscles')}>
         {muscles.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
-        <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> Muscle</button>
+        <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> {t('Muscle')}</button>
       </div>
       </header>
 
       <div className="card flush divided slots" ref={drag.list}>
-        {p.slots.length === 0 && <Empty>No exercises yet.</Empty>}
+        {p.slots.length === 0 && <Empty>{t('No exercises yet.')}</Empty>}
         {p.slots.map((s, i) => {
           const main = byId.get(s.exerciseIds[0]!);
           const alts = s.exerciseIds.slice(1).map((x) => byId.get(x)).filter((x): x is NonNullable<typeof x> => !!x);
@@ -136,33 +137,33 @@ export function PlaylistEditor({ id }: { id: string }) {
               <div className="row">
                 <span className="slot-num">{i + 1}</span>
                 {main && <ExerciseImage ex={main} />}
-                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? 'Unknown exercise'}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>Superset</span>}</a>
-                <button type="button" className="icon-btn plain" aria-label={`Actions for ${main?.name ?? 'exercise'}`} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
+                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? t('Unknown exercise')}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>{t('Superset')}</span>}</a>
+                <button type="button" className="icon-btn plain" aria-label={t('Actions for {0}', main?.name ?? t('exercise'))} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
               </div>
-              {main && slotReference(s, main.id) && <div className="alt-row"><b>Ref</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
+              {main && slotReference(s, main.id) && <div className="alt-row"><b>{t('Ref')}</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
               {alts.map((a) => (
-                <div key={a.id} className="alt-row"><b>OR</b><span style={{ flex: 1, minWidth: 0 }}>{a.name}{slotReference(s, a.id) && <ReferenceLine reference={slotReference(s, a.id)!} />}</span><button type="button" className="link" aria-label={`Edit ${a.name}`} data-no-drag onClick={() => setAltFor(`${s.id}|${a.id}`)}>Edit</button></div>
+                <div key={a.id} className="alt-row"><b>{t('OR')}</b><span style={{ flex: 1, minWidth: 0 }}>{a.name}{slotReference(s, a.id) && <ReferenceLine reference={slotReference(s, a.id)!} />}</span><button type="button" className="link" aria-label={t('Edit {0}', a.name)} data-no-drag onClick={() => setAltFor(`${s.id}|${a.id}`)}>{t('Edit')}</button></div>
               ))}
             </div>
           );
         })}
       </div>
-      <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> Add exercise</button>
-      <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? 'Resume current workout' : 'Start this workout'}</button>
+      <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> {t('Add exercise')}</button>
+      <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? t('Resume current workout') : t('Start this workout')}</button>
 
       {sheet === 'name' && <RenameSheet current={p.name} onClose={() => setSheet(null)} onSave={async (n) => { if (await edit(renamePlaylist(p, n, nowISO()))) setSheet(null); }} />}
       {sheet === 'muscles' && <MusclesSheet current={muscles} automatic={p.muscles === null} onClose={() => setSheet(null)} onSave={async (m) => { if (await edit(setPlaylistMuscles(p, m, nowISO()))) setSheet(null); }} />}
-      {sheet === 'picker' && <ExercisePicker title="Add an exercise" exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setSheet(null)} onPick={async (e) => { if (await edit(addSlot(p, data.exercises, e.id, {}, nowISO()))) setSheet(null); }} />}
+      {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setSheet(null)} onPick={async (e) => { if (await edit(addSlot(p, data.exercises, e.id, {}, nowISO()))) setSheet(null); }} />}
 
       {slot && !altFor && (
-        <Sheet title={byId.get(slot.exerciseIds[0]!)?.name ?? 'Exercise'} onClose={() => setSlotMenu(null)}>
+        <Sheet title={byId.get(slot.exerciseIds[0]!)?.name ?? t('Exercise')} onClose={() => setSlotMenu(null)}>
           <div className="stack">
-            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i - 1, nowISO())); }}><Icon name="up" size={18} /> Move up</button>
-            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === p.slots.length - 1} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i + 1, nowISO())); }}><Icon name="down" size={18} /> Move down</button>
-            <button type="button" className="opt" onClick={() => { setRefFor({ slotId: slot.id, exerciseId: slot.exerciseIds[0]! }); setSlotMenu(null); }}><Icon name="target" size={18} /> Reference sets</button>
-            <button type="button" className="opt" onClick={() => setAltFor(`${slot.id}|`)}><Icon name="swap" size={18} /> Add an OR alternative</button>
-            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { if (await edit(toggleSlotSuperset(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="link" size={18} /> {slot.supersetWithPrevious ? 'Remove superset' : 'Superset with previous'}</button>
-            <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeSlot(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="trash" size={18} /> Remove</button>
+            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i - 1, nowISO())); }}><Icon name="up" size={18} /> {t('Move up')}</button>
+            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === p.slots.length - 1} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i + 1, nowISO())); }}><Icon name="down" size={18} /> {t('Move down')}</button>
+            <button type="button" className="opt" onClick={() => { setRefFor({ slotId: slot.id, exerciseId: slot.exerciseIds[0]! }); setSlotMenu(null); }}><Icon name="target" size={18} /> {t('Reference sets')}</button>
+            <button type="button" className="opt" onClick={() => setAltFor(`${slot.id}|`)}><Icon name="swap" size={18} /> {t('Add an OR alternative')}</button>
+            <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { if (await edit(toggleSlotSuperset(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="link" size={18} /> {slot.supersetWithPrevious ? t('Remove superset') : t('Superset with previous')}</button>
+            <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeSlot(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="trash" size={18} /> {t('Remove')}</button>
           </div>
         </Sheet>
       )}
@@ -177,16 +178,16 @@ export function PlaylistEditor({ id }: { id: string }) {
         const sl = p.slots.find((s) => s.id === slotId);
         if (!sl) return null;
         if (altId === '') {
-          return <ExercisePicker title="Add an alternative" exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setAltFor(null)} onPick={async (e) => { if (await edit(addAlternative(p, data.exercises, slotId, e.id, nowISO()))) { setAltFor(null); setSlotMenu(null); } }} />;
+          return <ExercisePicker title={t('Add an alternative')} exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setAltFor(null)} onPick={async (e) => { if (await edit(addAlternative(p, data.exercises, slotId, e.id, nowISO()))) { setAltFor(null); setSlotMenu(null); } }} />;
         }
         return (
-          <Sheet title={`Alternative: ${byId.get(altId)?.name ?? ''}`} onClose={() => setAltFor(null)}>
+          <Sheet title={t('Alternative: {0}', byId.get(altId)?.name ?? '')} onClose={() => setAltFor(null)}>
             <div className="stack">
-              <button type="button" className="opt" onClick={() => { setRefFor({ slotId, exerciseId: altId }); setAltFor(null); }}>Reference sets</button>
-              <button type="button" className="opt" onClick={async () => { if (await edit(promoteAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Make it the main exercise</button>
-              <button type="button" className="opt" onClick={async () => { if (await edit(makeDefaultAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Make it the default</button>
-              <button type="button" className="opt" onClick={() => setAltFor(`${slotId}|`)}>Replace with another exercise</button>
-              <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Remove alternative</button>
+              <button type="button" className="opt" onClick={() => { setRefFor({ slotId, exerciseId: altId }); setAltFor(null); }}>{t('Reference sets')}</button>
+              <button type="button" className="opt" onClick={async () => { if (await edit(promoteAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>{t('Make it the main exercise')}</button>
+              <button type="button" className="opt" onClick={async () => { if (await edit(makeDefaultAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>{t('Make it the default')}</button>
+              <button type="button" className="opt" onClick={() => setAltFor(`${slotId}|`)}>{t('Replace with another exercise')}</button>
+              <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>{t('Remove alternative')}</button>
             </div>
           </Sheet>
         );
@@ -198,9 +199,9 @@ export function PlaylistEditor({ id }: { id: string }) {
 function RenameSheet({ current, onClose, onSave }: { current: string; onClose: () => void; onSave: (n: string) => void }) {
   const [n, setN] = useState(current);
   return (
-    <Sheet title="Rename playlist" onClose={onClose}>
-      <label className="field"><span>Name</span><input className="input" value={n} maxLength={120} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(n)} /></label>
-      <button type="button" className="btn primary big" onClick={() => onSave(n)}>Save</button>
+    <Sheet title={t('Rename playlist')} onClose={onClose}>
+      <label className="field"><span>{t('Name')}</span><input className="input" value={n} maxLength={120} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(n)} /></label>
+      <button type="button" className="btn primary big" onClick={() => onSave(n)}>{t('Save')}</button>
     </Sheet>
   );
 }
@@ -209,15 +210,15 @@ function MusclesSheet({ current, automatic, onClose, onSave }: { current: Muscle
   const [sel, setSel] = useState<Muscle[]>(current);
   const toggle = (m: Muscle) => setSel((x) => (x.includes(m) ? x.filter((y) => y !== m) : [...x, m]));
   return (
-    <Sheet title="Muscles" onClose={onClose}>
+    <Sheet title={t('Muscles')} onClose={onClose}>
       {MUSCLE_GROUPS.map(([g, ms]) => (
         <div key={g} className="stack" style={{ gap: 8 }}>
-          <span className="eyebrow">{g}</span>
-          <div className="chips">{ms.filter((m) => ALL_MUSCLES.includes(m)).map((m) => <button key={m} type="button" className={`chip${sel.includes(m) ? ' on' : ' outline'}`} aria-pressed={sel.includes(m)} onClick={() => toggle(m)}>{MUSCLE_LABEL[m]}</button>)}</div>
+          <span className="eyebrow">{t(g)}</span>
+          <div className="chips">{ms.filter((m) => ALL_MUSCLES.includes(m)).map((m) => <button key={m} type="button" className={`chip${sel.includes(m) ? ' on' : ' outline'}`} aria-pressed={sel.includes(m)} onClick={() => toggle(m)}>{muscleLabel(m)}</button>)}</div>
         </div>
       ))}
-      <button type="button" className="btn primary big" onClick={() => onSave(sel)}>Done</button>
-      {!automatic && <button type="button" className="btn big ghost" onClick={() => onSave(null)}>Use the muscles of the exercises</button>}
+      <button type="button" className="btn primary big" onClick={() => onSave(sel)}>{t('Done')}</button>
+      {!automatic && <button type="button" className="btn big ghost" onClick={() => onSave(null)}>{t('Use the muscles of the exercises')}</button>}
     </Sheet>
   );
 }

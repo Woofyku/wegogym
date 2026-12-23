@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect } from 'react';
 import { formatWeight } from '../domain/format';
 import type { LiveRecord } from '../domain/live';
@@ -18,9 +19,9 @@ export function RecordBanner({ record, name, onClose }: { record: LiveRecord; na
       <button type="button" className="record" onClick={onClose}>
         <span className="stack-bars" aria-hidden="true">{BARS.map((h, i) => <i key={h} style={{ height: `${h}%`, animationDelay: `${i * 70}ms` }} />)}</span>
         <span className="what">
-          <span>{weight ? 'New best weight' : 'New best estimated 1RM'} · {name}</span>
-          <b>{formatWeight(record.value)} kg</b>
-          <span>Before: {formatWeight(record.previous)} kg{weight && record.oneRepMax !== null && ` · Estimated 1RM ${record.oneRepMax} kg`}</span>
+          <span>{weight ? t('New best weight') : t('New best estimated 1RM')} · {name}</span>
+          <b>{formatWeight(record.value)} {t('kg')}</b>
+          <span>{t('Before:')} {formatWeight(record.previous)} {t('kg')}{weight && record.oneRepMax !== null && ' · ' + t('Estimated 1RM {0} kg', record.oneRepMax)}</span>
         </span>
       </button>
     </div>

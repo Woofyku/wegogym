@@ -42,7 +42,7 @@ export interface RigHeader extends Header {
   joints: string[]
 }
 
-type Numbers = Float32Array | Uint16Array | Uint8Array
+type Numbers = Int8Array | Uint8Array | Int16Array | Float32Array | Uint16Array | Uint8Array
 type Maker<T extends Numbers> = {
   new (buffer: ArrayBuffer, offset: number, length: number): T
   BYTES_PER_ELEMENT: number

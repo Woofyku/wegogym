@@ -1,16 +1,18 @@
-/* Charte « Midnight » : bleu nuit + violet, une seule police (Archivo, large pour les titres et les poids). */
+/* Charte « Midnight » : du blanc partout, le bleu nuit pour les textes et l'accueil, le violet pour l'action et les poids. Une seule police (Archivo, large pour les titres et les poids). */
 :root {
-  color-scheme: light dark;
-  --bg: #f4f3f8;
+  color-scheme: light;
+  --bg: #ffffff;
   --card: #ffffff;
-  --surface2: #e6e4ef;
-  --line: #e1dfea;
+  --surface2: #f1f1f6;
+  --line: #e6e6ee;
   --edge: #c6c4d6;
   --ink: #141a45;
   --soft: #5a5d7c;
   --ac: #5b3fe8;
   --btn: #5b3fe8;
-  --tint: #e8e3ff;
+  --tint: #f0edff;
+  /* case vide d'une barre ou d'un quota */
+  --off: #e2e1ec;
   --thumb: #ffffff;
   --danger: #b3264f;
   --hero: #141a45;
@@ -21,41 +23,58 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
-/* le téléphone est en mode nuit : l'appli aussi */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1017;
+  --card: #1a1c27;
+  --surface2: #2a2d3b;
+  --line: #2a2d3b;
+  --edge: #5b6078;
+  --ink: #ffffff;
+  --soft: #abaebf;
+  --ac: #bdb1ff;
+  --btn: #6a4df5;
+  --tint: #2b2a45;
+  --off: #343849;
+  --thumb: #242734;
+  --danger: #ff93b0;
+  --hero: #1a1d33;
+  --hero2: #2b2f4c;
+}
+/* réglage « comme le téléphone » */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1130;
-    --card: #171d4a;
-    --surface2: #262d66;
-    --line: #2a316b;
-    --edge: #4a5290;
+  :root[data-theme='auto'] {
+    color-scheme: dark;
+    --bg: #0f1017;
+    --card: #1a1c27;
+    --surface2: #2a2d3b;
+    --line: #2a2d3b;
+    --edge: #5b6078;
     --ink: #ffffff;
-    --soft: #a9aed6;
-    --ac: #b3a2ff;
+    --soft: #abaebf;
+    --ac: #bdb1ff;
     --btn: #6a4df5;
-    --tint: #2f2a78;
-    --thumb: #232a60;
+    --tint: #2b2a45;
+    --off: #343849;
+    --thumb: #242734;
     --danger: #ff93b0;
-    --hero: #1b2154;
-    --hero2: #2c347a;
+    --hero: #1a1d33;
+    --hero2: #2b2f4c;
   }
 }
-/* en-tête bleu nuit de chaque écran : les mêmes composants, avec les couleurs qui vont dessus */
-.top {
+/* haut de l'écran : blanc comme le reste, sauf l'accueil (.hero), seul grand aplat bleu nuit */
+.top { position: relative; display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
+.top.hero {
   --ink: #ffffff;
   --soft: #b9bde2;
   --ac: #d9d2ff;
   --card: var(--hero2);
   --surface2: var(--hero2);
   --line: var(--hero2);
-  --edge: #7c82bd;
-  --tint: var(--hero2);
-  position: relative; overflow: hidden; background: var(--hero); color: var(--ink);
+  overflow: hidden; background: var(--hero); color: var(--ink);
   margin: calc(-14px - var(--safe-t)) -16px 4px; padding: calc(14px + var(--safe-t)) 16px 20px;
-  border-radius: 0 0 28px 28px; display: flex; flex-direction: column; gap: 12px;
+  border-radius: 0 0 28px 28px;
 }
-.top .chip.on { background: var(--btn); color: #fff; }
-.top .chip.outline { border-color: transparent; }
 .top .page-title { overflow-wrap: anywhere; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
@@ -142,7 +161,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 
 /* -------- segments (objectifs, quota) -------- */
 .seg { display: flex; gap: 3px; height: 8px; }
-.seg i { flex: 1; background: var(--surface2); border-radius: 3px; min-width: 3px; }
+.seg i { flex: 1; background: var(--off); border-radius: 3px; min-width: 3px; }
 .seg i.on { background: var(--btn); }
 .seg.thick { height: 10px; }
 .seg-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--soft); margin-top: 4px; }
@@ -171,7 +190,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .freq { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; font-weight: 600; min-height: 44px; }
 .freq.zero { color: var(--soft); font-weight: 500; }
 .pips { display: flex; gap: 5px; }
-.pips i { width: 7px; height: 20px; border-radius: 3px; background: var(--surface2); }
+.pips i { width: 7px; height: 20px; border-radius: 3px; background: var(--off); }
 .pips i.on { background: var(--btn); }
 .next-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-decoration: none; color: inherit; }
 .next-item .meta { flex: 1; min-width: 0; }
@@ -192,18 +211,18 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 /* -------- séance -------- */
 .progress { display: flex; gap: 4px; }
 .progress button { flex: 1; height: 24px; border: 0; background: none; padding: 9px 0; }
-.progress button::before { content: ''; display: block; height: 6px; border-radius: 3px; background: var(--hero2); }
-.progress button.done::before { background: #6e62c9; }
-.progress button.cur::before { background: #a996ff; }
+.progress button::before { content: ''; display: block; height: 6px; border-radius: 3px; background: var(--off); }
+.progress button.done::before { background: var(--ink); }
+.progress button.cur::before { background: var(--btn); }
 .ex-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ex-title h2 { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; }
 .ex-head { position: relative; min-height: 168px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .ex-head > div { position: relative; z-index: 1; max-width: 64%; }
 .ex-head .thumb, .ex-head .thumb.ph { position: absolute; right: -26px; bottom: -40px; width: 230px; height: 230px; border: 0; background: none; font-size: 40px; }
-.ex-head .thumb.ph { width: 110px; height: 110px; right: 0; bottom: 20px; border-radius: 24px; background: var(--hero2); }
+.ex-head .thumb.ph { width: 110px; height: 110px; right: 0; bottom: 20px; border-radius: 24px; background: var(--surface2); }
 .goal-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ac); text-decoration: none; }
-.last-box { display: flex; align-items: center; background: var(--tint); border-radius: 14px; padding: 10px 14px; gap: 14px; min-height: 48px; }
-.last-box .lbl { font-size: 13px; font-weight: 700; color: var(--ac); flex: none; }
+.last-box { display: flex; align-items: center; background: var(--surface2); border-radius: 14px; padding: 10px 14px; gap: 14px; min-height: 48px; }
+.last-box .lbl { font-size: 13px; font-weight: 700; color: var(--soft); flex: none; }
 .last-box .lbl small { display: block; font-weight: 500; font-size: 11px; }
 .last-box .sets { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; font-size: 18px; flex: 1; }
 .nudge { background: var(--tint); color: var(--ac); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; display: flex; gap: 8px; }
@@ -253,7 +272,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .list-row .tail { font-size: 13px; color: var(--soft); }
 .empty { text-align: center; padding: 28px 12px; color: var(--soft); }
 .slot-num { width: 22px; text-align: center; font-weight: 700; color: var(--soft); }
-.alt-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 34px; padding: 8px 10px; background: var(--bg); border-radius: 10px; font-size: 14px; }
+.alt-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 0 34px; padding: 8px 10px; background: var(--surface2); border-radius: 10px; font-size: 14px; }
 .alt-row b { font-size: 11px; letter-spacing: 0.08em; color: var(--soft); }
 .superset-bar { border-left: 3px solid var(--ac); }
 
@@ -272,7 +291,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--soft); align-items: center; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
 .bars { display: flex; align-items: flex-end; gap: 6px; height: 96px; }
-.bars button { flex: 1; border: 0; background: var(--surface2); border-radius: 6px 6px 2px 2px; min-height: 4px; padding: 0; }
+.bars button { flex: 1; border: 0; background: var(--off); border-radius: 6px 6px 2px 2px; min-height: 4px; padding: 0; }
 .bars button.cur { background: var(--btn); }
 .tabs { display: flex; gap: 18px; font-size: 14px; font-weight: 600; }
 .tabs button { background: none; border: 0; padding: 6px 0; color: var(--soft); border-bottom: 2px solid transparent; }
@@ -321,7 +340,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 /* -------- aides pendant la saisie d'une série -------- */
 .set-help { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 10px 36px; border-bottom: 1px solid var(--line); }
 .set-row.editing.helped { border-bottom: 0; }
-.set-help .chip { min-height: 38px; background: var(--tint); color: var(--ac); font-weight: 600; }
+.set-help .chip { min-height: 38px; background: var(--card); border-color: var(--edge); font-weight: 600; }
+.set-help .chip b { color: var(--ac); }
 .set-help .chip b { font-weight: 750; font-stretch: var(--wide); }
 
 /* -------- disques -------- */

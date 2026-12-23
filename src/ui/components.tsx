@@ -1,3 +1,4 @@
+import { t, type Key } from '../i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
@@ -52,7 +53,7 @@ export function ExerciseImage({ ex, hero = false, className }: { ex: Exercise; h
   const src = own ?? exerciseImageUrl(ex);
   const cls = className ?? (hero ? 'hero-img' : 'thumb');
   if (!src) return hero || className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
-  return <img className={cls} src={src} alt={hero ? `${ex.name} illustration` : ''} loading="lazy" decoding="async" />;
+  return <img className={cls} src={src} alt={hero ? t('{0} illustration', ex.name) : ''} loading="lazy" decoding="async" />;
 }
 
 /* ------------------------------------------------------------------- séries */
@@ -65,9 +66,9 @@ export function RepsWeight({ s }: { s: Pick<SetEntry, 'reps' | 'repsMax' | 'appr
   const p = formatSetParts(s as SetEntry);
   return (
     <span className="ref-set">
-      {p.reps && <span className="reps">{p.reps}{!p.weight && <small> reps</small>}</span>}
+      {p.reps && <span className="reps">{p.reps}{!p.weight && <small> {t('reps')}</small>}</span>}
       {p.reps && p.weight && <small>×</small>}
-      {p.weight && <span className="wt">{p.weight}{!p.reps && <small> kg</small>}</span>}
+      {p.weight && <span className="wt">{p.weight}{!p.reps && <small> {t('kg')}</small>}</span>}
     </span>
   );
 }
@@ -107,7 +108,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <div className="grip" aria-hidden="true" />
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>
-          <button type="button" className="icon-btn plain" aria-label="Close" onClick={onClose}>
+          <button type="button" className="icon-btn plain" aria-label={t('Close')} onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
@@ -122,7 +123,7 @@ export function ConfirmSheet({ title, text, confirm, danger = true, onConfirm, o
     <Sheet title={title} onClose={onClose}>
       <p className="muted" style={{ margin: 0 }}>{text}</p>
       <button type="button" className={`btn big ${danger ? 'danger' : 'primary'}`} onClick={onConfirm}>{confirm}</button>
-      <button type="button" className="btn big ghost" onClick={onClose}>Cancel</button>
+      <button type="button" className="btn big ghost" onClick={onClose}>{t('Cancel')}</button>
     </Sheet>
   );
 }
@@ -141,7 +142,7 @@ export function TopBar({ title, left, right }: { title?: string; left?: ReactNod
 
 export function BackButton({ to }: { to: string }) {
   return (
-    <a className="icon-btn" href={to} aria-label="Back">
+    <a className="icon-btn" href={to} aria-label={t('Back')}>
       <Icon name="back" />
     </a>
   );
@@ -158,7 +159,7 @@ export function Toasts() {
   );
 }
 
-const TABS = [
+const TABS: { to: string[]; label: Key; icon: string }[] = [
   { to: [], label: 'Home', icon: 'home' },
   { to: ['playlists'], label: 'Playlists', icon: 'list' },
   { to: ['exercises'], label: 'Exercises', icon: 'dumbbell' },
@@ -167,12 +168,12 @@ const TABS = [
 
 export function BottomNav({ current }: { current: string }) {
   return (
-    <nav className="nav" aria-label="Main">
+    <nav className="nav" aria-label={t('Main')}>
       <div className="nav-inner">
-        {TABS.map((t) => (
-          <a key={t.label} href={href(...t.to)} aria-current={(t.to[0] ?? '') === current ? 'page' : undefined}>
-            <Icon name={t.icon} />
-            {t.label}
+        {TABS.map((tab) => (
+          <a key={tab.label} href={href(...tab.to)} aria-current={(tab.to[0] ?? '') === current ? 'page' : undefined}>
+            <Icon name={tab.icon} />
+            {t(tab.label)}
           </a>
         ))}
       </div>

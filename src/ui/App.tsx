@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { BottomNav, Toasts } from './components';
+import { paintStatusBar } from './lib/settings';
 import { useRoute } from './router';
+import { useStore } from './store';
 import { Body } from './screens/Body';
 import { Month } from './screens/Month';
 import { QuickStart } from './screens/QuickStart';
@@ -12,12 +14,18 @@ import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
 import { Workout } from './screens/Workout';
 
+/** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'body', 'start', 'settings', 'import'];
+
 export function App() {
   const { path } = useRoute();
+  const { language, theme } = useStore().data.settings;
   const [a, b] = path;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path.join('/')]);
+
+  useEffect(() => paintStatusBar(!a || !SCREENS.includes(a)), [a, theme]);
 
   let screen;
   let nav: string | null = a ?? '';
@@ -63,7 +71,7 @@ export function App() {
       nav = '';
   }
   return (
-    <div className="app">
+    <div className="app" key={language}>
       <main>{screen}</main>
       {nav !== null && <BottomNav current={nav} />}
       <Toasts />

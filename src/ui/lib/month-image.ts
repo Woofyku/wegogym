@@ -1,10 +1,11 @@
+import { t } from '../../i18n';
 import { muscleLabel } from '../../domain/format';
 import type { MonthReview } from '../../domain/month';
 import { monthName } from './time';
 
 const W = 1080;
 const H = 1350;
-const C = { bg: '#141a45', panel: '#232a63', btn: '#5b3fe8', light: '#a996ff', soft: '#b9bde2', ink: '#ffffff' };
+const C = { bg: '#ffffff', panel: '#f1f0f7', btn: '#5b3fe8', light: '#5b3fe8', soft: '#5a5d7c', ink: '#141a45', on: '#ffffff' };
 
 /** Image du bilan (1080 × 1350 au plus), dessinée sur le téléphone : rien n'est envoyé nulle part. */
 export async function monthImage(r: MonthReview, nameOf: (id: string) => string): Promise<Blob | null> {
@@ -14,12 +15,12 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   canvas.height = H;
   const c = canvas.getContext('2d');
   if (!c) return null;
-  const text = (t: string, x: number, y: number, size: number, o: { weight?: number; color?: string; wide?: boolean; align?: CanvasTextAlign; max?: number } = {}) => {
+  const text = (words: string, x: number, y: number, size: number, o: { weight?: number; color?: string; wide?: boolean; align?: CanvasTextAlign; max?: number } = {}) => {
     c.font = `${o.weight ?? 600} ${size}px 'Archivo Variable', system-ui, sans-serif`;
     if ('fontStretch' in c) c.fontStretch = o.wide ? 'expanded' : 'normal';
     c.fillStyle = o.color ?? C.ink;
     c.textAlign = o.align ?? 'left';
-    let s = t;
+    let s = words;
     while (o.max && s.length > 2 && c.measureText(s).width > o.max) s = `${s.slice(0, -2).trimEnd()}…`;
     c.fillText(s, x, y);
   };
@@ -46,19 +47,19 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   text('WE GO GYM', 172, 108, 32, { weight: 800, wide: true });
 
   text(monthName(r.month), 72, 244, 84, { weight: 800, wide: true, max: W - 144 });
-  const tiles: [string, string][] = [[String(r.sessions), r.sessions === 1 ? 'workout' : 'workouts'], [String(r.sets), 'sets'], [(r.volume / 1000).toFixed(1), 'tonnes']];
-  if (r.runs > 0) tiles.push([r.km > 0 ? String(Math.round(r.km * 10) / 10) : String(r.runs), r.km > 0 ? 'km run' : 'runs']);
+  const tiles: [string, string][] = [[String(r.sessions), r.sessions === 1 ? t('workout') : t('workouts')], [String(r.sets), t('sets')], [(r.volume / 1000).toFixed(1), t('tonnes')]];
+  if (r.runs > 0) tiles.push([r.km > 0 ? String(Math.round(r.km * 10) / 10) : String(r.runs), r.km > 0 ? t('km run') : t('runs|tile')]);
   const tw = (W - 144 - 20 * (tiles.length - 1)) / tiles.length;
   tiles.forEach(([n, l], i) => {
     const x = 72 + i * (tw + 20);
     box(x, 296, tw, 190, 32, i === 0 ? C.btn : C.panel);
-    text(n, x + 28, 396, 72, { weight: 800, wide: true, max: tw - 48 });
-    text(l, x + 28, 446, 30, { color: i === 0 ? C.ink : C.soft });
+    text(n, x + 28, 396, 72, { color: i === 0 ? C.on : C.ink, weight: 800, wide: true, max: tw - 48 });
+    text(l, x + 28, 446, 30, { color: i === 0 ? C.on : C.soft });
   });
 
   let y = 570;
   if (r.progress.length > 0) {
-    text('Heavier than ever', 72, y, 40, { weight: 800, wide: true });
+    text(t('Heavier than ever'), 72, y, 40, { weight: 800, wide: true });
     y += 66;
     for (const p of r.progress.slice(0, 4)) {
       text(nameOf(p.exerciseId), 72, y, 34, { max: 560 });
@@ -70,7 +71,7 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   }
   const muscles = r.muscles.slice(0, Math.max(3, Math.floor((H - y - 130) / 58)));
   if (muscles.length > 0) {
-    text('Sets per muscle', 72, y, 40, { weight: 800, wide: true });
+    text(t('Sets per muscle'), 72, y, 40, { weight: 800, wide: true });
     y += 58;
     const max = muscles[0]!.sets;
     for (const m of muscles) {

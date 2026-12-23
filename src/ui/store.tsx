@@ -1,6 +1,7 @@
+import { t, tr } from '../i18n';
 import { importNotebooks } from '../domain/import/cleanup';
 import { protectStorage } from './lib/backup-file';
-import { loadSettings, storeSettings, type Settings } from './lib/settings';
+import { applyLook, loadSettings, storeSettings, type Settings } from './lib/settings';
 import type { ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
@@ -62,9 +63,13 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const [fatal, setFatal] = useState<string | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const seq = useRef(0);
+  /** Derniers réglages : deux changements très rapprochés ne s'écrasent pas. */
+  const current = useRef<Settings | null>(null);
 
   const load = useCallback(async (): Promise<AppData> => {
     const [exercises, playlists, sessions, plan, runs, body, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), loadSettings(repo)]);
+    current.current = settings;
+    applyLook(settings);
     return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, settings };
   }, [repo]);
 
@@ -97,7 +102,7 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const toast = useCallback((text: string, error = false) => {
     const id = ++seq.current;
-    setToasts((t) => [...t.slice(-1), { id, text, error }]);
+    setToasts((t) => [...t.slice(-1), { id, text: tr(text), error }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), error ? 4500 : 2200);
   }, []);
 
@@ -105,7 +110,7 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     async (s: Session) => {
       setData((d) => (d ? { ...d, sessions: d.sessions.some((x) => x.id === s.id) ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [s, ...d.sessions] } : d));
       queue.current = queue.current.then(() => repo.saveSession(s)).catch((e: unknown) => {
-        toast(e instanceof Error ? e.message : 'Could not save.', true);
+        toast(e instanceof Error ? e.message : t('Could not save.'), true);
       });
       await queue.current;
     },
@@ -119,7 +124,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const saveSettings = useCallback(
     async (patch: Partial<Settings>) => {
-      setData((d) => (d ? { ...d, settings: { ...d.settings, ...patch } } : d));
+      const next = { ...current.current, ...patch } as Settings;
+      current.current = next;
+      applyLook(next);
+      setData((d) => (d ? { ...d, settings: next } : d));
       await storeSettings(repo, patch);
     },
     [repo],
@@ -130,8 +138,8 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
       <div className="app">
         <div className="screen no-nav">
           <h1 className="page-title">WE GO GYM</h1>
-          <p className="error" role="alert">The local database could not be opened: {fatal}</p>
-          <p className="muted">Private browsing or a full disk can block it. Close this tab, open the app again and retry.</p>
+          <p className="error" role="alert">{t('The local database could not be opened:')} {fatal}</p>
+          <p className="muted">{t('Private browsing or a full disk can block it. Close this tab, open the app again and retry.')}</p>
         </div>
       </div>
     );

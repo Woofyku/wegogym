@@ -1,3 +1,4 @@
+import { t, tn, type Key } from '../../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
@@ -48,8 +49,8 @@ export function Workout({ id }: { id: string }) {
   if (!session) {
     return (
       <div className="screen no-nav">
-        <h1 className="page-title">Workout not found</h1>
-        <a className="btn primary" href={href()}>Back to home</a>
+        <h1 className="page-title">{t('Workout not found')}</h1>
+        <a className="btn primary" href={href()}>{t('Back to home')}</a>
       </div>
     );
   }
@@ -87,15 +88,15 @@ export function Workout({ id }: { id: string }) {
   if (!se) {
     return (
       <div className="screen no-nav">
-        <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label="Back" onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div></header>
-        <p className="muted">This workout has no exercises.</p>
-        <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>Add an exercise</button>
-        {sheet === 'picker' && <ExercisePicker title="Add an exercise" onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: e.defaultSetup }))) setSheet(null); }} />}
+        <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div></header>
+        <p className="muted">{t('This workout has no exercises.')}</p>
+        <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>{t('Add an exercise')}</button>
+        {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: e.defaultSetup }))) setSheet(null); }} />}
       </div>
     );
   }
   const ex = byId.get(se.exerciseId);
-  if (!ex) return <div className="screen no-nav"><p className="error">Unknown exercise.</p></div>;
+  if (!ex) return <div className="screen no-nav"><p className="error">{t('Unknown exercise.')}</p></div>;
 
   const last = lastHeavySets(history, ex.id);
   const doneCount = (e: SessionExercise): number => e.sets.filter((x) => x.weight !== null || x.reps !== null).length;
@@ -110,28 +111,28 @@ export function Workout({ id }: { id: string }) {
     <div className="screen no-nav">
       <header className="top">
         <div className="topbar">
-          <button type="button" className="icon-btn" aria-label="Back to home" onClick={() => back([''])}><Icon name="back" /></button>
+          <button type="button" className="icon-btn" aria-label={t('Back to home')} onClick={() => back([''])}><Icon name="back" /></button>
           <h1>{session.title}</h1>
-          <button type="button" className="btn sm" onClick={() => setSheet('finish')}>Finish</button>
+          <button type="button" className="btn sm" onClick={() => setSheet('finish')}>{t('Finish')}</button>
         </div>
-        <div className="progress" role="tablist" aria-label="Exercises">
+        <div className="progress" role="tablist" aria-label={t('Exercises')}>
           {session.exercises.map((e, i) => (
-            <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Exercise ${i + 1}: ${byId.get(e.exerciseId)?.name ?? ''}`} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
+            <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={t('Exercise {0}: {1}', i + 1, byId.get(e.exerciseId)?.name ?? '')} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
           ))}
         </div>
         <div className="row between" style={{ marginTop: -8, position: 'relative', zIndex: 1 }}>
-          <button type="button" className="link" onClick={() => setSheet('list')}>Exercise {index + 1} of {n}</button>
-          <button type="button" className="link" onClick={() => setSheet('picker')}>+ Add exercise</button>
+          <button type="button" className="link" onClick={() => setSheet('list')}>{t('Exercise')} {index + 1} {t('of')} {n}</button>
+          <button type="button" className="link" onClick={() => setSheet('picker')}>+ {t('Add exercise')}</button>
         </div>
         <div className="ex-head">
           <ExerciseImage ex={ex} />
           <div className="ex-title"><h2><a href={href('exercises', ex.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{ex.name}</a></h2></div>
           <div className="chips">
-            {ex.goalKg !== null && <a className="chip" href={href('exercises', ex.id)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`Goal ${ex.goalKg} kilograms`}><Icon name="target" size={16} />{formatWeight(ex.goalKg)} kg</a>}
+            {ex.goalKg !== null && <a className="chip" href={href('exercises', ex.id)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={t('Goal {0} kilograms', ex.goalKg)}><Icon name="target" size={16} />{formatWeight(ex.goalKg)} {t('kg')}</a>}
             {se.setup ? (
-              <button type="button" className="chip" onClick={() => setSheet('setup')} aria-label={`Machine setup: ${se.setup}. Edit`}>{se.setup} <Icon name="pencil" size={14} /></button>
+              <button type="button" className="chip" onClick={() => setSheet('setup')} aria-label={t('Machine setup: {0}. Edit', se.setup)}>{se.setup} <Icon name="pencil" size={14} /></button>
             ) : (
-              <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> Setup</button>
+              <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> {t('Setup')}</button>
             )}
           </div>
         </div>
@@ -141,20 +142,20 @@ export function Workout({ id }: { id: string }) {
         <div className="nudge" role="note">
           <Icon name="note" size={18} />
           <span style={{ flex: 1 }}>{se.nextTime}</span>
-          <button type="button" className="link" style={{ color: 'inherit' }} onClick={() => void apply(setExerciseNextTime(session, index, ''))}>Got it</button>
+          <button type="button" className="link" style={{ color: 'inherit' }} onClick={() => void apply(setExerciseNextTime(session, index, ''))}>{t('Got it')}</button>
         </div>
       )}
 
       {last && last.sets.length > 0 && (
-        <div className="last-box" aria-label="Last time">
-          <div className="lbl">Last<small>{last.date ? dayMonth(last.date) : 'Notebook'}</small></div>
+        <div className="last-box" aria-label={t('Last time')}>
+          <div className="lbl">{t('Last')}<small>{last.date ? dayMonth(last.date) : t('Notebook')}</small></div>
           <div className="sets">{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</div>
         </div>
       )}
 
       {reference && (
-        <div className="last-box" aria-label="Reference">
-          <div className="lbl">Ref{reference.label && <small>{reference.label}</small>}</div>
+        <div className="last-box" aria-label={t('Reference')}>
+          <div className="lbl">{t('Ref')}{reference.label && <small>{reference.label}</small>}</div>
           <div className="sets"><ReferenceLine reference={{ ...reference, label: null }} /></div>
         </div>
       )}
@@ -162,23 +163,23 @@ export function Workout({ id }: { id: string }) {
       <SetsTable key={`${session.id}-${index}`} session={session} index={index} ex={ex} se={se} apply={apply} onRecord={setRecord} />
 
       <div className="actions3">
-        <button type="button" className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={18} /> Add set</button>
-        <button type="button" className="btn" onClick={() => setSheet('note')}><Icon name="note" size={18} /> Note</button>
-        <button type="button" className="btn" onClick={() => setSheet('or')} disabled={se.options.length === 0 && !se.slotId}><Icon name="swap" size={18} /> OR</button>
+        <button type="button" className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={18} /> {t('Add set')}</button>
+        <button type="button" className="btn" onClick={() => setSheet('note')}><Icon name="note" size={18} /> {t('Note')}</button>
+        <button type="button" className="btn" onClick={() => setSheet('or')} disabled={se.options.length === 0 && !se.slotId}><Icon name="swap" size={18} /> {t('OR')}</button>
       </div>
 
       <div className="sticky-cta">
         <RestBar />
         {isLast ? (
-          <button type="button" className="btn primary big" onClick={() => setSheet('finish')}>Finish workout</button>
+          <button type="button" className="btn primary big" onClick={() => setSheet('finish')}>{t('Finish workout')}</button>
         ) : (
-          <button type="button" className="btn primary big" onClick={() => goTo(index + 1)}>Next exercise</button>
+          <button type="button" className="btn primary big" onClick={() => goTo(index + 1)}>{t('Next exercise')}</button>
         )}
       </div>
 
       {record && <RecordBanner record={record} name={ex.name} onClose={() => setRecord(null)} />}
       {sheet === 'add' && <AddSetSheet onClose={() => setSheet(null)} onPick={(t) => { setSheet(null); void apply(addTypedSet(session, index, t)); }} />}
-      {sheet === 'note' && <NoteSheet initial={se.nextTime ?? ''} onClose={() => setSheet(null)} onSave={async (t) => { if (await apply(setExerciseNextTime(session, index, t))) { setSheet(null); toast(t.trim() ? 'Note saved for next time' : 'Note removed'); } }} />}
+      {sheet === 'note' && <NoteSheet initial={se.nextTime ?? ''} onClose={() => setSheet(null)} onSave={async (text) => { if (await apply(setExerciseNextTime(session, index, text))) { setSheet(null); toast(text.trim() ? t('Note saved for next time') : t('Note removed')); } }} />}
       {sheet === 'setup' && (
         <SetupSheet
           ex={ex}
@@ -198,7 +199,7 @@ export function Workout({ id }: { id: string }) {
       {sheet === 'or' && <OrSheet session={session} index={index} onClose={() => setSheet(null)} apply={apply} />}
       {sheet === 'picker' && (
         <ExercisePicker
-          title="Add an exercise"
+          title={t('Add an exercise')}
           exclude={session.exercises.flatMap((e) => [e.exerciseId, ...e.options])}
           onClose={() => setSheet(null)}
           onPick={async (e) => {
@@ -208,7 +209,7 @@ export function Workout({ id }: { id: string }) {
         />
       )}
       {sheet === 'list' && (
-        <Sheet title="Exercises" onClose={() => setSheet(null)}>
+        <Sheet title={t('Exercises')} onClose={() => setSheet(null)}>
           <div className="card flush divided">
             {session.exercises.map((e, i) => {
               const x = byId.get(e.exerciseId);
@@ -216,9 +217,9 @@ export function Workout({ id }: { id: string }) {
                 <div key={i} className="list-row" style={{ cursor: 'default' }}>
                   <button type="button" className="list-row" style={{ padding: 0, flex: 1 }} onClick={() => { goTo(i); setSheet(null); }}>
                     <span className="slot-num">{i + 1}</span>
-                    <span className="meta"><span className="name">{x?.name}</span><br /><span className="sub">{doneCount(e)} set{doneCount(e) === 1 ? '' : 's'}</span></span>
+                    <span className="meta"><span className="name">{x?.name}</span><br /><span className="sub">{tn(doneCount(e), '{0} set', '{0} sets')}</span></span>
                   </button>
-                  <button type="button" className="icon-btn plain danger" aria-label={`Remove ${x?.name ?? 'exercise'}`} onClick={() => void apply(removeExercise(session, i))}><Icon name="trash" size={18} /></button>
+                  <button type="button" className="icon-btn plain danger" aria-label={t('Remove {0}', x?.name ?? t('exercise'))} onClick={() => void apply(removeExercise(session, i))}><Icon name="trash" size={18} /></button>
                 </div>
               );
             })}
@@ -226,13 +227,13 @@ export function Workout({ id }: { id: string }) {
         </Sheet>
       )}
       {sheet === 'finish' && (
-        <Sheet title="Finish workout" onClose={() => setSheet(null)}>
-          <p className="muted" style={{ margin: 0 }}>{session.exercises.reduce((n2, e) => n2 + doneCount(e), 0)} sets logged. Empty sets and untouched exercises are left out.</p>
-          <button type="button" className="btn primary big" onClick={finish}>Finish workout</button>
-          <button type="button" className="btn big danger" onClick={() => setSheet('discard')}>Discard workout</button>
+        <Sheet title={t('Finish workout')} onClose={() => setSheet(null)}>
+          <p className="muted" style={{ margin: 0 }}>{session.exercises.reduce((n2, e) => n2 + doneCount(e), 0)} {t('sets logged. Empty sets and untouched exercises are left out.')}</p>
+          <button type="button" className="btn primary big" onClick={finish}>{t('Finish workout')}</button>
+          <button type="button" className="btn big danger" onClick={() => setSheet('discard')}>{t('Discard workout')}</button>
         </Sheet>
       )}
-      {sheet === 'discard' && <ConfirmSheet title="Discard this workout?" text="Everything logged in this workout will be deleted." confirm="Discard workout" onConfirm={discard} onClose={() => setSheet(null)} />}
+      {sheet === 'discard' && <ConfirmSheet title={t('Discard this workout?')} text={t('Everything logged in this workout will be deleted.')} confirm={t('Discard workout')} onConfirm={discard} onClose={() => setSheet(null)} />}
     </div>
   );
 }
@@ -262,10 +263,10 @@ function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Sessi
   const firstBlank = se.sets.findIndex(isBlank);
 
   return (
-    <div className="sets-table" aria-label="Sets">
+    <div className="sets-table" aria-label={t('Sets')}>
       {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={w} />)}</datalist>}
-      <div className="sets-head" aria-hidden="true"><span /><span>Reps</span><span className="w">Weight kg</span><span /></div>
-      {se.sets.length === 0 && <p className="muted small" style={{ margin: '14px 2px' }}>No sets yet. Tap “Add set”.</p>}
+      <div className="sets-head" aria-hidden="true"><span /><span>{t('Reps')}</span><span className="w">{t('Weight kg')}</span><span /></div>
+      {se.sets.length === 0 && <p className="muted small" style={{ margin: '14px 2px' }}>{t('No sets yet. Tap “Add set”.')}</p>}
       {se.sets.map((s, i) => {
         const edit = editing === keys[i] || isBlank(s);
         return (
@@ -282,7 +283,7 @@ function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Sessi
             same={isBlank(s) ? sameAsLast(history, ex.id, se.sets, i) : null}
             onConfirm={async (patch) => {
               if (await save(i, patch)) setEditing(null);
-              else toast('Check the numbers.', true);
+              else toast(t('Check the numbers.'), true);
             }}
           />
         );
@@ -322,12 +323,12 @@ function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDele
   const submit = () => {
     const r = parseRepsInput(reps);
     const w = parseWeightInput(weight);
-    if (r === null) return setErr('Reps: a number such as 12 or 8-10.');
-    if (w === undefined) return setErr('Weight: a number such as 45 or 22.5.');
+    if (r === null) return setErr(t('Reps: a number such as 12 or 8-10.'));
+    if (w === undefined) return setErr(t('Weight: a number such as 45 or 22.5.'));
     setErr('');
     onConfirm({ ...r, weight: w });
   };
-  const mark = { W: 'Warm-up', D: 'Drop set', E: 'Eccentric set' }[label] ?? `Set ${label}`;
+  const mark = { W: t('Warm-up'), D: t('Drop set'), E: t('Eccentric set') }[label] ?? t('Set {0}', label);
   const key = (e: React.KeyboardEvent) => e.key === 'Enter' && submit();
 
   if (editing) {
@@ -338,19 +339,19 @@ function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDele
       <>
         <div className={`set-row editing${helped ? ' helped' : ''}${s.kind === 'warmup' ? ' warm' : ''}`}>
           <span className={`mark${autoFocus ? ' cur' : ''}`} aria-label={mark}>{label}</span>
-          <input ref={first} className="input num" inputMode="numeric" aria-label={`${mark} reps`} value={reps} onChange={(e) => setReps(e.target.value)} onKeyDown={key} />
-          <input className="input num" inputMode="decimal" list={listId} aria-label={`${mark} weight in kilograms`} value={weight} onChange={(e) => setWeight(e.target.value)} onKeyDown={key} />
-          <span className="acts"><button type="button" className="btn primary" aria-label={`Save ${mark}`} onClick={submit}><Icon name="check" size={20} /></button><button type="button" className="icon-btn plain" aria-label={`Delete ${mark}`} onClick={onDelete}><Icon name="trash" size={18} /></button></span>
+          <input ref={first} className="input num" inputMode="numeric" aria-label={t('{0} reps', mark)} value={reps} onChange={(e) => setReps(e.target.value)} onKeyDown={key} />
+          <input className="input num" inputMode="decimal" list={listId} aria-label={t('{0} weight in kilograms', mark)} value={weight} onChange={(e) => setWeight(e.target.value)} onKeyDown={key} />
+          <span className="acts"><button type="button" className="btn primary" aria-label={t('Save {0}', mark)} onClick={submit}><Icon name="check" size={20} /></button><button type="button" className="icon-btn plain" aria-label={t('Delete {0}', mark)} onClick={onDelete}><Icon name="trash" size={18} /></button></span>
         </div>
         {err && <p className="error" role="alert" style={{ margin: '0 0 6px 38px' }}>{err}</p>}
         {helped && (
           <div className="set-help">
             {again && same && (
-              <button type="button" className="chip" aria-label={`Same as last time: ${[again.reps && `${again.reps} reps`, again.weight && `${again.weight} kilograms`].filter(Boolean).join(', ')}`} onClick={() => { setReps(again.reps); setWeight(again.weight); onConfirm({ reps: same.reps, repsMax: same.repsMax, approx: same.approx, weight: same.weight }); }}>
-                <Icon name="again" size={16} /> Same as last <b>{[again.reps, again.weight].filter(Boolean).join(' × ')}</b>
+              <button type="button" className="chip" aria-label={t('Same as last time: {0}', [again.reps && t('{0} reps', again.reps), again.weight && t('{0} kilograms', again.weight)].filter(Boolean).join(', '))} onClick={() => { setReps(again.reps); setWeight(again.weight); onConfirm({ reps: same.reps, repsMax: same.repsMax, approx: same.approx, weight: same.weight }); }}>
+                <Icon name="again" size={16} /> {t('Same as last')} <b>{[again.reps, again.weight].filter(Boolean).join(' × ')}</b>
               </button>
             )}
-            {bar !== null && <button type="button" className="chip" onClick={() => setPlates(true)}><Icon name="dumbbell" size={16} /> {platesText(typed ?? null, bar) ?? 'Plates'}</button>}
+            {bar !== null && <button type="button" className="chip" onClick={() => setPlates(true)}><Icon name="dumbbell" size={16} /> {platesText(typed ?? null, bar) ?? t('Plates')}</button>}
           </div>
         )}
         {plates && <PlatesSheet ex={ex} initial={weight || (same?.weight != null ? String(same.weight) : '')} onClose={() => setPlates(false)} onUse={(kg) => { setWeight(kg); setPlates(false); }} />}
@@ -364,8 +365,8 @@ function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDele
         <span className="reps">{p.reps || '–'}</span>
         <span className="wt">{p.weight || '–'}</span>
         <span className="acts">
-          <button type="button" className="icon-btn plain" aria-label={`Edit ${mark}`} onClick={onEdit}><Icon name="pencil" size={18} /></button>
-          <button type="button" className="icon-btn plain" aria-label={`Delete ${mark}`} onClick={onDelete}><Icon name="trash" size={18} /></button>
+          <button type="button" className="icon-btn plain" aria-label={t('Edit {0}', mark)} onClick={onEdit}><Icon name="pencil" size={18} /></button>
+          <button type="button" className="icon-btn plain" aria-label={t('Delete {0}', mark)} onClick={onDelete}><Icon name="trash" size={18} /></button>
         </span>
       </div>
       {visibleNote(s.note) && <p className="set-note">{visibleNote(s.note)}</p>}
@@ -380,11 +381,11 @@ function RestBar() {
   if (!rest) return null;
   const over = rest.left === 0;
   return (
-    <div className={`rest${over ? ' over' : ''}`} role="timer" aria-label={over ? 'Rest is over' : 'Rest'}>
+    <div className={`rest${over ? ' over' : ''}`} role="timer" aria-label={over ? t('Rest is over') : t('Rest')}>
       {!over && <span className="fill" style={{ width: `${(rest.left / rest.total) * 100}%` }} />}
-      <b>{over ? 'Go' : clock(rest.left)}</b>
-      {!over && <button type="button" onClick={() => addRest(15)} aria-label="Add 15 seconds">+15 s</button>}
-      <button type="button" onClick={stopRest}>{over ? 'OK' : 'Skip'}</button>
+      <b>{over ? t('Go') : clock(rest.left)}</b>
+      {!over && <button type="button" onClick={() => addRest(15)} aria-label={t('Add 15 seconds')}>+15 s</button>}
+      <button type="button" onClick={stopRest}>{over ? 'OK' : t('Skip')}</button>
     </div>
   );
 }
@@ -393,38 +394,38 @@ function RestBar() {
 
 function AddSetSheet({ onClose, onPick }: { onClose: () => void; onPick: (t: SetType) => void }) {
   return (
-    <Sheet title="Add a set" onClose={onClose}>
+    <Sheet title={t('Add a set')} onClose={onClose}>
       <div className="stack">
-        <button type="button" className="opt" onClick={() => onPick('warmup')}><b>W</b> Warm-up</button>
-        <button type="button" className="opt" onClick={() => onPick('drop')}><b>D</b> Drop set</button>
-        <button type="button" className="opt" onClick={() => onPick('eccentric')}><b>E</b> Eccentric focus</button>
-        <button type="button" className="opt" onClick={() => onPick('work')}><b>#</b> Work set</button>
+        <button type="button" className="opt" onClick={() => onPick('warmup')}><b>W</b> {t('Warm-up')}</button>
+        <button type="button" className="opt" onClick={() => onPick('drop')}><b>D</b> {t('Drop set')}</button>
+        <button type="button" className="opt" onClick={() => onPick('eccentric')}><b>E</b> {t('Eccentric focus')}</button>
+        <button type="button" className="opt" onClick={() => onPick('work')}><b>#</b> {t('Work set')}</button>
       </div>
     </Sheet>
   );
 }
 
 function NoteSheet({ initial, onClose, onSave }: { initial: string; onClose: () => void; onSave: (t: string) => void }) {
-  const [t, setT] = useState(initial);
+  const [text, setT] = useState(initial);
   return (
-    <Sheet title="Note for next time" onClose={onClose}>
-      <textarea className="input" aria-label="Note for next time" maxLength={500} value={t} onChange={(e) => setT(e.target.value)} />
-      <button type="button" className="btn primary big" onClick={() => onSave(t)}>Save</button>
+    <Sheet title={t('Note for next time')} onClose={onClose}>
+      <textarea className="input" aria-label={t('Note for next time')} maxLength={500} value={text} onChange={(e) => setT(e.target.value)} />
+      <button type="button" className="btn primary big" onClick={() => onSave(text)}>{t('Save')}</button>
     </Sheet>
   );
 }
 
-const SETUP_SHORTCUTS = ['Seat', 'Back', 'Height', 'Handle', 'Pad'];
+export const SETUP_SHORTCUTS: readonly Key[] = ['Seat|pad', 'Back|pad', 'Height|pad', 'Handle|pad', 'Pad|pad'];
 
 function SetupSheet({ ex, initial, onClose, onSave }: { ex: Exercise; initial: string; onClose: () => void; onSave: (t: string) => void }) {
-  const [t, setT] = useState(initial);
+  const [text, setT] = useState(initial);
   const add = (w: string) => setT((x) => (x.trim() ? `${x.trim()} · ${w} ` : `${w} `));
   return (
-    <Sheet title={`${ex.name} setup`} onClose={onClose}>
-      <input className="input" aria-label="Machine setup" maxLength={80} value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(t)} />
-      <div className="chips">{SETUP_SHORTCUTS.map((w) => <button key={w} type="button" className="chip outline" onClick={() => add(w)}>+ {w}</button>)}</div>
-      <button type="button" className="btn primary big" onClick={() => onSave(t)}>Save</button>
-      {initial && <button type="button" className="btn big ghost danger" onClick={() => onSave('')}>Clear setup</button>}
+    <Sheet title={t('{0} setup', ex.name)} onClose={onClose}>
+      <input className="input" aria-label={t('Machine setup')} maxLength={80} value={text} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(text)} />
+      <div className="chips">{SETUP_SHORTCUTS.map((k) => t(k)).map((w) => <button key={w} type="button" className="chip outline" onClick={() => add(w)}>+ {w}</button>)}</div>
+      <button type="button" className="btn primary big" onClick={() => onSave(text)}>{t('Save')}</button>
+      {initial && <button type="button" className="btn big ghost danger" onClick={() => onSave('')}>{t('Clear setup')}</button>}
     </Sheet>
   );
 }
@@ -463,7 +464,7 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
     await reload();
     setPick(false);
   };
-  if (pick) return <ExercisePicker title="Add an alternative" exclude={[se.exerciseId, ...se.options, ...session.exercises.map((x) => x.exerciseId)]} onClose={() => setPick(false)} onPick={addOption} />;
+  if (pick) return <ExercisePicker title={t('Add an alternative')} exclude={[se.exerciseId, ...se.options, ...session.exercises.map((x) => x.exerciseId)]} onClose={() => setPick(false)} onPick={addOption} />;
   if (refFor && playlist && slot) {
     return (
       <ReferenceSheet
@@ -481,8 +482,8 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
     );
   }
   return (
-    <Sheet title={`Replace ${byId.get(se.exerciseId)?.name ?? ''}`} onClose={onClose}>
-      {se.options.length === 0 && <p className="muted" style={{ margin: 0 }}>No alternative yet.</p>}
+    <Sheet title={t('Replace {0}', byId.get(se.exerciseId)?.name ?? '')} onClose={onClose}>
+      {se.options.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('No alternative yet.')}</p>}
       <div className="card flush divided">
         {se.options.map((id, i) => {
           const o = byId.get(id);
@@ -492,15 +493,15 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
           return (
             <div key={id} className="list-row">
               <ExerciseImage ex={o} />
-              <span className="meta"><span className="name">{o.name}</span>{i === 0 && <><br /><span className="sub">Default</span></>}{ref && <ReferenceLine reference={ref} />}</span>
-              {editable && <button type="button" className="icon-btn plain" aria-label={`Reference sets for ${o.name}`} onClick={() => setRefFor(o)}><Icon name="pencil" size={18} /></button>}
-              <button type="button" className={`btn sm ${i === 0 ? 'primary' : ''}`} onClick={() => void use(id)}>Use</button>
+              <span className="meta"><span className="name">{o.name}</span>{i === 0 && <><br /><span className="sub">{t('Default')}</span></>}{ref && <ReferenceLine reference={ref} />}</span>
+              {editable && <button type="button" className="icon-btn plain" aria-label={t('Reference sets for {0}', o.name)} onClick={() => setRefFor(o)}><Icon name="pencil" size={18} /></button>}
+              <button type="button" className={`btn sm ${i === 0 ? 'primary' : ''}`} onClick={() => void use(id)}>{t('Use')}</button>
             </div>
           );
         })}
       </div>
-      {se.options.length > 0 && playlist && se.slotId && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> Make it the default</label>}
-      <button type="button" className="btn big" onClick={() => setPick(true)}><Icon name="plus" size={18} /> Add an alternative</button>
+      {se.options.length > 0 && playlist && se.slotId && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> {t('Make it the default')}</label>}
+      <button type="button" className="btn big" onClick={() => setPick(true)}><Icon name="plus" size={18} /> {t('Add an alternative')}</button>
     </Sheet>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { carryOverNotes, startSession } from '../../domain/session-builder';
 import { go } from '../router';
 import { useStore } from '../store';
@@ -15,7 +16,7 @@ export function useStartWorkout(): (playlistId: string, replace?: boolean) => Pr
     if (!playlist) return false;
     const s = startSession({ playlist, exercises: data.exercises, history, date: todayISO(), id: uid('ses'), now: nowISO() });
     if (s.exercises.length === 0) {
-      toast('This playlist has no exercises yet.', true);
+      toast(t('This playlist has no exercises yet.'), true);
       return false;
     }
     // la note « à revoir » de la dernière fois est reprise sur l'exo concerné

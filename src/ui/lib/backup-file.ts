@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useStore } from '../store';
 import { nowISO, todayISO } from './time';
 
@@ -17,7 +18,7 @@ export function useBackup(): () => Promise<void> {
     const at = nowISO();
     download(new Blob([await repo.exportBackup()], { type: 'application/json' }), `wegogym-backup-${todayISO()}.json`);
     await saveSettings({ backup: { lastAt: at, snoozedAt: null } });
-    toast('Backup downloaded');
+    toast(t('Backup downloaded'));
   };
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Equipment, Muscle, SetEntry, SetTag } from './types';
 
 export const TAG_LABEL: Record<SetTag, string> = {
@@ -60,7 +61,7 @@ export function formatSets(sets: readonly SetEntry[]): string {
 }
 
 /** Muscles : termes de salle, en anglais. */
-export const MUSCLE_LABEL: Record<Muscle, string> = {
+export const MUSCLE_LABEL = {
   chest: 'Chest',
   lats: 'Lats',
   upper_back: 'Upper back',
@@ -79,15 +80,13 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   calves: 'Calves',
   abs: 'Abs',
   lower_back: 'Lower back',
-};
-
-export const TO_COMPLETE = 'To complete';
+} as const satisfies Record<Muscle, string>;
 
 export function muscleLabel(m: Muscle | null): string {
-  return m === null ? TO_COMPLETE : MUSCLE_LABEL[m];
+  return t(m === null ? 'To complete' : `${MUSCLE_LABEL[m]}|muscle`);
 }
 
-export const EQUIPMENT_LABEL: Record<Equipment, string> = {
+export const EQUIPMENT_LABEL = {
   barbell: 'Barbell',
   dumbbell: 'Dumbbell',
   cable: 'Cable',
@@ -97,10 +96,10 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   ez_bar: 'EZ bar',
   plate: 'Plate',
   other: 'Other',
-};
+} as const satisfies Record<Equipment, string>;
 
 export function equipmentLabel(e: Equipment | null): string {
-  return e === null ? TO_COMPLETE : EQUIPMENT_LABEL[e];
+  return t(e === null ? 'To complete' : `${EQUIPMENT_LABEL[e]}|gear`);
 }
 
 export type EquipmentGroup = 'machine' | 'cable' | 'free' | 'smith' | 'bodyweight' | 'other';

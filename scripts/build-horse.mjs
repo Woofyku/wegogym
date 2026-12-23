@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+/**
+ * Sculpte le masque de cheval porté par le mannequin 3D → public/models/equipment/horse-mask.{json,bin}.
+ * Modèle fait maison : des volumes simples fondus entre eux (distances signées), puis une peau de triangles.
+ * Repère : celui de la tête des squelettes « v2 » (mètres, y vers le haut, visage vers +z, crâne vers y = 1,70).
+ *
+ * Usage : node scripts/build-horse.mjs
+ */
+import { writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const out = join(dirname(fileURLToPath(import.meta.url)), '../public/models/equipment/horse-mask');
+
+// ---- volumes ----
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** Union, creux et intersection à bords fondus. */
+const join2 = (a, b, k) => { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); return mix(b, a, h) - k * h * (1 - h); };
+const cut = (a, b, k) => -join2(-a, b, k);
+const ball = (x, y, z, c, r) => {
+  const [px, py, pz] = [(x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]];
+  const k0 = Math.hypot(px, py, pz);
+  const k1 = Math.hypot(px / r[0], py / r[1], pz / r[2]);
+  return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
+};
+/** Cône à bouts ronds de a (rayon ra) à b (rayon rb), aplati en largeur par `flat`. */
+const limb = (x, y, z, a, b, ra, rb, flat = 1) => {
+  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [px, py, pz] = [(x - a[0]) / flat, y - a[1], z - a[2]];
+  const t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
+  return (Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - mix(ra, rb, t)) * Math.min(1, flat);
+};
+
+const NOSE = [0, 1.585, 0.345];
+const EYE = [0.092, 1.735, 0.115];
+
+function coat(px, y, z) {
+  const x = Math.abs(px);
+  let d = ball(x, y, z, [0, 1.705, 0.0], [0.122, 0.148, 0.148]);
+  // chanfrein, joues, bout du nez
+  d = join2(d, limb(x, y, z, [0, 1.715, 0.07], [0, 1.632, 0.3], 0.098, 0.056, 0.86), 0.05);
+  d = join2(d, ball(x, y, z, [0.045, 1.635, 0.075], [0.062, 0.085, 0.09]), 0.04);
+  d = join2(d, ball(x, y, z, NOSE, [0.066, 0.058, 0.058]), 0.035);
+  // mâchoire du bas, bouche ouverte
+  d = join2(d, limb(x, y, z, [0, 1.6, 0.09], [0, 1.515, 0.262], 0.058, 0.034, 1), 0.03);
+  d = cut(d, limb(x, y, z, [0, 1.572, 0.2], [0, 1.526, 0.36], 0.012, 0.027, 2.6), 0.012);
+  // arcades au-dessus des yeux, naseaux
+  d = join2(d, ball(x, y, z, [0.078, 1.768, 0.105], [0.036, 0.022, 0.045]), 0.025);
+  d = join2(d, ball(x, y, z, [0.036, 1.6, 0.383], [0.026, 0.028, 0.024]), 0.015);
+  d = cut(d, ball(x, y, z, [0.042, 1.602, 0.408], [0.013, 0.018, 0.016]), 0.008);
+  // cou, avec l'ourlet du masque
+  d = join2(d, limb(x, y, z, [0, 1.67, -0.03], [0, 1.545, -0.035], 0.112, 0.105), 0.04);
+  d = join2(d, limb(x, y, z, [0, 1.535, -0.035], [0, 1.53, -0.035], 0.112, 0.114), 0.02);
+  d = Math.max(d, 1.505 - y + 0.12 * Math.max(0, -z - 0.05));
+  // oreilles dressées, creusées devant
+  const tip = [0.092, 1.955, 0.0];
+  const base = [0.062, 1.825, -0.005];
+  let ear = limb(x, y, z, base, tip, 0.035, 0.006);
+  ear = join2(ear, ball(x, y, z, [0.074, 1.868, 0], [0.033, 0.055, 0.026]), 0.015);
+  ear = cut(ear, limb(x, y, z, [0.07, 1.85, 0.032], [0.088, 1.925, 0.02], 0.02, 0.006), 0.006);
+  return join2(d, ear, 0.02);
+}
+
+/** Crinière : des mèches qui se chevauchent, du toupet à la nuque. */
+const LOCKS = [];
+for (let i = 0; i < 13; i++) {
+  const a = mix(0.62, -1.75, i / 12);
+  const [cy, cz] = [1.705, -0.01];
+  const r = 0.15;
+  const root = [i % 2 ? 0.012 : -0.012, cy + Math.cos(a) * r, cz + Math.sin(a) * r];
+  if (a < -1.2) root[1] += (a + 1.2) * 0.1;
+  const lean = i % 2 ? 0.03 : -0.026;
+  const back = a > 0.2 ? 0.045 : -0.04;
+  LOCKS.push([root, [root[0] + lean, root[1] + (a > 0.2 ? -0.012 : 0.022) - (a < -0.9 ? 0.05 : 0), root[2] + back], i]);
+}
+function mane(x, y, z) {
+  let d = 1;
+  for (const [a, b] of LOCKS) d = join2(d, limb(x, y, z, a, b, 0.034, 0.011, 0.95), 0.014);
+  return d;
+}
+
+const eyes = (px, y, z) => ball(Math.abs(px), y, z, EYE, [0.034, 0.036, 0.034]);
+function teeth(px, y, z) {
+  const x = Math.abs(px);
+  let d = 1;
+  // une rangée en haut, une en bas, avec un sillon entre les dents
+  for (const [cy, cz] of [[1.545, 0.357], [1.529, 0.283]]) {
+    const q = [x - 0.0, y - cy, z - cz];
+    const slot = Math.abs(((x + 0.009) % 0.018) - 0.009);
+    const box = Math.hypot(Math.max(Math.abs(q[0]) - 0.034, 0), Math.max(Math.abs(q[1]) - 0.011, 0), Math.max(Math.abs(q[2] + q[0] * q[0] * 9) - 0.006, 0)) - 0.005;
+    d = Math.min(d, box + 0.0035 * (1 - step(0, 0.0035, slot)));
+  }
+  return d;
+}
+
+// ---- couleurs ----
+const rgb = (h) => [h >> 16, (h >> 8) & 255, h & 255];
+const [BROWN, DARK, CREAM, PINK, HOLE, WHITE, BLACK, EAR, IVORY] = [0x9a6440, 0x3b2723, 0xf3e6d6, 0xc99a8c, 0x3a1f20, 0xffffff, 0x14101c, 0xd6a08f, 0xfff6e2].map(rgb);
+const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+function coatColor(px, y, z) {
+  const x = Math.abs(px);
+  let c = BROWN;
+  // liste blanche sur le chanfrein, bout du nez rosé
+  c = blend(c, CREAM, step(0.032, 0.024, x + 0.12 * Math.max(0, 0.2 - z)) * step(0.1, 0.14, z) * step(1.6, 1.63, y));
+  c = blend(c, PINK, step(0.3, 0.345, z + 0.35 * (1.6 - y)));
+  c = blend(c, HOLE, step(0.02, 0.012, Math.hypot((x - 0.042) * 1.2, y - 1.602, z - 0.402)));
+  c = blend(c, HOLE, step(0.006, -0.004, limb(x, y, z, [0, 1.572, 0.2], [0, 1.526, 0.36], 0.012, 0.027, 2.6) - 0.004) * step(0.37, 0.34, z));
+  c = blend(c, EAR, step(0.008, 0, limb(x, y, z, [0.07, 1.85, 0.032], [0.088, 1.925, 0.02], 0.02, 0.006)) * step(1.82, 1.84, y));
+  return blend(c, DARK, step(1.522, 1.512, y) * 0.5);
+}
+/** Regard un peu perdu : chaque pupille part de son côté. */
+function eyeColor(x, y, z) {
+  const s = Math.sign(x);
+  const n = [(x * s - EYE[0]) / 0.034, (y - EYE[1]) / 0.036, (z - EYE[2]) / 0.034];
+  const to = s > 0 ? [0.72, 0.3, 0.63] : [0.66, -0.28, 0.7];
+  const l = Math.hypot(...n) * Math.hypot(...to);
+  const cos = (n[0] * to[0] + n[1] * to[1] + n[2] * to[2]) / l;
+  return blend(WHITE, BLACK, step(0.8, 0.86, cos));
+}
+
+// ---- peau de triangles (surface nets) ----
+const position = [];
+const normal = [];
+const colour = [];
+const index = [];
+function skin(f, color, [x0, y0, z0], [x1, y1, z1], h) {
+  const [nx, ny, nz] = [x1 - x0, y1 - y0, z1 - z0].map((v) => Math.ceil(v / h) + 1);
+  const at = (i, j, k) => i + nx * (j + ny * k);
+  const v = new Float32Array(nx * ny * nz);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) v[at(i, j, k)] = f(x0 + i * h, y0 + j * h, z0 + k * h);
+  const id = new Int32Array(v.length).fill(-1);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let n = 0;
+    const p = [0, 0, 0];
+    for (const [a, b] of EDGES) {
+      const [va, vb] = [v[at(i + a[0], j + a[1], k + a[2])], v[at(i + b[0], j + b[1], k + b[2])]];
+      if (va < 0 === vb < 0) continue;
+      const t = va / (va - vb);
+      for (let c = 0; c < 3; c++) p[c] += mix(a[c], b[c], t);
+      n++;
+    }
+    if (!n) continue;
+    const q = [x0 + (i + p[0] / n) * h, y0 + (j + p[1] / n) * h, z0 + (k + p[2] / n) * h];
+    const e = 0.002;
+    const g = [f(q[0] + e, q[1], q[2]) - f(q[0] - e, q[1], q[2]), f(q[0], q[1] + e, q[2]) - f(q[0], q[1] - e, q[2]), f(q[0], q[1], q[2] + e) - f(q[0], q[1], q[2] - e)];
+    const l = Math.hypot(...g) || 1;
+    id[at(i, j, k)] = position.length / 3;
+    position.push(...q);
+    normal.push(...g.map((c) => c / l));
+    colour.push(...color(...q));
+  }
+  const quad = (a, b, c, d, flip) => index.push(...(flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d]));
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const s = v[at(i, j, k)] < 0;
+    if (s !== v[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
+    if (s !== v[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s);
+    if (s !== v[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
+  }
+}
+const EDGES = [];
+for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) EDGES.push([a, a | bit].map((c) => [c & 1, (c >> 1) & 1, c >> 2]));
+
+skin(coat, coatColor, [-0.17, 1.49, -0.2], [0.17, 1.98, 0.43], 0.0078);
+skin(mane, () => DARK, [-0.09, 1.44, -0.28], [0.09, 1.93, 0.18], 0.0085);
+skin(eyes, eyeColor, [-0.135, 1.69, 0.07], [0.135, 1.78, 0.16], 0.005);
+skin(teeth, () => IVORY, [-0.05, 1.505, 0.25], [0.05, 1.575, 0.38], 0.004);
+
+const count = position.length / 3;
+if (count > 65535) throw new Error(`trop de sommets : ${count}`);
+const layout = {};
+const chunks = [];
+let size = 0;
+for (const [key, data] of [
+  // positions en dixièmes de millimètre
+  ['positions', Int16Array.from(position, (v, i) => Math.round((v - (i % 3 === 1 ? 1.7 : 0)) * 10000))],
+  ['indices', Uint16Array.from(index)],
+  ['normals', Int8Array.from(normal, (v) => Math.round(v * 127))],
+  ['shades', Uint8Array.from(colour, Math.round)],
+]) {
+  layout[key] = [size, data.byteLength];
+  const padded = Buffer.alloc(Math.ceil(data.byteLength / 4) * 4);
+  Buffer.from(data.buffer).copy(padded);
+  chunks.push(padded);
+  size += padded.length;
+}
+writeFileSync(`${out}.bin`, Buffer.concat(chunks));
+writeFileSync(`${out}.json`, JSON.stringify({ layout, colors: [], counts: [index.length] }));
+console.log(`${count} sommets, ${index.length / 3} triangles, ${(size / 1024).toFixed(0)} Ko`);

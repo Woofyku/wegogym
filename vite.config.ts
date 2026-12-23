@@ -32,7 +32,7 @@ export default defineConfig({
           scope: './',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#141A45',
+          background_color: '#FFFFFF',
           theme_color: '#141A45',
           // appui long sur l'icône (Android)
           shortcuts: [

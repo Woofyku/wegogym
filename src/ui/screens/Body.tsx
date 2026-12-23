@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { BODY_PARTS, BODY_PART_LABEL, bodyStat, newBodyEntry } from '../../domain/body';
 import type { BodyEntry, BodyPart } from '../../domain/types';
@@ -29,9 +30,9 @@ function WeightChart({ entries }: { entries: BodyEntry[] }) {
   const Y = (v: number): number => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
   const cur = pts.find((p) => p.id === sel) ?? pts.at(-1)!;
   return (
-    <section className="card" aria-label="Weight chart">
-      <div className="row between" style={{ marginBottom: 6 }}><h2 className="sep-title">Weight</h2><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{cur.weightKg}</span> <span className="muted small">kg</span></span></div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Body weight, ${pts.length} measurements, from ${kg[0]} to ${kg.at(-1)} kilograms`}>
+    <section className="card" aria-label={t('Weight chart')}>
+      <div className="row between" style={{ marginBottom: 6 }}><h2 className="sep-title">{t('Weight')}</h2><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{cur.weightKg}</span> <span className="muted small">{t('kg')}</span></span></div>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t('Body weight, {0} measurements, from {1} to {2} kilograms', pts.length, kg[0]!, kg.at(-1)!)}>
         {levels.map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(v)} y2={Y(v)} /><text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{v}</text></g>)}
         <text x={PAD.l} y={H - 6}>{dayMonth(pts[0]!.date)}</text>
         <text x={W - PAD.r} y={H - 6} textAnchor="end">{dayMonth(pts.at(-1)!.date)}</text>
@@ -39,7 +40,7 @@ function WeightChart({ entries }: { entries: BodyEntry[] }) {
         {pts.map((p) => (
           <g key={p.id}>
             <circle className={p.id === cur.id ? 'new' : 'pt'} cx={X(p.date)} cy={Y(p.weightKg!)} r={p.id === cur.id ? 6 : 4} />
-            <circle cx={X(p.date)} cy={Y(p.weightKg!)} r="14" fill="transparent" tabIndex={0} role="button" aria-label={`${dayMonth(p.date)}: ${p.weightKg} kilograms`} style={{ cursor: 'pointer' }} onClick={() => setSel(p.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(p.id)} />
+            <circle cx={X(p.date)} cy={Y(p.weightKg!)} r="14" fill="transparent" tabIndex={0} role="button" aria-label={t('{0}: {1} kilograms', dayMonth(p.date), p.weightKg!)} style={{ cursor: 'pointer' }} onClick={() => setSel(p.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(p.id)} />
           </g>
         ))}
       </svg>
@@ -56,53 +57,53 @@ export function Body() {
   return (
     <div className="screen">
       <header className="top">
-        <div className="topbar"><BackButton to={href()} /><button type="button" className="btn sm primary" onClick={() => setSheet({ entry: null })}><Icon name="plus" size={16} /> Add</button></div>
-        <h1 className="page-title">Body</h1>
+        <div className="topbar"><BackButton to={href()} /><button type="button" className="btn sm primary" onClick={() => setSheet({ entry: null })}><Icon name="plus" size={16} /> {t('Add')}</button></div>
+        <h1 className="page-title">{t('Body')}</h1>
         {weight && (
           <div>
-            <span className="big-number">{weight.value}<small>kg</small></span>
-            {weight.change !== null && <div className="muted" style={{ marginTop: 6 }}>{signed(weight.change)} kg since {dayMonth(weight.since!)}</div>}
+            <span className="big-number">{weight.value}<small>{t('kg')}</small></span>
+            {weight.change !== null && <div className="muted" style={{ marginTop: 6 }}>{signed(weight.change)} {t('kg since')} {dayMonth(weight.since!)}</div>}
           </div>
         )}
       </header>
       {data.body.length === 0 && (
         <>
-          <Empty>No measurement yet.</Empty>
-          <button type="button" className="btn primary big" onClick={() => setSheet({ entry: null })}>Add my weight</button>
+          <Empty>{t('No measurement yet.')}</Empty>
+          <button type="button" className="btn primary big" onClick={() => setSheet({ entry: null })}>{t('Add my weight')}</button>
         </>
       )}
       <WeightChart entries={data.body} />
       {parts.length > 0 && (
         <div className="grid2">
           {parts.map(({ p, s }) => (
-            <section key={p} className="card" aria-label={BODY_PART_LABEL[p]}>
-              <span className="eyebrow">{BODY_PART_LABEL[p]}</span>
-              <div><span className="wt" style={{ fontSize: 24 }}>{s.value}</span> <span className="muted small">cm</span></div>
-              {s.change !== null && <span className="muted small">{signed(s.change)} since {dayMonth(s.since!)}</span>}
+            <section key={p} className="card" aria-label={t(`${BODY_PART_LABEL[p]}|body`)}>
+              <span className="eyebrow">{t(`${BODY_PART_LABEL[p]}|body`)}</span>
+              <div><span className="wt" style={{ fontSize: 24 }}>{s.value}</span> <span className="muted small">{t('cm')}</span></div>
+              {s.change !== null && <span className="muted small">{signed(s.change)} {t('since')} {dayMonth(s.since!)}</span>}
             </section>
           ))}
         </div>
       )}
       {data.body.length > 0 && (
         <>
-          <h2 className="section-title">Measurements</h2>
+          <h2 className="section-title">{t('Measurements')}</h2>
           <div className="card flush divided">
             {data.body.slice(0, 60).map((e) => (
               <div key={e.id} className="row" style={{ padding: '8px 6px 8px 14px' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className="eyebrow">{longDay(e.date)}</span><br />
-                  {e.weightKg !== null && <span style={{ marginRight: 12 }}><span className="wt">{e.weightKg}</span> <span className="muted small">kg</span></span>}
-                  <span className="muted small">{BODY_PARTS.filter((p) => e.parts[p] !== undefined).map((p) => `${BODY_PART_LABEL[p]} ${e.parts[p]}`).join(' · ')}</span>
+                  {e.weightKg !== null && <span style={{ marginRight: 12 }}><span className="wt">{e.weightKg}</span> <span className="muted small">{t('kg')}</span></span>}
+                  <span className="muted small">{BODY_PARTS.filter((p) => e.parts[p] !== undefined).map((p) => `${t(`${BODY_PART_LABEL[p]}|body`)} ${e.parts[p]}`).join(' · ')}</span>
                 </span>
-                <button type="button" className="icon-btn plain" aria-label={`Edit ${dayMonth(e.date)}`} onClick={() => setSheet({ entry: e })}><Icon name="pencil" size={18} /></button>
-                <button type="button" className="icon-btn plain" aria-label={`Delete ${dayMonth(e.date)}`} onClick={() => setDel(e)}><Icon name="trash" size={18} /></button>
+                <button type="button" className="icon-btn plain" aria-label={t('Edit {0}', dayMonth(e.date))} onClick={() => setSheet({ entry: e })}><Icon name="pencil" size={18} /></button>
+                <button type="button" className="icon-btn plain" aria-label={t('Delete {0}', dayMonth(e.date))} onClick={() => setDel(e)}><Icon name="trash" size={18} /></button>
               </div>
             ))}
           </div>
         </>
       )}
       {sheet && <BodySheet entry={sheet.entry} onClose={() => setSheet(null)} />}
-      {del && <ConfirmSheet title="Delete this measurement?" text={longDay(del.date)} confirm="Delete" onClose={() => setDel(null)} onConfirm={async () => { await repo.deleteBody(del.id); await reload(); setDel(null); toast('Measurement deleted'); }} />}
+      {del && <ConfirmSheet title={t('Delete this measurement?')} text={longDay(del.date)} confirm={t('Delete')} onClose={() => setDel(null)} onConfirm={async () => { await repo.deleteBody(del.id); await reload(); setDel(null); toast(t('Measurement deleted')); }} />}
     </div>
   );
 }
@@ -124,17 +125,17 @@ function BodySheet({ entry, onClose }: { entry: BodyEntry | null; onClose: () =>
     if (entry && entry.id !== r.entry.id) await repo.deleteBody(entry.id);
     await reload();
     onClose();
-    toast('Measurement saved');
+    toast(t('Measurement saved'));
   };
   return (
-    <Sheet title={entry ? 'Edit measurement' : 'New measurement'} onClose={onClose}>
-      <label className="field"><span>Weight (kg)</span><input className="input num" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} aria-label="Body weight in kilograms" /></label>
-      <label className="field"><span>Date</span><input className="input" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></label>
-      <span className="eyebrow">Measurements in cm (optional)</span>
+    <Sheet title={entry ? t('Edit measurement') : t('New measurement')} onClose={onClose}>
+      <label className="field"><span>{t('Weight (kg)')}</span><input className="input num" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} aria-label={t('Body weight in kilograms')} /></label>
+      <label className="field"><span>{t('Date')}</span><input className="input" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></label>
+      <span className="eyebrow">{t('Measurements in cm (optional)')}</span>
       <div className="grid2">
-        {BODY_PARTS.map((p) => <label key={p} className="field"><span>{BODY_PART_LABEL[p]}</span><input className="input num" inputMode="decimal" value={parts[p] ?? ''} onChange={(e) => setParts((x) => ({ ...x, [p]: e.target.value }))} /></label>)}
+        {BODY_PARTS.map((p) => <label key={p} className="field"><span>{t(`${BODY_PART_LABEL[p]}|body`)}</span><input className="input num" inputMode="decimal" value={parts[p] ?? ''} onChange={(e) => setParts((x) => ({ ...x, [p]: e.target.value }))} /></label>)}
       </div>
-      <button type="button" className="btn primary big" onClick={() => void save()}>Save</button>
+      <button type="button" className="btn primary big" onClick={() => void save()}>{t('Save')}</button>
     </Sheet>
   );
 }

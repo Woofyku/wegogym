@@ -1,3 +1,4 @@
+import { t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { muscleLabel, setPrefix } from '../../domain/format';
 import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
@@ -12,6 +13,8 @@ import { dayLabel, dayMonth, longDay, todayISO, weekRange } from '../lib/time';
 
 const tons = (kg: number): string => `${(kg / 1000).toFixed(1)} t`;
 type Metric = 'volume' | 'sessions' | 'sets';
+const WEEKLY = { volume: 'Weekly volume', sessions: 'Weekly sessions', sets: 'Weekly sets' } as const;
+const TAB = { volume: 'Volume|tab', sessions: 'Sessions|tab', sets: 'Sets|tab' } as const;
 
 export function History() {
   const { data, history } = useStore();
@@ -33,43 +36,43 @@ export function History() {
 
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>History</h1>{history.length > 0 && <a className="btn sm" href={href('month')}>Month in review</a>}</div></header>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('History')}</h1>{history.length > 0 && <a className="btn sm" href={href('month')}>{t('Month in review')}</a>}</div></header>
       {history.length === 0 ? (
-        <Empty>No workout yet. Finish a workout or <a className="link" href={href('import')}>import your notebooks</a>.</Empty>
+        <Empty>{t('No workout yet. Finish a workout or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>
       ) : (
         <>
-          <div className="chips scroll" role="group" aria-label="Filter by playlist">
-            <button type="button" className={`chip${pl === 'all' ? ' on' : ' outline'}`} aria-pressed={pl === 'all'} onClick={() => setPl('all')}>All</button>
+          <div className="chips scroll" role="group" aria-label={t('Filter by playlist')}>
+            <button type="button" className={`chip${pl === 'all' ? ' on' : ' outline'}`} aria-pressed={pl === 'all'} onClick={() => setPl('all')}>{t('All')}</button>
             {data.playlists.map((p) => <button key={p.id} type="button" className={`chip${pl === p.id ? ' on' : ' outline'}`} aria-pressed={pl === p.id} onClick={() => setPl(p.id)}>{p.name}</button>)}
           </div>
-          <section className="card" aria-label="Weekly totals">
-            <div className="sep-title" style={{ marginBottom: 8 }}>Weekly {metric}</div>
+          <section className="card" aria-label={t('Weekly totals')}>
+            <div className="sep-title" style={{ marginBottom: 8 }}>{t(WEEKLY[metric])}</div>
             <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
-              {(['volume', 'sessions', 'sets'] as Metric[]).map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => setMetric(m)}>{m[0]!.toUpperCase() + m.slice(1)}</button>)}
+              {(['volume', 'sessions', 'sets'] as Metric[]).map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => setMetric(m)}>{t(TAB[m])}</button>)}
             </div>
             <div className="bars">
               {weeks.map((w) => (
-                <button key={w.weekStart} type="button" className={w.weekStart === weekEnd ? 'cur' : ''} style={{ height: `${Math.max(4, (value(w) / max) * 100)}%` }} aria-label={`Week of ${weekRange(w.weekStart, addDays(w.weekStart, 6))}: ${metric === 'volume' ? tons(w.volume) : value(w)}`} onClick={() => setWeek(w.weekStart)} />
+                <button key={w.weekStart} type="button" className={w.weekStart === weekEnd ? 'cur' : ''} style={{ height: `${Math.max(4, (value(w) / max) * 100)}%` }} aria-label={t('Week of {0}: {1}', weekRange(w.weekStart, addDays(w.weekStart, 6)), metric === 'volume' ? tons(w.volume) : value(w))} onClick={() => setWeek(w.weekStart)} />
               ))}
             </div>
             <div className="row between small muted" style={{ marginTop: 10 }}>
-              <span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))} · {metric === 'volume' ? tons(cur.volume) : `${value(cur)} ${metric}`}</span>
-              <button type="button" className="link" onClick={() => setWeek(cur.weekStart)}>Recap</button>
+              <span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))} · {metric === 'volume' ? tons(cur.volume) : `${value(cur)} ${t(metric)}`}</span>
+              <button type="button" className="link" onClick={() => setWeek(cur.weekStart)}>{t('Recap')}</button>
             </div>
           </section>
 
-          <div className="sep-title">Workouts</div>
+          <div className="sep-title">{t('Workouts')}</div>
           <div className="card flush divided">
             {filtered.slice(0, shown).map((s) => {
               const r = recaps.get(s.id)!;
               return (
                 <a key={s.id} className="list-row" href={href('history', s.id)}>
                   <span className="meta">
-                    <span className="eyebrow">{s.date ? longDay(s.date) : 'Notebook · no date'}</span><br />
+                    <span className="eyebrow">{s.date ? longDay(s.date) : t('Notebook · no date')}</span><br />
                     <span className="name" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{s.title}</span>
                   </span>
                   <span style={{ textAlign: 'right' }}>
-                    {r.records.length > 0 && <span className="trophy" aria-label={`${r.records.length} record${r.records.length === 1 ? '' : 's'}`}><Icon name="trophy" size={16} /> </span>}
+                    {r.records.length > 0 && <span className="trophy" aria-label={tn(r.records.length, '{0} record', '{0} records')}><Icon name="trophy" size={16} /> </span>}
                     {r.volume > 0 && <b>{tons(r.volume)}</b>}
                     {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{r.vsPrevious.volumePct}%</div>}
                   </span>
@@ -77,9 +80,9 @@ export function History() {
                 </a>
               );
             })}
-            {filtered.length === 0 && <Empty>No workout for this playlist.</Empty>}
+            {filtered.length === 0 && <Empty>{t('No workout for this playlist.')}</Empty>}
           </div>
-          {filtered.length > shown && <button type="button" className="btn big" onClick={() => setShown((n) => n + 25)}>Show more</button>}
+          {filtered.length > shown && <button type="button" className="btn big" onClick={() => setShown((n) => n + 25)}>{t('Show more')}</button>}
         </>
       )}
       {week && <WeekSheet weekStart={week} sessions={filtered} onClose={() => setWeek(null)} />}
@@ -93,13 +96,13 @@ function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessio
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   return (
     <Sheet title={weekRange(weekStart, addDays(weekStart, 6))} onClose={onClose}>
-      <div className="stat3"><div><b>{d.totals.sessions}</b><span>sessions</span></div><div><b>{d.totals.sets}</b><span>sets</span></div><div><b>{tons(d.totals.volume)}</b><span>volume</span></div></div>
-      {d.sessions.length === 0 && <p className="muted" style={{ margin: 0 }}>No workout this week.</p>}
+      <div className="stat3"><div><b>{d.totals.sessions}</b><span>{t('sessions')}</span></div><div><b>{d.totals.sets}</b><span>{t('sets')}</span></div><div><b>{tons(d.totals.volume)}</b><span>{t('volume')}</span></div></div>
+      {d.sessions.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('No workout this week.')}</p>}
       {d.sessions.map(({ session, recap }) => (
         <a key={session.id} href={href('history', session.id)} className="card stack" style={{ textDecoration: 'none', color: 'inherit', gap: 6 }}>
           <span className="eyebrow">{session.date ? dayLabel(session.date) : ''}</span>
           <b style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{session.title}</b>
-          <span className="muted small">{recap.exerciseCount} exercises · {recap.workSets} sets · {tons(recap.volume)}</span>
+          <span className="muted small">{recap.exerciseCount} {t('exercises')} · {recap.workSets} {t('sets')} · {tons(recap.volume)}</span>
           {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} /></span>)}</span></span>)}
         </a>
       ))}
@@ -111,27 +114,27 @@ export function SessionDetail({ id }: { id: string }) {
   const { data, history, repo, reload, toast } = useStore();
   const s = data.sessions.find((x) => x.id === id);
   const [del, setDel] = useState(false);
-  if (!s) return <div className="screen"><h1 className="page-title">Workout not found</h1><a className="btn primary" href={href('history')}>Back to history</a></div>;
+  if (!s) return <div className="screen"><h1 className="page-title">{t('Workout not found')}</h1><a className="btn primary" href={href('history')}>{t('Back to history')}</a></div>;
   const r = sessionRecap(s, data.exercises, history);
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   return (
     <div className="screen">
       <header className="top">
-      <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label="Delete workout" onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
+      <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label={t('Delete workout')} onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
       <h1 className="page-title">{s.title}</h1>
-      <span className="muted" style={{ marginTop: -6 }}>{s.date ? longDay(s.date) : 'Notebook'}</span>
-      <section className="stat3" style={{ textAlign: 'left' }} aria-label="Recap">
-        <div><b>{r.durationMin ?? '–'}</b><span>min</span></div>
-        <div><b>{r.workSets}</b><span>sets</span></div>
-        <div><b>{tons(r.volume)}</b><span>volume</span></div>
+      <span className="muted" style={{ marginTop: -6 }}>{s.date ? longDay(s.date) : t('Notebook')}</span>
+      <section className="stat3" style={{ textAlign: 'left' }} aria-label={t('Recap')}>
+        <div><b>{r.durationMin ?? '–'}</b><span>{t('min')}</span></div>
+        <div><b>{r.workSets}</b><span>{t('sets')}</span></div>
+        <div><b>{tons(r.volume)}</b><span>{t('volume')}</span></div>
       </section>
       </header>
-      {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% volume vs {dayMonth(r.vsPrevious.date)}</p>}
+      {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% {t('volume vs')} {dayMonth(r.vsPrevious.date)}</p>}
       {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
       {r.records.length > 0 && (
-        <section className="card stack" aria-label="Records">
-          <span className="sep-title">Records</span>
-          {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{x.value}</span> kg <span className="muted small">(was {x.previous})</span></span></div>)}
+        <section className="card stack" aria-label={t('Records')}>
+          <span className="sep-title">{t('Records')}</span>
+          {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{x.value}</span> {t('kg')} <span className="muted small">{t('(was')} {x.previous})</span></span></div>)}
         </section>
       )}
       {s.exercises.map((e, i) => (
@@ -149,8 +152,8 @@ export function SessionDetail({ id }: { id: string }) {
         </section>
       ))}
       {s.notes.map((n, i) => <p key={i} className="card muted" style={{ margin: 0 }}>{n}</p>)}
-      {del && <ConfirmSheet title="Delete this workout?" text="It disappears from your history and your statistics." confirm="Delete workout" onClose={() => setDel(false)} onConfirm={async () => { await repo.deleteSession(s.id); await reload(); toast('Workout deleted'); go('history'); }} />}
-      <button type="button" className="btn big ghost" onClick={() => back(['history'])}>Close</button>
+      {del && <ConfirmSheet title={t('Delete this workout?')} text={t('It disappears from your history and your statistics.')} confirm={t('Delete workout')} onClose={() => setDel(false)} onConfirm={async () => { await repo.deleteSession(s.id); await reload(); toast(t('Workout deleted')); go('history'); }} />}
+      <button type="button" className="btn big ghost" onClick={() => back(['history'])}>{t('Close')}</button>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
+import { fitMask, HORSE, horseMask, maskTips, wear } from './horse'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 
@@ -49,6 +50,8 @@ interface Loaded {
   body: THREE.BufferGeometry
   props: [joint: number | null, object: THREE.Object3D][]
   parts: THREE.Mesh[]
+  mask: THREE.Mesh
+  camera: Framing
 }
 
 /** Plays one exercise at a time in a canvas. */
@@ -136,11 +139,12 @@ export class ExercisePlayer {
     const request = (this.request = new AbortController())
     const clip = await this.library.clip(id, sex, request.signal)
     const { rig, prop, stationary } = clip.header
-    const [bones, moving, fixed, texture] = await Promise.all([
+    const [bones, moving, fixed, texture, horse] = await Promise.all([
       this.library.rig(rig),
       prop ? this.library.equipment(prop) : null,
       stationary ? this.library.equipment(stationary) : null,
       this.texture(sex),
+      this.library.equipment(HORSE),
     ])
     if (request.signal.aborted) return false
     const skin = new Skin(clip, bones)
@@ -175,7 +179,17 @@ export class ExercisePlayer {
     }
     if (clip.header.shadows) group.add(floor(clip.header.shadows))
     this.scene.add(group)
-    this.loaded = { skin, group, body, props, parts }
+    const mask = horseMask(horse)
+    group.add(mask)
+    // Le masque dépasse la tête : on recule un peu si une oreille sort du cadre pendant le mouvement.
+    const tips = []
+    for (let i = 0; i < 8; i++) {
+      skin.pose(Math.floor((i * skin.frames) / 8))
+      const bone = skin.headBone()
+      wear(mask, bone.matrix, bone.spine)
+      tips.push(...maskTips(mask))
+    }
+    this.loaded = { skin, group, body, props, parts, mask, camera: fitMask(clip.header.camera, tips) }
 
     this.clock = 0
     this.last = 0
@@ -184,7 +198,7 @@ export class ExercisePlayer {
     this.wrong = false
     this.muscle = 0
     this.opacity = opacity.map((o) => 0.8 * o)
-    this.home = this.view(clip.header.camera)
+    this.home = this.view(this.loaded.camera)
     this.controls.autoRotate = !still()
     this.look(this.home)
     this.draw()
@@ -337,7 +351,7 @@ export class ExercisePlayer {
 
   private draw() {
     if (!this.loaded) return
-    const { skin, body, props, parts } = this.loaded
+    const { skin, body, props, parts, mask } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
@@ -354,6 +368,8 @@ export class ExercisePlayer {
       if (joint === null) object.position.copy(skin.bar)
       else skin.hold(joint, object.position, object.quaternion)
     }
+    const bone = skin.headBone()
+    wear(mask, bone.matrix, bone.spine)
     parts.forEach((part, i) => stretch(part, skin.ends, 6 * i))
     this.options.onFrame?.(this.frame)
   }
@@ -436,7 +452,7 @@ export class ExercisePlayer {
     this.camera.updateProjectionMatrix()
     const header = this.loaded?.skin.clip.header
     if (header) {
-      this.home = this.view(header.camera)
+      this.home = this.view(this.loaded.camera)
       const guide = this.mistake && header.guides?.[this.mistake.region]
       this.move = null
       this.look(guide ? this.view(guide) : this.home)

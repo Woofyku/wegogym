@@ -4,7 +4,7 @@ import { isRealDate } from './runs';
 import type { BodyEntry, BodyPart } from './types';
 
 export const BODY_PARTS: readonly BodyPart[] = ['waist', 'hips', 'chest', 'arm', 'thigh', 'calf'];
-export const BODY_PART_LABEL: Record<BodyPart, string> = { waist: 'Waist', hips: 'Hips', chest: 'Chest', arm: 'Arm', thigh: 'Thigh', calf: 'Calf' };
+export const BODY_PART_LABEL = { waist: 'Waist', hips: 'Hips', chest: 'Chest', arm: 'Arm', thigh: 'Thigh', calf: 'Calf' } as const satisfies Record<BodyPart, string>;
 
 export type BodyResult = { ok: true; entry: BodyEntry } | { ok: false; error: string };
 export interface BodyInput {

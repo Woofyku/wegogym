@@ -268,6 +268,13 @@ export class Skin {
     rotation(this.now, k, turn)
   }
 
+  /** L'articulation qui porte la tête, dans la pose du moment (ajout WE GO GYM, pour le masque). */
+  headBone(): { matrix: Float64Array; spine: boolean } {
+    const head = this.joints.findIndex((j) => j.name === 'head')
+    const index = head < 0 ? this.joints.findIndex((j) => j.name === 'spine') : head
+    return { matrix: this.now.subarray(12 * index, 12 * index + 12), spine: head < 0 }
+  }
+
   private depthAt(mode: string, frame: number, weights: Weights) {
     const value = (this.timings.get(mode) ?? this.depth)[frame]
     // Lift the bar clear of the head before it changes sides.

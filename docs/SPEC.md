@@ -33,10 +33,12 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Course à pied | Suivi à part : sorties (date, distance et durée facultatives), objectif de sorties par semaine (`weeklyRuns`, 1 à 7), ligne **Running** sur l'accueil |
 | Accueil | Semaine et jours choisis, **combien de fois chaque muscle est travaillé** cette semaine (points seulement, pas de colonne de séries), course, **les 3 premiers exos de la prochaine séance** (dernières séries, charge conseillée : `nextPreview`), objectifs de charge en barres segmentées |
 | Playlists | Créer, modifier, supprimer ; **tags de muscles** modifiables (par défaut déduits des exos) ; trois deltoïdes distincts : Front / Lateral / Rear delts |
-| Interface | **Entièrement en anglais** ; sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
+| Langue | **Français ou anglais**, au choix dans les réglages ; sans choix, celle du téléphone. Les **noms d'exos restent en anglais** dans les deux. Textes dans `src/i18n` : la clé est le texte anglais, une traduction oubliée ne compile pas. Étapes d'exécution françaises : `src/domain/library-info.fr.ts` |
+| Apparence | **Claire par défaut**, Nuit, ou Comme le téléphone (réglages) |
+| Interface | sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Cliquables : une barre de semaine ouvre le récap des séances de la semaine ; un point de courbe d'exo ouvre la séance correspondante |
-| Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. Embarqués, aucun appel à un autre site |
-| Design | Charte **G « Midnight »** : bleu nuit + violet, aplats sans dégradé, mode nuit automatique, cartes arrondies (voir `design/CHARTE.md`) |
+| Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. Embarqués, aucun appel à un autre site. Le mannequin porte un **masque de cheval** (`scripts/build-horse.mjs`, `src/player/horse.ts`) |
+| Design | Charte **G « Midnight »** : bleu nuit + violet, sur fond blanc, aplats sans dégradé, nuit au choix, cartes arrondies (voir `design/CHARTE.md`) |
 | Hébergement | GitHub + GitHub Pages, CI |
 
 ## 2. Grammaire du carnet
@@ -119,11 +121,12 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 
 1. ✅ Cadrage
 2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
-3. ✅ Charte **G « Midnight »** en **cartes arrondies**, jour et nuit ; ✅ modèles 3D des exos
+3. ✅ Charte **G « Midnight »** (fond blanc) en **cartes arrondies**, jour et nuit ; ✅ modèles 3D des exos
 3b. ✅ Domaine : échelons de poids (stack Basic-Fit, haltères), objectifs par échelon, plus de `+` poids poulie, aperçu de la prochaine séance, réglage machine éditable
 4. ✅ UI de la V1 (React, 6 écrans + import + réglages, composants testés)
 5. ✅ E2E mobile (Playwright : parcours, hors-ligne, aucune requête externe, accessibilité axe) ; CI ; publication GitHub Pages (workflow prêt, à activer dans les réglages du dépôt) ; Lighthouse et tests visuels : plus tard
 6. ✅ Same as last, disques, records, chrono, bilan du mois, corps, rappel de sauvegarde, raccourcis
+6b. ✅ Français / anglais, apparence claire par défaut, masque de cheval
 7. Phase 2 : nutrition
 
 ## 8. Questions ouvertes

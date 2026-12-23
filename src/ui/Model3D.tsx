@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Exercise } from '../domain/types';
 import { exerciseImageUrl, exerciseModel } from './components';
@@ -57,9 +58,9 @@ export function Model3D({ ex }: { ex: Exercise }) {
   };
   return (
     <div className={`model${ready ? ' ready' : ''}`}>
-      <img src={poster} alt={`${ex.name} illustration`} decoding="async" />
+      <img src={poster} alt={t('{0} illustration', ex.name)} decoding="async" />
       <canvas key={clip} ref={canvas} aria-hidden="true" />
-      {ready && <button type="button" className="icon-btn" aria-label={playing ? 'Pause animation' : 'Play animation'} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={18} /></button>}
+      {ready && <button type="button" className="icon-btn" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={18} /></button>}
     </div>
   );
 }

@@ -345,9 +345,15 @@ async function noViolation(page: Page, where: string) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessibilité (axe), ${scheme === 'light' ? 'jour' : 'nuit'}`, () => {
-    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+    test.use({ reducedMotion: 'reduce' });
+    const look = async (page: Page) => {
+      await page.goto('/#/settings');
+      await page.getByRole('button', { name: scheme === 'light' ? 'Light' : 'Night' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    };
     test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
+      await look(page);
       for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/settings', '/#/import']) {
         await page.goto(hash);
         await expect(page.locator('.top')).toBeVisible();
@@ -357,7 +363,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
     test('playlist, séance, disques, record et chrono', async ({ page }) => {
       await importNotebooks(page);
-      await page.goto('/#/settings');
+      await look(page);
       await page.getByRole('button', { name: '2:00' }).click();
       await page.goto('/#/playlists');
       await page.getByRole('link', { name: /pekdo/i }).first().click();
@@ -444,5 +450,55 @@ test.describe('performance perçue', () => {
     await page.reload();
     await expect(page.getByText('Last workout')).toBeVisible();
     expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+test.describe('téléphone en français', () => {
+  test.use({ locale: 'fr-FR', colorScheme: 'dark', reducedMotion: 'reduce' });
+  test('l’appli s’ouvre en français et en clair ; une séance complète, sans déborder ni appeler ailleurs', async ({ page }) => {
+    const net = watchNetwork(page);
+    await page.goto('/');
+    await expect(page.getByText('Dernière séance')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    const white = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await white()).toBe('rgb(255, 255, 255)');
+    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/settings', '/#/import']) {
+      await page.goto(hash);
+      await expect(page.locator('.top')).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `largeur de ${hash}`).toBeLessThanOrEqual(0);
+      await noViolation(page, hash);
+    }
+    // la barre du téléphone suit l'écran : blanche partout, bleu nuit sur l'accueil
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#(fff|ffffff)$/);
+    await page.goto('/#/');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141a45');
+
+    await page.goto('/#/playlists');
+    await page.getByRole('link', { name: /pekdo/i }).first().click();
+    await page.getByRole('button', { name: 'Démarrer cette séance' }).click();
+    await page.getByRole('button', { name: 'Série', exact: true }).click();
+    await page.getByRole('button', { name: 'Série de travail' }).click();
+    await page.getByLabel('Série 1 reps').fill('8');
+    await page.getByLabel('Série 1 poids en kilos').fill('22,5');
+    await page.getByRole('button', { name: 'Enregistrer Série 1' }).click();
+    await expect(page.getByRole('button', { name: 'Modifier Série 1' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'largeur de la séance').toBeLessThanOrEqual(0);
+    await noViolation(page, 'séance');
+    expect(net.external).toEqual([]);
+    expect(net.errors).toEqual([]);
+  });
+  test('« comme le téléphone » suit le mode nuit, et le choix survit au rechargement', async ({ page }) => {
+    await page.goto('/#/settings');
+    await page.getByRole('button', { name: 'Comme le téléphone' }).click();
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await bg()).toBe('rgb(15, 16, 23)');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Comme le téléphone' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await bg()).toBe('rgb(15, 16, 23)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    expect(await bg()).toBe('rgb(255, 255, 255)');
+    await page.getByRole('button', { name: 'English' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   });
 });

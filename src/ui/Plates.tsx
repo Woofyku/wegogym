@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { BARS, defaultBar, plateLoad } from '../domain/plates';
 import type { Exercise } from '../domain/types';
@@ -16,7 +17,7 @@ export function useBar(ex: Exercise): number | null {
 export function platesText(kg: number | null, bar: number | null): string | null {
   const l = kg === null || bar === null ? null : plateLoad(kg, bar);
   if (!l) return null;
-  return l.side.length === 0 ? 'Bar only' : `${l.side.join(' + ')} per side`;
+  return l.side.length === 0 ? t('Bar only') : t('{0} per side', l.side.join(' + '));
 }
 
 /** Disques à mettre de chaque côté : on tape le total, le dessin suit. */
@@ -27,26 +28,26 @@ export function PlatesSheet({ ex, initial, onClose, onUse }: { ex: Exercise; ini
   const kg = parseWeightInput(text);
   const load = kg == null ? null : plateLoad(kg, bar);
   return (
-    <Sheet title="Plates" onClose={onClose}>
-      <label className="field"><span>Total weight (kg)</span><input className="input num" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
-      <div className="field"><span>Bar</span>
-        <div className="chips" role="group" aria-label="Bar weight">
-          {BARS.map((b) => <button key={b} type="button" className={`chip${b === bar ? ' on' : ' outline'}`} aria-pressed={b === bar} onClick={() => void saveSettings({ bars: { ...data.settings.bars, [ex.equipment ?? 'barbell']: b } })}>{b === 0 ? 'No bar' : `${b} kg`}</button>)}
+    <Sheet title={t('Plates')} onClose={onClose}>
+      <label className="field"><span>{t('Total weight (kg)')}</span><input className="input num" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <div className="field"><span>{t('Bar')}</span>
+        <div className="chips" role="group" aria-label={t('Bar weight')}>
+          {BARS.map((b) => <button key={b} type="button" className={`chip${b === bar ? ' on' : ' outline'}`} aria-pressed={b === bar} onClick={() => void saveSettings({ bars: { ...data.settings.bars, [ex.equipment ?? 'barbell']: b } })}>{b === 0 ? t('No bar') : t('{0} kg', b)}</button>)}
         </div>
       </div>
       {load ? (
         <>
-          <div className="barbell" role="img" aria-label={load.side.length === 0 ? 'Empty bar' : `Each side: ${load.side.join(', ')} kilograms`}>
+          <div className="barbell" role="img" aria-label={load.side.length === 0 ? t('Empty bar') : t('Each side: {0} kilograms', load.side.join(', '))}>
             <span className="shaft" /><span className="stop" />
             {load.side.map((p, i) => <span key={i} className={`plate${p < 5 ? ' small' : ''}`} style={{ height: 40 + Math.min(p, 20) * 3.6, width: p >= 10 ? 28 : p >= 5 ? 24 : 30 }}>{p}</span>)}
             <span className="shaft" style={{ flex: '0 1 24px' }} />
           </div>
           <div className="plate-sum">{platesText(kg!, bar)}</div>
-          {load.missing > 0 && <p className="muted" style={{ margin: 0, textAlign: 'center' }}>That makes {load.total} kg: {load.missing} kg short.</p>}
-          <button type="button" className="btn primary big" onClick={() => onUse(String(load.total))}>Use {load.total} kg</button>
+          {load.missing > 0 && <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{t('That makes {0} kg: {1} kg short.', load.total, load.missing)}</p>}
+          <button type="button" className="btn primary big" onClick={() => onUse(String(load.total))}>{t('Use')} {load.total} {t('kg')}</button>
         </>
       ) : (
-        <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{kg == null ? 'Type the total weight.' : `The bar alone weighs ${bar} kg.`}</p>
+        <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{kg == null ? t('Type the total weight.') : t('The bar alone weighs {0} kg.', bar)}</p>
       )}
     </Sheet>
   );

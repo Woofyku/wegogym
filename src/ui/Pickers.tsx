@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import { searchExercises } from '../domain/exercise-search';
 import { equipmentLabel, muscleLabel } from '../domain/format';
@@ -16,10 +17,10 @@ export function ExercisePicker({ title, onPick, onClose, exclude = [] }: { title
     <Sheet title={title} onClose={onClose}>
       <div className="search">
         <Icon name="search" size={18} />
-        <input className="input" type="search" placeholder="Search" aria-label="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" type="search" placeholder={t('Search')} aria-label={t('Search exercises')} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="card flush divided" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
-        {list.length === 0 && <div className="empty">No exercise found.</div>}
+        {list.length === 0 && <div className="empty">{t('No exercise found.')}</div>}
         {list.map((e) => (
           <button key={e.id} type="button" className="list-row" onClick={() => onPick(e)}>
             <ExerciseImage ex={e} />

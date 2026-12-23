@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { addSlot, newPlaylist } from '../../src/domain/playlist-editor';
 import { setTemplateDay } from '../../src/domain/planning';
 import type { Repo } from '../../src/data/repo';
+import { setLang } from '../../src/i18n';
+import { applyLastLook } from '../../src/ui/lib/settings';
 import { stopRest } from '../../src/ui/lib/rest';
 import { toISODate, todayISO } from '../../src/ui/lib/time';
 import { mkSession, mkSet } from '../helpers/factories';
@@ -250,5 +252,66 @@ describe('raccourci « Start workout »', () => {
     await repo.ensureLibrary();
     mount(repo, '#/start');
     expect(await screen.findByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+  });
+});
+
+describe('langue et apparence', () => {
+  afterEach(() => {
+    localStorage.clear();
+    setLang('en');
+  });
+  it('le français se choisit dans les réglages, change tout de suite et reste au retour', async () => {
+    const user = userEvent.setup();
+    const repo = await setup();
+    const view = mount(repo, '#/settings');
+    await user.click(await screen.findByRole('button', { name: 'Français' }));
+    expect(await screen.findByRole('heading', { name: 'Réglages' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('fr');
+    act(() => { window.location.hash = '#/'; });
+    expect(await screen.findByRole('button', { name: /démarrer la séance/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Historique' })).toBeInTheDocument();
+    view.unmount();
+    setLang('en');
+    mount(repo, '#/exercises/lib-bench-press');
+    expect(await screen.findByText('Meilleur poids')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bench press' })).toBeInTheDocument(); // le nom des exos ne change pas
+    // retour à l'anglais
+    act(() => { window.location.hash = '#/settings'; });
+    await user.click(await screen.findByRole('button', { name: 'English' }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  });
+  it('une erreur de la logique s’affiche en français', async () => {
+    const user = userEvent.setup();
+    const repo = await setup();
+    await repo.setSetting('language', 'fr');
+    mount(repo, '#/body');
+    await user.click(await screen.findByRole('button', { name: /ajouter mon poids/i }));
+    await user.type(screen.getByLabelText('Poids du corps en kilos'), '5');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Le poids doit être entre 20 et 400 kg.')).toBeInTheDocument();
+  });
+  it('apparence claire par défaut ; le choix est gardé et relu avant le premier affichage', async () => {
+    const user = userEvent.setup();
+    const repo = await setup();
+    mount(repo, '#/settings');
+    expect(await screen.findByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    await user.click(screen.getByRole('button', { name: 'Night' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await waitFor(async () => expect(await repo.getSetting('theme', null)).toBe('dark'));
+    document.documentElement.dataset.theme = 'light';
+    applyLastLook();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    localStorage.setItem('wegogym-look', '<img> nope');
+    applyLastLook();
+    expect([document.documentElement.lang, document.documentElement.dataset.theme]).toEqual(['en', 'light']);
+  });
+  it('des réglages abîmés dans la base reviennent aux valeurs par défaut', async () => {
+    const repo = await setup();
+    await repo.setSetting('language', 'xx');
+    await repo.setSetting('theme', 42);
+    mount(repo, '#/settings');
+    expect(await screen.findByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

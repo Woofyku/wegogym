@@ -1,3 +1,4 @@
+import { t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { muscleLabel } from '../../domain/format';
 import { activeMonths, isMonthKey, monthOf, monthReview, shiftMonth } from '../../domain/month';
@@ -23,7 +24,7 @@ export function Month({ month }: { month: string | undefined }) {
     setBusy(true);
     try {
       const blob = await monthImage(r, nameOf);
-      if (!blob) return toast('This phone cannot create the image.', true);
+      if (!blob) return toast(t('This phone cannot create the image.'), true);
       const file = new File([blob], `wegogym-${key}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] }).catch((e: unknown) => {
@@ -32,7 +33,7 @@ export function Month({ month }: { month: string | undefined }) {
         });
       } else {
         download(blob, file.name);
-        toast('Image downloaded');
+        toast(t('Image downloaded'));
       }
     } finally {
       setBusy(false);
@@ -45,57 +46,57 @@ export function Month({ month }: { month: string | undefined }) {
         <div className="topbar">
           <BackButton to={href('history')} />
           <span className="row" style={{ gap: 8 }}>
-            {key > first && <a className="icon-btn" href={href('month', shiftMonth(key, -1))} aria-label="Previous month"><Icon name="back" /></a>}
-            {key < now && <a className="icon-btn" href={href('month', shiftMonth(key, 1))} aria-label="Next month"><Icon name="chevron" /></a>}
+            {key > first && <a className="icon-btn" href={href('month', shiftMonth(key, -1))} aria-label={t('Previous month')}><Icon name="back" /></a>}
+            {key < now && <a className="icon-btn" href={href('month', shiftMonth(key, 1))} aria-label={t('Next month')}><Icon name="chevron" /></a>}
           </span>
         </div>
         <h1 className="page-title">{monthName(key)}</h1>
-        <div className="stat3" style={{ textAlign: 'left' }} aria-label="Totals" role="group">
-          <div><b>{r.sessions}</b><span>{r.sessions === 1 ? 'workout' : 'workouts'}{r.vsPrevious && ` (${signed(r.vsPrevious.sessions)})`}</span></div>
-          <div><b>{r.sets}</b><span>sets</span></div>
-          <div><b>{(r.volume / 1000).toFixed(1)} t</b><span>volume{r.vsPrevious?.volumePct != null && ` (${signed(r.vsPrevious.volumePct)}%)`}</span></div>
+        <div className="stat3" style={{ textAlign: 'left' }} aria-label={t('Totals')} role="group">
+          <div><b>{r.sessions}</b><span>{r.sessions === 1 ? t('workout') : t('workouts')}{r.vsPrevious && ` (${signed(r.vsPrevious.sessions)})`}</span></div>
+          <div><b>{r.sets}</b><span>{t('sets')}</span></div>
+          <div><b>{(r.volume / 1000).toFixed(1)} t</b><span>{t('volume')}{r.vsPrevious?.volumePct != null && ` (${signed(r.vsPrevious.volumePct)}%)`}</span></div>
         </div>
       </header>
 
       {r.sessions === 0 && r.runs === 0 ? (
-        <Empty>No workout this month.</Empty>
+        <Empty>{t('No workout this month.')}</Empty>
       ) : (
         <>
-          <button type="button" className="btn primary big" disabled={busy} onClick={() => void share()}><Icon name="share" size={20} /> Share this month</button>
+          <button type="button" className="btn primary big" disabled={busy} onClick={() => void share()}><Icon name="share" size={20} /> {t('Share this month')}</button>
           {r.progress.length > 0 && (
-            <section className="card stack" aria-label="Progress">
-              <h2 className="sep-title">Heavier than ever</h2>
+            <section className="card stack" aria-label={t('Progress')}>
+              <h2 className="sep-title">{t('Heavier than ever')}</h2>
               {r.progress.map((p) => (
                 <a key={p.exerciseId} className="row between" href={href('exercises', p.exerciseId)} style={{ textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>
                   <span>{nameOf(p.exerciseId)}</span>
-                  <span style={{ whiteSpace: 'nowrap' }}><span className="muted small">{p.from} → </span><span className="wt">{p.to}</span> <span className="muted small">kg</span></span>
+                  <span style={{ whiteSpace: 'nowrap' }}><span className="muted small">{p.from} → </span><span className="wt">{p.to}</span> <span className="muted small">{t('kg')}</span></span>
                 </a>
               ))}
             </section>
           )}
           {r.bestLift && (
-            <section className="card row between" aria-label="Best estimated 1RM">
-              <span><span className="eyebrow">Best estimated 1RM</span><br /><b>{nameOf(r.bestLift.exerciseId)}</b></span>
-              <span style={{ whiteSpace: 'nowrap' }}><span className="wt" style={{ fontSize: 24 }}>{r.bestLift.oneRepMax}</span> <span className="muted small">kg</span></span>
+            <section className="card row between" aria-label={t('Best estimated 1RM')}>
+              <span><span className="eyebrow">{t('Best estimated 1RM')}</span><br /><b>{nameOf(r.bestLift.exerciseId)}</b></span>
+              <span style={{ whiteSpace: 'nowrap' }}><span className="wt" style={{ fontSize: 24 }}>{r.bestLift.oneRepMax}</span> <span className="muted small">{t('kg')}</span></span>
             </section>
           )}
           {r.muscles.length > 0 && (
-            <section className="card" aria-label="Sets per muscle">
-              <h2 className="sep-title" style={{ marginBottom: 6 }}>Sets per muscle</h2>
+            <section className="card" aria-label={t('Sets per muscle')}>
+              <h2 className="sep-title" style={{ marginBottom: 6 }}>{t('Sets per muscle')}</h2>
               {r.muscles.map((m) => <div key={m.muscle} className="hbar"><span>{muscleLabel(m.muscle)}</span><i style={{ width: `${(m.sets / r.muscles[0]!.sets) * 100}%` }} /><span>{m.sets}</span></div>)}
             </section>
           )}
           {r.forgotten.length > 0 && (
-            <section className="card stack" aria-label="Not trained this month">
-              <h2 className="sep-title">Not trained this month</h2>
+            <section className="card stack" aria-label={t('Not trained this month')}>
+              <h2 className="sep-title">{t('Not trained this month')}</h2>
               <div className="chips">{r.forgotten.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}</div>
             </section>
           )}
           {(r.runs > 0 || r.bodyWeight || r.minutes > 0) && (
-            <section className="card flush divided" aria-label="Also this month">
-              {r.minutes > 0 && <div className="row between"><span>Time in the gym</span><b>{Math.floor(r.minutes / 60)} h {String(r.minutes % 60).padStart(2, '0')}</b></div>}
-              {r.runs > 0 && <div className="row between"><span>Running</span><b>{r.runs} run{r.runs === 1 ? '' : 's'}{r.km > 0 && ` · ${r.km} km`}</b></div>}
-              {r.bodyWeight && <div className="row between"><span>Body weight</span><b>{r.bodyWeight.from} → {r.bodyWeight.to} kg</b></div>}
+            <section className="card flush divided" aria-label={t('Also this month')}>
+              {r.minutes > 0 && <div className="row between"><span>{t('Time in the gym')}</span><b>{Math.floor(r.minutes / 60)} h {String(r.minutes % 60).padStart(2, '0')}</b></div>}
+              {r.runs > 0 && <div className="row between"><span>{t('Running')}</span><b>{tn(r.runs, '{0} run', '{0} runs')}{r.km > 0 && ' · ' + t('{0} km', r.km)}</b></div>}
+              {r.bodyWeight && <div className="row between"><span>{t('Body weight')}</span><b>{r.bodyWeight.from} → {r.bodyWeight.to} {t('kg')}</b></div>}
             </section>
           )}
         </>
