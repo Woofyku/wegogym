@@ -10,6 +10,6 @@ npm test             # tests de domaine, composants, sécurité, performance
 npm run test:e2e     # parcours mobile Playwright (build de production)
 ```
 
-Première utilisation : **Settings → Import notebooks** (fichiers `.docx` ou `.txt`), puis choisir ses jours d'entraînement sur l'accueil.
+Premier lancement : les carnets de `fixtures/notes/` sont **embarqués** et importés automatiquement, une seule fois (dépôt public, choix assumé) ; « Delete all my data » ne les réimporte pas. Il reste à choisir ses jours d'entraînement sur l'accueil. D'autres carnets : **Settings → Import notebooks** (`.docx` ou `.txt`).
 
 Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.md`](docs/TESTING.md) (tests), [`docs/design/CHARTE.md`](docs/design/CHARTE.md) (charte graphique).

@@ -8,7 +8,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 |---|---|
 | Plateforme | PWA installable, fonctionne hors-ligne |
 | Données | Local d'abord (IndexedDB). Export/import JSON. Synchro cloud : plus tard |
-| Import | Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
+| Import | **Premier lancement : les 7 carnets embarqués sont importés automatiquement** (une seule fois, `src/seed.ts`) ; import manuel toujours possible. Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
 | `+` | **Supprimé** : plus de poids poulie. Un `+` dans un carnet reste seulement dans la note de la série |
 | Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg de 10 à 50 kg, `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
 | Lecture | `1x 12 (39+)` = 12 reps à 39+ kg (ancien style) ; `1x 40 (6)` = 40 kg × 6 reps (récent) |

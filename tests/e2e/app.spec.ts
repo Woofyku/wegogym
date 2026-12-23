@@ -21,12 +21,9 @@ function watchNetwork(page: Page) {
   return { external, errors };
 }
 
+/** Les carnets sont embarqués : ils sont importés tout seuls au premier lancement. */
 async function importNotebooks(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Import my notebooks' }).click();
-  await page.getByLabel('Notebook files').setInputFiles(noteFiles());
-  await expect(page.getByLabel('Import summary')).toBeVisible();
-  await page.getByRole('button', { name: /^Import \d+ workouts$/ }).click();
   await expect(page.getByText('Last workout')).toBeVisible();
 }
 
@@ -81,6 +78,22 @@ test.describe('smoke', () => {
       await page.getByRole('navigation').getByRole('link', { name: tab }).click();
       await expect(page.getByRole('navigation').getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page');
     }
+  });
+});
+
+test.describe('premier lancement', () => {
+  test('les carnets sont déjà là, sans import ; après « Delete all », rien n’est réimporté', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Last workout')).toBeVisible();
+    await page.goto('/#/history');
+    expect(await page.locator('a.list-row').count()).toBeGreaterThan(10);
+    await page.goto('/#/settings');
+    await page.getByRole('button', { name: /delete all my data/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^delete all my data$/i }).click();
+    await expect(page.getByText('All data deleted')).toBeVisible();
+    await page.reload();
+    await page.goto('/#/history');
+    await expect(page.locator('a.list-row')).toHaveCount(0);
   });
 });
 

@@ -141,3 +141,24 @@ describe('historique', () => {
     expect(await screen.findByLabelText('Recap')).toBeInTheDocument();
   });
 });
+
+describe('premier lancement', () => {
+  it('importe les carnets embarqués une seule fois, même après rechargement', async () => {
+    const { importDocuments } = await import('../../src/domain/import/importer');
+    const { allFixtures } = await import('../helpers/fixtures');
+    const { render } = await import('@testing-library/react');
+    const { StoreProvider } = await import('../../src/ui/store');
+    const { App } = await import('../../src/ui/App');
+    const repo = freshRepo();
+    const seed = allFixtures();
+    window.location.hash = '';
+    const first = render(<StoreProvider repo={repo} seed={seed}><App /></StoreProvider>);
+    expect(await screen.findByText(/last workout/i)).toBeInTheDocument();
+    const n = (await repo.listSessions()).length;
+    expect(n).toBe(importDocuments(seed).stats.sessions);
+    first.unmount();
+    render(<StoreProvider repo={repo} seed={seed}><App /></StoreProvider>);
+    await screen.findByText(/last workout/i);
+    expect((await repo.listSessions()).length).toBe(n);
+  });
+});

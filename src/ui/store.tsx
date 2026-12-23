@@ -1,3 +1,4 @@
+import { importDocuments, type ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
@@ -46,7 +47,7 @@ const isFinished = (s: Session): boolean => s.source === 'import' || s.endedAt !
 let sharedRepo: Repo | null = null;
 const defaultRepo = (): Repo => (sharedRepo ??= createRepo(new WegogymDB()));
 
-export function StoreProvider({ children, repo: given }: { children: ReactNode; repo?: Repo }) {
+export function StoreProvider({ children, repo: given, seed }: { children: ReactNode; repo?: Repo; seed?: ImportInput[] }) {
   const repo = useMemo(() => given ?? defaultRepo(), [given]);
   const [data, setData] = useState<AppData | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -69,6 +70,11 @@ export function StoreProvider({ children, repo: given }: { children: ReactNode; 
     (async () => {
       try {
         await repo.ensureLibrary();
+        // premier lancement : import automatique des carnets embarqués (une seule fois)
+        if (seed && seed.length > 0 && !(await repo.getSetting('seeded', false))) {
+          if ((await repo.listSessions()).length === 0) await repo.applyImport(importDocuments(seed));
+          await repo.setSetting('seeded', true);
+        }
         const d = await load();
         if (live) setData(d);
       } catch (e) {
@@ -78,7 +84,7 @@ export function StoreProvider({ children, repo: given }: { children: ReactNode; 
     return () => {
       live = false;
     };
-  }, [repo, load]);
+  }, [repo, load, seed]);
 
   const toast = useCallback((text: string, error = false) => {
     const id = ++seq.current;

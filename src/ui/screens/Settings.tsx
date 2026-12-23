@@ -56,7 +56,7 @@ export function Settings() {
           <button type="button" className="btn danger big" onClick={() => void restore('replace')}>Replace my data</button>
         </Sheet>
       )}
-      {wipe && <ConfirmSheet title="Delete everything?" text="All workouts, playlists and settings are erased from this phone. Export a backup first if unsure." confirm="Delete all my data" onClose={() => setWipe(false)} onConfirm={async () => { await repo.wipeAll(); await repo.ensureLibrary(); await reload(); setWipe(false); toast('All data deleted'); go(); }} />}
+      {wipe && <ConfirmSheet title="Delete everything?" text="All workouts, playlists and settings are erased from this phone. Export a backup first if unsure." confirm="Delete all my data" onClose={() => setWipe(false)} onConfirm={async () => { await repo.wipeAll(); await repo.ensureLibrary(); await repo.setSetting('seeded', true); await reload(); setWipe(false); toast('All data deleted'); go(); }} />}
     </div>
   );
 }

@@ -4,11 +4,12 @@ import './ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+import { SEED_NOTEBOOKS } from './seed';
 import { StoreProvider } from './ui/store';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider>
+    <StoreProvider seed={SEED_NOTEBOOKS}>
       <App />
     </StoreProvider>
   </StrictMode>,
