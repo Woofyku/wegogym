@@ -471,7 +471,7 @@ test.describe('téléphone en français', () => {
     await page.goto('/#/settings');
     await page.getByRole('button', { name: 'Comme le téléphone' }).click();
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe('rgb(15, 16, 23)');
+    await expect.poll(bg).toBe('rgb(15, 16, 23)'); // l'apparence suit l'enregistrement du choix
     await page.reload();
     await expect(page.getByRole('button', { name: 'Comme le téléphone' })).toHaveAttribute('aria-pressed', 'true');
     expect(await bg()).toBe('rgb(15, 16, 23)');
