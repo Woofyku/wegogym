@@ -129,9 +129,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     async (patch: Partial<Settings>) => {
       const next = { ...current.current, ...patch } as Settings;
       current.current = next;
-      applyLook(next);
-      setData((d) => (d ? { ...d, settings: next } : d));
+      // enregistré d'abord, montré ensuite : ce qu'on voit survit même si l'appli est fermée aussitôt
       await storeSettings(repo, patch);
+      applyLook(current.current);
+      setData((d) => (d ? { ...d, settings: current.current! } : d));
     },
     [repo],
   );

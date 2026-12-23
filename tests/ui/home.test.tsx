@@ -161,4 +161,17 @@ describe('accueil à la main', () => {
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Stuck exercises' })).toBeChecked());
     expect(screen.queryByRole('button', { name: 'Back to the original order' })).toBeNull();
   });
+  it('base occupée : le changement ne s’affiche qu’une fois enregistré, jamais avant', async () => {
+    const repo = await setup(0);
+    let write = () => {};
+    const real = repo.setSetting;
+    vi.spyOn(repo, 'setSetting').mockImplementation((k, v) => new Promise((done) => { write = () => void real(k, v).then(done); }));
+    mount(repo, '#/home');
+    await user.click(await screen.findByRole('button', { name: 'Move Meals up' }));
+    const rows = () => screen.getAllByRole('checkbox').map((x) => x.closest('label')!.textContent);
+    expect(rows().indexOf('Meals')).toBe(3);
+    write();
+    await waitFor(() => expect(rows().indexOf('Meals')).toBe(2));
+    expect(await repo.getSetting<{ order: string[] }>('home', { order: [] })).toMatchObject({ order: expect.arrayContaining(['meals']) });
+  });
 });
