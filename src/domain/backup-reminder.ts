@@ -1,6 +1,6 @@
 /** Rappel de sauvegarde : tout est sur le téléphone, on propose un fichier de temps en temps. Fonctions pures. */
 import { addDays } from './planning';
-import type { Session } from './types';
+import type { Meal, Session } from './types';
 
 /** Horodatages ISO ; null = jamais. */
 export interface BackupState {
@@ -9,6 +9,7 @@ export interface BackupState {
 }
 
 export const REMIND_AFTER_WORKOUTS = 3;
+export const REMIND_AFTER_MEALS = 10;
 export const REMIND_AFTER_DAYS = 14;
 export const SNOOZE_DAYS = 7;
 
@@ -18,11 +19,15 @@ const day = (iso: string): string => iso.slice(0, 10);
 export const unsavedWorkouts = (sessions: readonly Session[], lastAt: string | null): number =>
   sessions.filter((s) => s.source === 'app' && s.endedAt !== null && (lastAt === null || s.endedAt > lastAt)).length;
 
-/** Nombre de séances non sauvegardées s'il faut le rappeler maintenant, sinon 0. */
-export function backupDue(sessions: readonly Session[], b: BackupState, now: string): number {
-  const n = unsavedWorkouts(sessions, b.lastAt);
-  if (n < REMIND_AFTER_WORKOUTS) return 0;
-  if (b.snoozedAt !== null && day(now) < addDays(day(b.snoozedAt), SNOOZE_DAYS)) return 0;
-  if (b.lastAt !== null && day(now) < addDays(day(b.lastAt), REMIND_AFTER_DAYS)) return 0;
+/** Repas notés depuis la dernière sauvegarde (date et heure du téléphone). */
+export const unsavedMeals = (meals: readonly Meal[], lastAt: string | null): number =>
+  meals.filter((m) => lastAt === null || new Date(`${m.date}T${m.time}:59`).getTime() > Date.parse(lastAt)).length;
+
+/** Ce qui n'est pas sauvegardé s'il faut le rappeler maintenant, sinon null. */
+export function backupDue(sessions: readonly Session[], meals: readonly Meal[], b: BackupState, now: string): { workouts: number; meals: number } | null {
+  const n = { workouts: unsavedWorkouts(sessions, b.lastAt), meals: unsavedMeals(meals, b.lastAt) };
+  if (n.workouts < REMIND_AFTER_WORKOUTS && n.meals < REMIND_AFTER_MEALS) return null;
+  if (b.snoozedAt !== null && day(now) < addDays(day(b.snoozedAt), SNOOZE_DAYS)) return null;
+  if (b.lastAt !== null && day(now) < addDays(day(b.lastAt), REMIND_AFTER_DAYS)) return null;
   return n;
 }

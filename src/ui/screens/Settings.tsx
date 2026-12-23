@@ -25,7 +25,7 @@ export function Settings() {
   const [pending, setPending] = useState<string | null>(null);
   const [wipe, setWipe] = useState(false);
 
-  const exportAll = useBackup();
+  const backup = useBackup();
   const [safe, setSafe] = useState<boolean | null>(null);
   useEffect(() => {
     void navigator.storage?.persisted?.().then(setSafe, () => setSafe(false));
@@ -34,7 +34,12 @@ export function Settings() {
   const pick = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > BACKUP_MAX_BYTES) return toast(t('This file is too large for a backup.'), true);
-    setPending(await f.text());
+    try {
+      setPending(await f.text());
+    } catch {
+      // fichier resté dans le nuage, ou déplacé entre-temps
+      toast(t('This file cannot be read. Download it to the phone first.'), true);
+    }
   };
   const restore = async (mode: 'merge' | 'replace') => {
     if (pending === null) return;
@@ -66,16 +71,19 @@ export function Settings() {
           {REST_CHOICES.map((n) => <button key={n} type="button" className={`chip${data.settings.restSeconds === n ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === n} onClick={() => void saveSettings({ restSeconds: n })}>{clock(n)}</button>)}
         </div>
       </section>
+      <a className="card row between" href={href('home')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="home" /><b>{t('My home screen')}</b></span><Icon name="chevron" size={18} /></a>
       <AiSettings />
       <section className="card flush divided">
         <a className="list-row" href={href('import')}><Icon name="upload" /><span className="meta"><span className="name">{t('Import notebooks')}</span><br /><span className="sub">{t('Word (.docx) or text files')}</span></span><Icon name="chevron" size={18} /></a>
-        <button type="button" className="list-row" onClick={() => void exportAll()}><Icon name="download" /><span className="meta"><span className="name">{t('Export a backup')}</span><br /><span className="sub">{last ? t('Last one: {0}', dayMonth(toISODate(new Date(last)))) : t('Everything in one file')}</span></span></button>
+        {backup.canSend && <button type="button" className="list-row" disabled={backup.busy} onClick={() => void backup.send()}><Icon name="share" /><span className="meta"><span className="name">{t('Send a backup')}</span><br /><span className="sub">{t('Drive, iCloud, mail…')}</span></span></button>}
+        <button type="button" className="list-row" disabled={backup.busy} onClick={() => void backup.save()}><Icon name="download" /><span className="meta"><span className="name">{t('Export a backup')}</span><br /><span className="sub">{last ? t('Last one: {0}', dayMonth(toISODate(new Date(last)))) : t('Everything in one file')}</span></span></button>
         <button type="button" className="list-row" onClick={() => fileRef.current?.click()}><Icon name="upload" /><span className="meta"><span className="name">{t('Restore a backup')}</span><br /><span className="sub">{t('Merge into, or replace, your data')}</span></span></button>
         <div className="list-row" style={{ cursor: 'default' }}><Icon name="shield" /><span className="meta"><span className="name">{t('Protected storage')}</span><br /><span className="sub">{safe ? t('On: the phone will not clear your workouts') : t('Not granted by the browser yet')}</span></span>{safe === false && <button type="button" className="btn sm" onClick={async () => { const ok = await protectStorage(); setSafe(ok); if (!ok) toast(t('The browser said no for now. Installing the app on your home screen helps.'), true); }}>{t('Turn on')}</button>}</div>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label={t('Backup file')} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept="application/json,.json,text/plain,.txt" hidden aria-label={t('Backup file')} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </section>
       <p className="muted small" style={{ margin: 0 }}>{data.exercises.length} {t('exercises')} · {data.playlists.length} {t('playlists')} · {data.sessions.length} {t('workouts. Your data stays on this phone.')} <a className="link" href={`${import.meta.env.BASE_URL}models/LICENSE.txt`}>{t('3D models licence')}</a></p>
       <button type="button" className="btn big danger" onClick={() => setWipe(true)}><Icon name="trash" size={18} /> {t('Delete all my data')}</button>
+      {backup.sheet}
       {pending !== null && (
         <Sheet title={t('Restore a backup')} onClose={() => setPending(null)}>
           <button type="button" className="btn primary big" onClick={() => void restore('merge')}>{t('Merge with my data')}</button>

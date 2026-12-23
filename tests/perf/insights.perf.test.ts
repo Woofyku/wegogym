@@ -3,6 +3,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { LIBRARY } from '../../src/domain/library';
 import { exerciseSeries, homeSummary, sessionRecap, weeklySeries } from '../../src/domain/insights';
 import { emptyPlan, setTemplateDay } from '../../src/domain/planning';
+import { plateaus } from '../../src/domain/plateau';
+import { weekReview } from '../../src/domain/week-review';
 import type { Session } from '../../src/domain/types';
 import { mkPlaylist, mkSession, mkSet } from '../helpers/factories';
 import { budget, time } from '../helpers/perf';
@@ -33,6 +35,13 @@ describe('performance des résumés', () => {
     const { ms, value } = await time(() => homeSummary({ plan, sessions, exercises, playlists, today: '2026-12-01' }));
     expect(value.lastSession).not.toBeNull();
     expect(ms).toBeLessThan(budget(1500));
+  });
+
+  it('stagnation et bilan de la semaine < 500 ms chacun', async () => {
+    const at = { sessions, exercises, playlists: [], today: '2026-12-01' };
+    expect((await time(() => plateaus(at))).ms).toBeLessThan(budget(500));
+    const week = { ...at, weekStart: '2026-11-30', plan: emptyPlan(), runs: [], body: [], meals: [], intakes: [] };
+    expect((await time(() => weekReview(week))).ms).toBeLessThan(budget(500));
   });
 
   it('récap d’une séance < 500 ms', async () => {

@@ -1,5 +1,5 @@
 import { dec, t, tn } from '../../i18n';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { formatWeight, muscleLabel } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
@@ -7,18 +7,24 @@ import { addDays, setTemplateDay, setWeekDays, setWeeklyRuns, trainingDays } fro
 import { newRun } from '../../domain/runs';
 import { backupDue } from '../../domain/backup-reminder';
 import { bodyStat } from '../../domain/body';
+import type { HomeBlock } from '../../domain/home-layout';
 import { monthOf, shiftMonth } from '../../domain/month';
+import { plateaus } from '../../domain/plateau';
 import { currentExercise } from '../../domain/session-builder';
 import { playlistMuscles } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
+import { weekReview, weekToReview } from '../../domain/week-review';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { HomeMeals } from '../Meal';
 import { Icon, Mark } from '../icons';
+import { PlateauRow } from '../Plateau';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
 import { useStore } from '../store';
 import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, uid, weekRange, weekdayShort } from '../lib/time';
+
+const STUCK_SHOWN = 3;
 
 export function Home() {
   const store = useStore();
@@ -34,8 +40,13 @@ export function Home() {
 
   const start = useStartWorkout();
   const backup = useBackup();
-  const unsaved = backupDue(data.sessions, data.settings.backup, nowISO());
+  const unsaved = backupDue(data.sessions, data.meals, data.settings.backup, nowISO());
   const weight = bodyStat(data.body, 'weight');
+  const stuck = useMemo(() => plateaus({ ...data, sessions: history, today }).slice(0, STUCK_SHOWN), [data, history, today]);
+  const nameOf = (id: string): string => byId.get(id)?.name ?? '';
+  // le dimanche, la semaine qui se termine ; le lundi, celle d'hier
+  const reviewWeek = weekToReview(today, summary.weekStart);
+  const weekDone = reviewWeek !== null && !weekReview({ ...data, sessions: history, weekStart: reviewWeek, today }).empty ? reviewWeek : null;
   // les premiers jours du mois : le bilan du mois d'avant
   const lastMonth = shiftMonth(monthOf(today), -1);
   const review = dayOfMonth(today) <= 7 && history.some((x) => x.date?.startsWith(lastMonth));
@@ -68,6 +79,138 @@ export function Home() {
 
   const week = summary.week;
   const quota = summary.quota;
+
+  const blocks: Record<HomeBlock, ReactNode> = {
+    first: summary.nextPreview.length > 0 && (
+        <>
+          <h2 className="section-title">
+            {t('First exercises')}
+            {summary.next && <a href={href('playlists', summary.next.playlistId)}>{t('See all')} {data.playlists.find((p) => p.id === summary.next!.playlistId)?.slots.length}</a>}
+          </h2>
+          <div className="card flush divided">
+            {summary.nextPreview.map((it) => {
+              const ex = byId.get(it.exerciseId);
+              if (!ex) return null;
+              return (
+                <a key={it.exerciseId} className="next-item" href={href('exercises', it.exerciseId)} style={{ padding: '10px 14px' }}>
+                  <ExerciseImage ex={ex} />
+                  <div className="meta">
+                    <div className="name">{it.name}</div>
+                    <div className="last">
+                      {it.lastSets.length === 0 ? <span className="muted">{t('New exercise')}</span> : it.lastSets.map((s, i) => <RepsWeight key={i} s={s} />)}
+                    </div>
+                  </div>
+                  {it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
+                    <div className="up" aria-label={t('Increase to {0} kilograms', it.suggestion.weight)}><Icon name="up" size={14} stroke={2.5} /><b>{formatWeight(it.suggestion.weight)}</b> {t('kg')}</div>
+                  ) : it.suggestion?.action === 'add_reps' && it.suggestion.reps !== null ? (
+                    <div className="muted small" style={{ textAlign: 'right' }}>{t('Aim')} {it.suggestion.reps} {t('reps')}</div>
+                  ) : null}
+                </a>
+              );
+            })}
+          </div>
+        </>
+      ),
+    stuck: stuck.length > 0 && (
+      <>
+        <h2 className="section-title">{t('Stuck exercises')}</h2>
+        <div className="card flush divided">{stuck.map((p) => <PlateauRow key={p.exerciseId} plateau={p} nameOf={nameOf} />)}</div>
+      </>
+    ),
+    week: (
+      <>
+      <h2 className="section-title"><span>{t('This week')} <span className="muted small" style={{ fontWeight: 500 }}>{weekRange(summary.weekStart, addDays(summary.weekStart, 6))}</span></span><a href={href('week', summary.weekStart)}>{t('Review')}</a></h2>
+      <section className="card" aria-label={t('This week')}>
+        <div className="week">
+          {week.days.map((d) => {
+            const first = d.planned[0];
+            const trained = history.some((s) => s.date === d.date);
+            const status = first?.status ?? (trained ? 'done' : d.date === today ? 'today' : null);
+            const chosen = trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
+            const name = first ? data.playlists.find((p) => p.id === first.playlistId)?.name : undefined;
+            const state = status === 'done' ? 'done' : status === 'today' ? 'today' : chosen || status === 'upcoming' ? 'upcoming' : status === 'missed' ? 'missed' : 'none';
+            return (
+              <div key={d.date} className={`d${d.date === today ? ' today' : ''}`}>
+                <span>{weekdayInitials()[d.weekday]}</span>
+                <span className={`dot-state ${state}`} role="img" aria-label={`${dayOfMonth(d.date)}: ${t(`${state}|day`)}${name ? `, ${name}` : ''}`}>{dayOfMonth(d.date)}</span>
+                {week.days.some((x) => x.planned.length > 0) && <span className="plan-name">{name ?? ''}</span>}
+              </div>
+            );
+          })}
+        </div>
+        {quota && (
+          <>
+            <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '12px 0' }} />
+            <div className="row between">
+              <span><b>{quota.done}</b> {t('of')} {quota.target} {t('sessions')}</span>
+              <button type="button" className="link" onClick={() => setSheet('days')}>{t('Edit days')}</button>
+            </div>
+            <div style={{ marginTop: 8 }}><Segments total={quota.target} on={Math.min(quota.done, quota.target)} label={t('{0} of {1} sessions done', quota.done, quota.target)} thick /></div>
+          </>
+        )}
+        {!quota && (
+          <div className="row between" style={{ marginTop: 10 }}>
+            <span className="muted small">{t('No training days chosen.')}</span>
+            <button type="button" className="link" onClick={() => setSheet('days')}>{t('Choose days')}</button>
+          </div>
+        )}
+      </section>
+      </>
+    ),
+    meals: <HomeMeals />,
+    muscles: worked.length + waiting.length > 0 && (
+      <>
+      <h2 className="section-title">{t('Muscles')}</h2>
+      <section className="card flush divided" aria-label={t('Muscles this week')}>
+        {worked.map((m) => (
+          <div key={m.muscle} className="freq">
+            <span>{muscleLabel(m.muscle)}</span>
+            <span className="pips" role="img" aria-label={tn(m.sessions, '{0} session', '{0} sessions')}>{Array.from({ length: Math.max(4, m.sessions) }, (_, i) => <i key={i} className={i < m.sessions ? 'on' : ''} />)}</span>
+          </div>
+        ))}
+        {waiting.map((m) => (
+          <div key={m} className="freq zero">
+            <span>{muscleLabel(m)}</span>
+            <span className="pips" role="img" aria-label={t('not yet this week')}>{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</span>
+          </div>
+        ))}
+      </section>
+      </>
+    ),
+    run: (
+      <section className="card flush" aria-label={t('Running')}>
+        <div className="freq">
+          <span>{t('Running')}</span>
+          <span className="row" style={{ gap: 10 }}>
+            <span className="pips" role="img" aria-label={t('{0} of {1} runs', summary.runs?.done ?? 0, summary.runs?.target ?? 2)}>
+              {Array.from({ length: Math.max(summary.runs?.target ?? 2, summary.runs?.done ?? 0) }, (_, i) => <i key={i} className={i < (summary.runs?.done ?? 0) ? 'on' : ''} />)}
+            </span>
+            <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label={t('Log a run')} onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
+          </span>
+        </div>
+      </section>
+    ),
+    goals: goals.length > 0 && (
+        <>
+          <h2 className="section-title">{t('Goals')}</h2>
+          <section className="card flush divided" aria-label={t('Goals')}>
+            {goals.map((ex) => <GoalRow key={ex.id} ex={ex} sessions={history} />)}
+          </section>
+        </>
+      ),
+    body: (
+      <a className="card row between" href={href('body')} style={{ textDecoration: 'none', color: 'inherit' }}>
+        <span><span className="eyebrow">{t('Body weight')}</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{dec(weight.value)}</span> <span className="muted small">{t('kg')}{weight.change !== null && ' · ' + t('{0} since {1}', signed(weight.change), dayMonth(weight.since!))}</span></> : <b>{t('Add my weight')}</b>}</span>
+        <Icon name="chevron" />
+      </a>
+    ),
+    last: summary.lastSession && (
+        <a className="card row between" href={href('history', summary.lastSession.id)} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span><span className="eyebrow">{t('Last workout')}</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} {t('sets')} · {dec((summary.lastSession.recap.volume / 1000).toFixed(1))} t</span></span>
+          <Icon name="chevron" />
+        </a>
+      ),
+  };
 
   return (
     <div className="screen">
@@ -105,14 +248,20 @@ export function Home() {
         </section>
       </header>
 
-      {unsaved > 0 && (
+      {unsaved && (
         <section className="card reminder" aria-label={t('Backup reminder')}>
-          <span className="row"><span style={{ color: 'var(--ac)', display: 'flex' }}><Icon name="shield" size={24} /></span><b>{unsaved} {t('workouts not backed up yet')}</b></span>
+          <span className="row"><span style={{ color: 'var(--ac)', display: 'flex' }}><Icon name="shield" size={24} /></span><b>{[unsaved.workouts > 0 && tn(unsaved.workouts, '{0} workout', '{0} workouts'), unsaved.meals > 0 && tn(unsaved.meals, '{0} meal', '{0} meals')].filter(Boolean).join(` ${t('and')} `)} {t('not backed up yet')}</b></span>
           <div className="row">
-            <button type="button" className="btn primary" onClick={() => void backup()}>{t('Save a backup')}</button>
+            <button type="button" className="btn primary" disabled={backup.busy} onClick={() => void backup.send()}>{t('Save a backup')}</button>
             <button type="button" className="btn" onClick={() => void saveSettings({ backup: { ...data.settings.backup, snoozedAt: nowISO() } })}>{t('Later')}</button>
           </div>
         </section>
+      )}
+      {weekDone && (
+        <a className="card row between" href={href('week', weekDone)} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span><span className="eyebrow">{t('Week in review')}</span><br /><b>{weekRange(weekDone, addDays(weekDone, 6))}</b></span>
+          <Icon name="chevron" />
+        </a>
       )}
       {review && (
         <a className="card row between" href={href('month', lastMonth)} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -121,126 +270,14 @@ export function Home() {
         </a>
       )}
 
-      {summary.nextPreview.length > 0 && (
-        <>
-          <h2 className="section-title">
-            {t('First exercises')}
-            {summary.next && <a href={href('playlists', summary.next.playlistId)}>{t('See all')} {data.playlists.find((p) => p.id === summary.next!.playlistId)?.slots.length}</a>}
-          </h2>
-          <div className="card flush divided">
-            {summary.nextPreview.map((it) => {
-              const ex = byId.get(it.exerciseId);
-              if (!ex) return null;
-              return (
-                <a key={it.exerciseId} className="next-item" href={href('exercises', it.exerciseId)} style={{ padding: '10px 14px' }}>
-                  <ExerciseImage ex={ex} />
-                  <div className="meta">
-                    <div className="name">{it.name}</div>
-                    <div className="last">
-                      {it.lastSets.length === 0 ? <span className="muted">{t('New exercise')}</span> : it.lastSets.map((s, i) => <RepsWeight key={i} s={s} />)}
-                    </div>
-                  </div>
-                  {it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
-                    <div className="up" aria-label={t('Increase to {0} kilograms', it.suggestion.weight)}><Icon name="up" size={14} stroke={2.5} /><b>{formatWeight(it.suggestion.weight)}</b> {t('kg')}</div>
-                  ) : it.suggestion?.action === 'add_reps' && it.suggestion.reps !== null ? (
-                    <div className="muted small" style={{ textAlign: 'right' }}>{t('Aim')} {it.suggestion.reps} {t('reps')}</div>
-                  ) : null}
-                </a>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      <h2 className="section-title">{t('This week')} <span className="muted small" style={{ fontWeight: 500 }}>{weekRange(summary.weekStart, addDays(summary.weekStart, 6))}</span></h2>
-      <section className="card" aria-label={t('This week')}>
-        <div className="week">
-          {week.days.map((d) => {
-            const first = d.planned[0];
-            const trained = history.some((s) => s.date === d.date);
-            const status = first?.status ?? (trained ? 'done' : d.date === today ? 'today' : null);
-            const chosen = trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
-            const name = first ? data.playlists.find((p) => p.id === first.playlistId)?.name : undefined;
-            const state = status === 'done' ? 'done' : status === 'today' ? 'today' : chosen || status === 'upcoming' ? 'upcoming' : status === 'missed' ? 'missed' : 'none';
-            return (
-              <div key={d.date} className={`d${d.date === today ? ' today' : ''}`}>
-                <span>{weekdayInitials()[d.weekday]}</span>
-                <span className={`dot-state ${state}`} role="img" aria-label={`${dayOfMonth(d.date)}: ${t(`${state}|day`)}${name ? `, ${name}` : ''}`}>{dayOfMonth(d.date)}</span>
-                {week.days.some((x) => x.planned.length > 0) && <span className="plan-name">{name ?? ''}</span>}
-              </div>
-            );
-          })}
-        </div>
-        {quota && (
-          <>
-            <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '12px 0' }} />
-            <div className="row between">
-              <span><b>{quota.done}</b> {t('of')} {quota.target} {t('sessions')}</span>
-              <button type="button" className="link" onClick={() => setSheet('days')}>{t('Edit days')}</button>
-            </div>
-            <div style={{ marginTop: 8 }}><Segments total={quota.target} on={Math.min(quota.done, quota.target)} label={t('{0} of {1} sessions done', quota.done, quota.target)} thick /></div>
-          </>
-        )}
-        {!quota && (
-          <div className="row between" style={{ marginTop: 10 }}>
-            <span className="muted small">{t('No training days chosen.')}</span>
-            <button type="button" className="link" onClick={() => setSheet('days')}>{t('Choose days')}</button>
-          </div>
-        )}
-      </section>
-
-      <HomeMeals />
-
-      <h2 className="section-title">{t('Muscles')}</h2>
-      <section className="card flush divided" aria-label={t('Muscles this week')}>
-        <div className="freq">
-          <span>{t('Running')}</span>
-          <span className="row" style={{ gap: 10 }}>
-            <span className="pips" role="img" aria-label={t('{0} of {1} runs', summary.runs?.done ?? 0, summary.runs?.target ?? 2)}>
-              {Array.from({ length: Math.max(summary.runs?.target ?? 2, summary.runs?.done ?? 0) }, (_, i) => <i key={i} className={i < (summary.runs?.done ?? 0) ? 'on' : ''} />)}
-            </span>
-            <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label={t('Log a run')} onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
-          </span>
-        </div>
-        {worked.map((m) => (
-          <div key={m.muscle} className="freq">
-            <span>{muscleLabel(m.muscle)}</span>
-            <span className="pips" role="img" aria-label={tn(m.sessions, '{0} session', '{0} sessions')}>{Array.from({ length: Math.max(4, m.sessions) }, (_, i) => <i key={i} className={i < m.sessions ? 'on' : ''} />)}</span>
-          </div>
-        ))}
-        {waiting.map((m) => (
-          <div key={m} className="freq zero">
-            <span>{muscleLabel(m)}</span>
-            <span className="pips" role="img" aria-label={t('not yet this week')}>{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</span>
-          </div>
-        ))}
-      </section>
-
-      {goals.length > 0 && (
-        <>
-          <h2 className="section-title">{t('Goals')}</h2>
-          <section className="card flush divided" aria-label={t('Goals')}>
-            {goals.map((ex) => <GoalRow key={ex.id} ex={ex} sessions={history} />)}
-          </section>
-        </>
-      )}
-
-      <a className="card row between" href={href('body')} style={{ textDecoration: 'none', color: 'inherit' }}>
-        <span><span className="eyebrow">{t('Body weight')}</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{dec(weight.value)}</span> <span className="muted small">{t('kg')}{weight.change !== null && ' · ' + t('{0} since {1}', signed(weight.change), dayMonth(weight.since!))}</span></> : <b>{t('Add my weight')}</b>}</span>
-        <Icon name="chevron" />
-      </a>
-
-      {summary.lastSession && (
-        <a className="card row between" href={href('history', summary.lastSession.id)} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span><span className="eyebrow">{t('Last workout')}</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} {t('sets')} · {dec((summary.lastSession.recap.volume / 1000).toFixed(1))} t</span></span>
-          <Icon name="chevron" />
-        </a>
-      )}
+      {data.settings.home.order.map((id) => !data.settings.home.hidden.includes(id) && <Fragment key={id}>{blocks[id]}</Fragment>)}
+      <a className="btn big ghost" href={href('home')}><Icon name="pencil" size={18} /> {t('Edit my home screen')}</a>
 
       {data.exercises.length > 0 && history.length === 0 && data.playlists.length === 0 && (
         <Empty>{t('No history yet.')} <a className="link" href={href('import')}>{t('Import your notebooks')}</a></Empty>
       )}
 
+      {backup.sheet}
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
       {sheet === 'run' && <RunSheet onClose={() => setSheet(null)} onSaved={async () => { await reload(); }} repoSave={(r) => repo.saveRun(r)} savePlan={async (n) => { const r = setWeeklyRuns(data.plan, n); if (r.ok) await repo.savePlan(r.plan); }} target={data.plan.weeklyRuns} />}
       {sheet === 'start' && (

@@ -82,7 +82,7 @@ test.describe('analyse, scan et compléments', () => {
 });
 
 test.describe('scan avec la caméra', () => {
-  test.use({ permissions: ['camera'] });
+  test.use({ permissions: ['camera'], reducedMotion: 'reduce' }); // sans animation : les couleurs se lisent dès l'ouverture
   test('le code-barres filmé est lu, le produit trouvé et enregistré', async ({ page }) => {
     const net = watchNetwork(page);
     const asked = await fakeServices(page);

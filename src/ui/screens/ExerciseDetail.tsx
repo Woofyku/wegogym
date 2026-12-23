@@ -7,14 +7,16 @@ import { setGoal, goalProgress, goalSteps } from '../../domain/goals';
 import { exerciseSeries } from '../../domain/insights';
 import { bests, roundHalf } from '../../domain/live';
 import { addSlot } from '../../domain/playlist-editor';
+import { plateaus } from '../../domain/plateau';
 import { nextStep, prevStep, nearestStep } from '../../domain/weights';
 import { ConfirmSheet, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { LadderChart } from '../Chart';
 import { Model3D } from '../Model3D';
+import { PlateauCard } from '../Plateau';
 import { Icon } from '../icons';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
-import { dayMonth, nowISO } from '../lib/time';
+import { dayMonth, nowISO, todayISO } from '../lib/time';
 import { ExerciseForm } from './Exercises';
 
 export function ExerciseDetail({ id }: { id: string }) {
@@ -23,6 +25,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   const [sheet, setSheet] = useState<null | 'goal' | 'setup' | 'playlist' | 'edit' | 'delete'>(null);
   const [how, setHow] = useState(false);
   const series = useMemo(() => exerciseSeries(history, id), [history, id]);
+  const plateau = useMemo(() => plateaus({ ...data, sessions: history, today: todayISO() }).find((p) => p.exerciseId === id), [data, history, id]);
   const [selected, setSelected] = useState<string | null>(null);
   if (!ex) return <div className="screen"><h1 className="page-title">{t('Exercise not found')}</h1><a className="btn primary" href={href('exercises')}>{t('Back to exercises')}</a></div>;
 
@@ -84,6 +87,8 @@ export function ExerciseDetail({ id }: { id: string }) {
           {best.oneRepMax > 0 && <div><span className="eyebrow">{t('Estimated 1RM')}</span><div><span className="wt" style={{ fontSize: 26 }}>{formatWeight(roundHalf(best.oneRepMax))}</span> <span className="muted small">{t('kg')}</span></div></div>}
         </section>
       )}
+
+      {plateau && <PlateauCard plateau={plateau} nameOf={(x) => data.exercises.find((e) => e.id === x)?.name ?? ''} />}
 
       <section className="card" aria-label={t('Progress chart')}>
         <h2 className="sep-title" style={{ marginBottom: 10 }}>{t('Heaviest set')}</h2>

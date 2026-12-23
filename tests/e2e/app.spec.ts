@@ -328,7 +328,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
       await look(page);
-      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
         await page.goto(hash);
         await expect(page.locator('.top')).toBeVisible();
         await page.waitForTimeout(300);
@@ -436,7 +436,7 @@ test.describe('téléphone en français', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     const white = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await white()).toBe('rgb(255, 255, 255)');
-    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
       await expect(page.locator('.top')).toBeVisible();
       await page.waitForTimeout(300);
