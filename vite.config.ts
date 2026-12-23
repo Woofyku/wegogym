@@ -41,6 +41,9 @@ export default defineConfig({
           ],
         },
         workbox: {
+          // sans ces deux lignes, une nouvelle version reste en attente derrière l'ancienne (injectRegister: false ne les ajoute pas)
+          skipWaiting: true,
+          clientsClaim: true,
           // les modèles 3D sont gardés au fur et à mesure qu'on les ouvre, pas tous à l'installation (22 Mo)
           globIgnores: ['models/**'],
           runtimeCaching: [

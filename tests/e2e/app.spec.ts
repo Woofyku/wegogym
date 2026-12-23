@@ -1,5 +1,7 @@
-import { readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -269,6 +271,51 @@ test.describe('modèle 3D', () => {
   });
 });
 
+test.describe('mise à jour', () => {
+  test('une version déjà installée passe à la nouvelle, sans couper une séance', async ({ page }) => {
+    const DIST = join(dirname(fileURLToPath(import.meta.url)), '../../dist');
+    const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+    let version = 1;
+    const server = createServer((req, res) => {
+      const path = decodeURIComponent(req.url!.split('?')[0]!).replace(/\/$/, '/index.html');
+      const file = join(DIST, path);
+      if (!existsSync(file)) return void res.writeHead(404).end();
+      let body: Buffer | string = readFileSync(file);
+      if (path === '/index.html') body = body.toString().replace('</head>', `<meta name="v" content="${version}"></head>`);
+      if (path === '/sw.js') body = body.toString().replace(/(url:"index\.html",revision:")/, `$1v${version}-`);
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }).end(body);
+    });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const shown = () => page.locator('meta[name="v"]').getAttribute('content');
+    const comeBack = () => page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+    try {
+      await page.goto(`${base}/`);
+      await expect(page.getByText('Last workout')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      version = 2;
+      await comeBack();
+      await expect.poll(shown).toBe('2');
+
+      await page.goto(`${base}/#/playlists/pl-gym-pekdo`);
+      await page.getByRole('button', { name: 'Start this workout' }).click();
+      await page.getByRole('button', { name: 'Add set' }).click();
+      await page.getByRole('button', { name: 'Work set' }).click();
+      await page.getByLabel('Set 1 reps').fill('11');
+      version = 3;
+      await comeBack();
+      await page.waitForTimeout(2500);
+      expect(await shown()).toBe('2');
+      await expect(page.getByLabel('Set 1 reps')).toHaveValue('11');
+      await page.getByRole('button', { name: 'Back to home' }).click();
+      await expect.poll(shown).toBe('3');
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+});
+
 test.describe('hors ligne', () => {
   test('après la première visite, l’appli et les données restent utilisables sans réseau', async ({ page, context }) => {
     await importNotebooks(page);
@@ -285,7 +332,7 @@ test.describe('hors ligne', () => {
     await expect(page.getByRole('link', { name: /barbell curl/i }).first()).toBeVisible();
     // les images embarquées sont aussi servies hors ligne
     await expect(page.locator('img').first()).toBeVisible();
-    expect(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.src))).toEqual([]);
   });
 });
 
