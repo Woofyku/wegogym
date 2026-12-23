@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newRun, updateRun, runsInWeek, runProgress, paceMinPerKm } from '../../src/domain/runs';
+import { newRun, updateRun, runsInWeek, runProgress, paceSec, paceTrend, runRecords, weeklyKm } from '../../src/domain/runs';
 import { emptyPlan, setWeeklyRuns } from '../../src/domain/planning';
 import type { Run } from '../../src/domain/types';
 
@@ -35,9 +35,9 @@ describe('courses — enregistrer une course', () => {
     expect(updateRun(run(), { date: 'x' })).toMatchObject({ ok: false });
   });
   it('allure min/km', () => {
-    expect(paceMinPerKm(run({ distanceKm: 5, durationMin: 30 }))).toBe(6);
-    expect(paceMinPerKm(run({ distanceKm: null }))).toBeNull();
-    expect(paceMinPerKm(run({ durationMin: null }))).toBeNull();
+    expect(paceSec(run({ distanceKm: 5, durationMin: 30 }))).toBe(360);
+    expect(paceSec(run({ distanceKm: null }))).toBeNull();
+    expect(paceSec(run({ durationMin: null }))).toBeNull();
   });
 });
 
@@ -57,5 +57,31 @@ describe('courses — la semaine', () => {
   });
   it('avec objectif mais aucune course cette semaine : 0 fait', () => {
     expect(runProgress(plan2, [], '2026-03-16')).toEqual({ target: 2, done: 0, remaining: 2, reached: false, km: 0, minutes: 0 });
+  });
+});
+
+describe('courses — allure, records, semaines', () => {
+  const detail = (splits: number[]) => ({ startedAt: null, name: null, elevationM: null, avgHr: null, maxHr: null, cadence: null, calories: null, splits });
+  it('tendance : temps total / distance totale des 4 dernières semaines, comparés aux 4 d’avant', () => {
+    const runs = [run({ id: 'a', date: '2026-03-20', distanceKm: 10, durationMin: 50 }), run({ id: 'b', date: '2026-03-01', distanceKm: 2, durationMin: 16 }), run({ id: 'c', date: '2026-02-10', distanceKm: 5, durationMin: 30 }), run({ id: 'd', date: '2026-03-19', durationMin: null })];
+    expect(paceTrend(runs, '2026-03-22')).toEqual({ pace: 330, change: -30 });
+    expect(paceTrend(runs.slice(0, 1), '2026-03-22')).toEqual({ pace: 300, change: null });
+    expect(paceTrend(runs, '2026-08-01')).toBeNull();
+  });
+  it('records : la plus longue, la meilleure allure dès 3 km, le meilleur kilomètre', () => {
+    const sprint = run({ id: 's', distanceKm: 1, durationMin: 4 });
+    const long = run({ id: 'l', distanceKm: 12, durationMin: 72, detail: detail([350, 340]) });
+    const fast = run({ id: 'f', distanceKm: 5, durationMin: 25, detail: detail([310, 290, 300]) });
+    const r = runRecords([sprint, long, fast]);
+    expect([r.longest?.id, r.fastest?.id, r.bestKm?.run.id, r.bestKm?.seconds]).toEqual(['l', 'f', 'f', 290]);
+    expect(runRecords([])).toEqual({ longest: null, fastest: null, bestKm: null });
+  });
+  it('kilomètres par semaine, semaines vides comprises', () => {
+    const w = weeklyKm([run({ date: '2026-03-17' }), run({ id: 'x', date: '2026-03-22', distanceKm: 3.25 }), run({ id: 'y', date: '2026-03-02' })], '2026-03-22', 3);
+    expect(w).toEqual([{ weekStart: '2026-03-02', km: 5, runs: 1 }, { weekStart: '2026-03-09', km: 0, runs: 0 }, { weekStart: '2026-03-16', km: 8.3, runs: 2 }]);
+  });
+  it('corriger une course garde ses détails', () => {
+    const r = updateRun(run({ detail: detail([300]) }), { distanceKm: 6 });
+    expect(r.ok && r.run).toMatchObject({ distanceKm: 6, detail: { splits: [300] } });
   });
 });

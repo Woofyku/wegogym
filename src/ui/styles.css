@@ -428,3 +428,26 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .tick[aria-checked='true'] i { background: var(--btn); border-color: var(--btn); color: #fff; }
 .home-row.off .tick { color: var(--soft); font-weight: 500; }
 .home-row .icon-btn:disabled { opacity: 0.3; }
+
+/* courses, calendrier de l'année, machine prise */
+.split { display: grid; grid-template-columns: 22px 1fr 48px; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.split span { color: var(--soft); text-align: right; }
+.split i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--edge); }
+.split.best i { background: var(--btn); }
+.split b { text-align: right; font-variant-numeric: tabular-nums; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+/* une feuille plus haute que l'écran défile, elle n'écrase pas ses cartes */
+.sheet > * { flex-shrink: 0; }
+.sheet section .section-title { margin: 0 0 10px; }
+.last-sets { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.year { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.year > * { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: inherit; text-decoration: none; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.yd { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--off); position: relative; }
+.yd.later { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.yd.gym { background: var(--btn); }
+/* course : un rond, pour ne pas compter que sur la couleur */
+.yd.run::after { content: ''; position: absolute; inset: 18%; border-radius: 50%; background: var(--ink); }
+.yd.gym.run::after { background: #fff; }
+.yd.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.stat3 .yd { display: inline-block; width: 13px; margin-right: 6px; vertical-align: -2px; }

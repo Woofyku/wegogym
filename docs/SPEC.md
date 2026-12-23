@@ -122,6 +122,11 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Playlists** : créer, renommer, réordonner (**appui long sur une ligne puis glisser**, ou Move up / Move down), superset, **alternative `OU` choisie parmi les exos existants (défaut modifiable)**, ajouter un exo (de la base ou à créer) ; ajouter des exos pendant la séance sans modifier le gabarit.
 - **Dictionnaire** : recherche (sans « nombre × nombre »), **filtre par muscle uniquement**, vignettes illustrées, fiche avec description, illustration, schéma des muscles, **objectif de charge** et sa progression, ajout manuel d'un exo.
 - **Historique** : séances datées avec un **récap** (durée, séries, volume, muscles, records, évolution vs séance précédente de la même playlist), note pour la prochaine fois, filtre par playlist ou tout l'historique ; graphiques par exo, volume et séries par semaine, équilibre musculaire — **cliquables** vers le récap des séances.
+- **Machine prise** (« Remplacer » pendant la séance) : alternatives `OU` de la playlist, puis 3 exos du même muscle avec leur dernier poids (déjà faits d'abord, puis autre matériel). Séries déjà notées : elles restent, le remplaçant vient juste après.
+- **Courses** (`#/runs`) : allure des 4 dernières semaines et écart avec les 4 d'avant, graphique d'allure, km par semaine, records (dès 3 km pour l'allure), fiche d'une course.
+- **Import Strava** : pas de connexion directe (l'API demande un abonnement Strava et une clé secrète, donc un serveur). On lit l'archive officielle (`activities.csv` par position de colonne, car ses titres suivent la langue du compte ; heures en UTC) ou un `.gpx`. Dédoublonnage par identifiant, heure de départ, puis jour + distance. **Le trajet GPS n'est jamais gardé.**
+- **Partage Android** (`share_target`) : reçu par `public/share-target.js` dans le service worker, puis écran `#/shared`. Une photo ouvre une fiche repas, un fichier Strava ouvre l'import ; rien n'est enregistré sans validation.
+- **Année** (`#/year/2026`) : une case par jour, séance (violet) et course (rond) ; toucher un mois ouvre son bilan.
 - **Import** : revue des lignes douteuses.
 - **Réglages** : sauvegarde/restauration (images incluses).
 - Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
@@ -138,6 +143,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 6b. ✅ Français / anglais, apparence claire par défaut, masque de cheval
 7. ✅ Journal photo des repas ; analyse par Claude, scan Open Food Facts, créatine et whey
 8. ✅ Sauvegarde envoyée en un geste, bilan de la semaine, stagnation, accueil à la main
+9. ✅ Machine prise, partage d'une photo vers l'appli, écran Courses, import Strava par fichier, calendrier de l'année
 
 ## 8. Questions ouvertes
 

@@ -80,4 +80,10 @@ describe('analyse statique du code source', () => {
     const csp = readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8').match(/connect-src ([^;]+);/)![1]!;
     expect(csp.split(' ')).toEqual(["'self'", 'https://api.anthropic.com', 'https://world.openfoodfacts.org', 'https://images.openfoodfacts.org']);
   });
+
+  it('le partage reçu ne quitte pas le téléphone : le service worker le range, sans aucun appel', () => {
+    const sw = readFileSync(join(SRC, '..', 'public', 'share-target.js'), 'utf8');
+    expect(sw).not.toMatch(/\bfetch\s*\(|importScripts|XMLHttpRequest|https?:/);
+    expect(sw).toContain("request.method !== 'POST'");
+  });
 });

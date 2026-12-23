@@ -110,6 +110,22 @@ export function swapExercise(s: Session, index: number, to: string): SessionResu
   return done(replaceAt(s, index, { ...cur, exerciseId: to, options, setup: null }));
 }
 
+/**
+ * Machine prise : `to` prend la place de l'exo, qui devient une alternative (on peut revenir en arrière).
+ * Si des séries sont déjà notées, elles restent : `to` vient juste après, et on passe dessus.
+ */
+export function replaceExercise(s: Session, index: number, to: string, setup: string | null = null): SessionResult {
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  const cur = s.exercises[index]!;
+  if (!to || to === cur.exerciseId) return fail('Unknown exercise.');
+  if (s.exercises.some((e) => e.exerciseId === to)) return fail('This exercise is already in the workout.');
+  const options = cur.options.filter((id) => id !== to);
+  if (cur.sets.every(isBlankSet)) return done(replaceAt(s, index, { ...cur, exerciseId: to, options: [cur.exerciseId, ...options], setup, sets: [] }));
+  if (s.exercises.length >= MAX_EXERCISES) return fail('Too many exercises in this workout.');
+  const kept = replaceAt(s, index, { ...cur, options });
+  return done({ ...kept, exercises: [...kept.exercises.slice(0, index + 1), blank({ exerciseId: to, setup, supersetWithPrevious: false }), ...kept.exercises.slice(index + 1)], position: index + 1 });
+}
+
 /** Alternative proposée par défaut pour cet exo (la première des options « OU »). */
 export function defaultReplacement(e: Pick<SessionExercise, 'options'>): string | null {
   return e.options[0] ?? null;

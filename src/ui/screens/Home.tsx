@@ -3,8 +3,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { formatWeight, muscleLabel } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
-import { addDays, setTemplateDay, setWeekDays, setWeeklyRuns, trainingDays } from '../../domain/planning';
-import { newRun } from '../../domain/runs';
+import { addDays, setTemplateDay, setWeekDays, trainingDays } from '../../domain/planning';
 import { backupDue } from '../../domain/backup-reminder';
 import { bodyStat } from '../../domain/body';
 import type { HomeBlock } from '../../domain/home-layout';
@@ -18,11 +17,12 @@ import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components
 import { HomeMeals } from '../Meal';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
+import { RunSheet } from '../Run';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
 import { useStore } from '../store';
-import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, uid, weekRange, weekdayShort } from '../lib/time';
+import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, weekRange, weekdayShort } from '../lib/time';
 
 const STUCK_SHOWN = 3;
 
@@ -180,7 +180,7 @@ export function Home() {
     run: (
       <section className="card flush" aria-label={t('Running')}>
         <div className="freq">
-          <span>{t('Running')}</span>
+          <a href={href('runs')} className="row" style={{ gap: 4, minHeight: 44, color: 'inherit', textDecoration: 'none' }}>{t('Running')} <Icon name="chevron" size={16} /></a>
           <span className="row" style={{ gap: 10 }}>
             <span className="pips" role="img" aria-label={t('{0} of {1} runs', summary.runs?.done ?? 0, summary.runs?.target ?? 2)}>
               {Array.from({ length: Math.max(summary.runs?.target ?? 2, summary.runs?.done ?? 0) }, (_, i) => <i key={i} className={i < (summary.runs?.done ?? 0) ? 'on' : ''} />)}
@@ -279,7 +279,7 @@ export function Home() {
 
       {backup.sheet}
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
-      {sheet === 'run' && <RunSheet onClose={() => setSheet(null)} onSaved={async () => { await reload(); }} repoSave={(r) => repo.saveRun(r)} savePlan={async (n) => { const r = setWeeklyRuns(data.plan, n); if (r.ok) await repo.savePlan(r.plan); }} target={data.plan.weeklyRuns} />}
+      {sheet === 'run' && <RunSheet run={null} onClose={() => setSheet(null)} />}
       {sheet === 'start' && (
         <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>
           <div className="stack">
@@ -359,37 +359,6 @@ function DaysSheet({ weekStart, onClose }: { weekStart: string; onClose: () => v
         </div>
       )}
       <label className="toggle"><span>{t('Repeat every week')}</span><input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} /></label>
-      <button type="button" className="btn primary big" onClick={save}>{t('Save')}</button>
-    </Sheet>
-  );
-}
-
-function RunSheet({ onClose, onSaved, repoSave, savePlan, target }: { onClose: () => void; onSaved: () => Promise<void>; repoSave: (r: import('../../domain/types').Run) => Promise<void>; savePlan: (n: number | null) => Promise<void>; target: number | null }) {
-  const { toast } = useStore();
-  const [km, setKm] = useState('');
-  const [min, setMin] = useState('');
-  const [date, setDate] = useState(todayISO());
-  const [perWeek, setPerWeek] = useState(String(target ?? 2));
-  const num = (t: string): number | null => (t.trim() === '' ? null : Number(t.replace(',', '.')));
-  const save = async () => {
-    const r = newRun(uid('run'), date, { distanceKm: num(km), durationMin: num(min) });
-    if (!r.ok) return toast(r.error, true);
-    await repoSave(r.run);
-    if (Number(perWeek) !== target) await savePlan(Number(perWeek) || null);
-    await onSaved();
-    onClose();
-    toast(t('Run saved'));
-  };
-  return (
-    <Sheet title={t('Log a run')} onClose={onClose}>
-      <label className="field"><span>{t('Date')}</span><input className="input" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></label>
-      <div className="row">
-        <label className="field" style={{ flex: 1 }}><span>{t('Distance (km)')}</span><input className="input num" inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} aria-label={t('Distance in kilometres')} /></label>
-        <label className="field" style={{ flex: 1 }}><span>{t('Time (min)')}</span><input className="input num" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} aria-label={t('Duration in minutes')} /></label>
-      </div>
-      <label className="field"><span>{t('Runs per week')}</span>
-        <select className="input" value={perWeek} onChange={(e) => setPerWeek(e.target.value)}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-      </label>
       <button type="button" className="btn primary big" onClick={save}>{t('Save')}</button>
     </Sheet>
   );

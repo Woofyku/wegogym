@@ -1,8 +1,8 @@
 /** Mise à jour de l'appli : une nouvelle version s'affiche seule, sans jamais couper une saisie. */
 
-/** Vrai si recharger maintenant ferait perdre quelque chose : séance ouverte, feuille ouverte, champ en cours. */
+/** Vrai si recharger maintenant ferait perdre quelque chose : séance ouverte, partage en train d'arriver, feuille ouverte, champ en cours. */
 export function isBusy(): boolean {
-  return /^#\/workout/.test(location.hash) || !!document.querySelector('[role="dialog"]') || !!document.activeElement?.matches('input, textarea, select');
+  return /^#\/(workout|shared)/.test(location.hash) || !!document.querySelector('[role="dialog"]') || !!document.activeElement?.matches('input, textarea, select');
 }
 
 /** Recharge tout de suite, ou au prochain changement d'écran où rien n'est en cours. */

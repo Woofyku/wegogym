@@ -14,11 +14,14 @@ import { Home } from './screens/Home';
 import { HomeEdit } from './screens/HomeEdit';
 import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
+import { Runs } from './screens/Runs';
+import { Shared } from './screens/Shared';
 import { Week } from './screens/Week';
 import { Workout } from './screens/Workout';
+import { Year } from './screens/Year';
 
 /** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'body', 'meals', 'start', 'settings', 'import'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import'];
 
 export function App() {
   const { path } = useRoute();
@@ -56,6 +59,18 @@ export function App() {
     case 'week':
       screen = <Week start={b} />;
       nav = '';
+      break;
+    case 'year':
+      screen = <Year year={b} />;
+      nav = 'history';
+      break;
+    case 'runs':
+      screen = <Runs />;
+      nav = '';
+      break;
+    case 'shared':
+      screen = <Shared />;
+      nav = null;
       break;
     case 'home':
       screen = <HomeEdit />;

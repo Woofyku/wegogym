@@ -1,5 +1,10 @@
 /** Performance des résumés (accueil, récap, séries) avec ~2 ans d'historique : 520 séances × 8 exos. */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { parseGpx } from '../../src/domain/gpx';
+import { substitutes } from '../../src/domain/machine-taken';
+import { mergeRuns, readActivities } from '../../src/domain/strava';
+import { yearView } from '../../src/domain/year';
+import { gpx, HEAD_FR, stravaCsv } from '../helpers/strava';
 import { LIBRARY } from '../../src/domain/library';
 import { exerciseSeries, homeSummary, sessionRecap, weeklySeries } from '../../src/domain/insights';
 import { emptyPlan, setTemplateDay } from '../../src/domain/planning';
@@ -42,6 +47,19 @@ describe('performance des résumés', () => {
     expect((await time(() => plateaus(at))).ms).toBeLessThan(budget(500));
     const week = { ...at, weekStart: '2026-11-30', plan: emptyPlan(), runs: [], body: [], meals: [], intakes: [] };
     expect((await time(() => weekReview(week))).ms).toBeLessThan(budget(500));
+  });
+
+  it('remplaçants, calendrier et archive Strava de 2 000 courses < 500 ms chacun', async () => {
+    expect((await time(() => substitutes(exercises[0]!, exercises, sessions))).ms).toBeLessThan(budget(500));
+    expect((await time(() => yearView('2026', sessions, []))).ms).toBeLessThan(budget(500));
+    const csv = stravaCsv(HEAD_FR, Array.from({ length: 2000 }, (_, i) => ({ id: String(i + 1), date: `${(i % 28) + 1} mai ${1950 + Math.floor(i / 28)}, 09:00:00`, type: 'Course à pied', metres: 5000 + i, moving: 1500 })));
+    const { ms, value } = await time(() => { const a = readActivities(csv); return a.ok ? mergeRuns([], a.runs) : null; });
+    expect(value?.added).toBe(2000);
+    expect(ms).toBeLessThan(budget(500));
+  });
+  it('trace GPS de 3 heures < 500 ms', async () => {
+    const xml = gpx(Array(180).fill(3), { every: 1, hr: 150 });
+    expect((await time(() => parseGpx(xml))).ms).toBeLessThan(budget(500));
   });
 
   it('récap d’une séance < 500 ms', async () => {

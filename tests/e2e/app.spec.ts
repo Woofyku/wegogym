@@ -225,9 +225,9 @@ test.describe('playlist', () => {
     await page.getByRole('button', { name: 'Start this workout' }).click();
     await expect(page.getByRole('tab')).toHaveCount(6);
     await page.getByRole('tab').nth(1).click();
-    await page.getByRole('button', { name: 'OR', exact: true }).click();
-    await expect(page.getByRole('dialog').locator('.ref-set')).toHaveText(['8-10×10', '6×15']);
-    await page.getByRole('button', { name: 'Use' }).click();
+    await page.getByRole('button', { name: 'Replace', exact: true }).click();
+    await expect(page.getByRole('dialog').locator('.card').first().locator('.ref-set')).toHaveText(['8-10×10', '6×15']);
+    await page.getByRole('button', { name: 'Use Pull-up' }).click();
     await expect(page.getByRole('heading', { name: 'Pull-up', exact: true })).toBeVisible();
     await expect(page.getByRole('tab')).toHaveCount(6);
   });
@@ -328,7 +328,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
       await look(page);
-      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
         await page.goto(hash);
         await expect(page.locator('.top')).toBeVisible();
         await page.waitForTimeout(300);
@@ -436,7 +436,7 @@ test.describe('téléphone en français', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     const white = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await white()).toBe('rgb(255, 255, 255)');
-    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
       await expect(page.locator('.top')).toBeVisible();
       await page.waitForTimeout(300);

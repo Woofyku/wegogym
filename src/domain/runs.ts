@@ -3,6 +3,7 @@
  * Fonctions pures, jamais d'exception : { ok: true, run } | { ok: false, error }.
  */
 import { addDays } from './planning';
+import { weekStartOf } from './stats';
 import type { Plan, Run } from './types';
 
 export type RunResult = { ok: true; run: Run } | { ok: false; error: string };
@@ -37,7 +38,7 @@ export function newRun(id: string, date: string, input: RunInput): RunResult {
       id,
       date,
       distanceKm: input.distanceKm == null ? null : r2(input.distanceKm),
-      durationMin: input.durationMin == null ? null : r1(input.durationMin),
+      durationMin: input.durationMin == null ? null : r2(input.durationMin),
       note: input.note?.trim() ? input.note.trim() : null,
     },
   };
@@ -51,13 +52,67 @@ export function updateRun(run: Run, patch: RunInput & { date?: string }): RunRes
     durationMin: patch.durationMin !== undefined ? patch.durationMin : run.durationMin,
     note: patch.note !== undefined ? patch.note : run.note,
   };
-  return newRun(run.id, date, merged);
+  const r = newRun(run.id, date, merged);
+  return r.ok && run.detail ? { ok: true, run: { ...r.run, detail: run.detail } } : r;
 }
 
-/** Allure en minutes par km (null s'il manque la distance ou la durée). */
-export function paceMinPerKm(r: Pick<Run, 'distanceKm' | 'durationMin'>): number | null {
+/** Allure en secondes par km (null s'il manque la distance ou la durée). */
+export function paceSec(r: Pick<Run, 'distanceKm' | 'durationMin'>): number | null {
   if (r.distanceKm === null || r.durationMin === null) return null;
-  return r1(r.durationMin / r.distanceKm);
+  return Math.round((r.durationMin * 60) / r.distanceKm);
+}
+
+export interface PaceTrend {
+  /** Allure moyenne des 4 dernières semaines (temps total / distance totale). */
+  pace: number;
+  /** Écart avec les 4 semaines d'avant, en secondes par km (négatif = plus rapide) ; null sans course à comparer. */
+  change: number | null;
+}
+
+const average = (runs: readonly Run[]): number | null => {
+  const full = runs.filter((r) => paceSec(r) !== null);
+  if (full.length === 0) return null;
+  return paceSec({ distanceKm: full.reduce((n, r) => n + r.distanceKm!, 0), durationMin: full.reduce((n, r) => n + r.durationMin!, 0) });
+};
+
+export function paceTrend(runs: readonly Run[], today: string): PaceTrend | null {
+  const between = (from: number, to: number): Run[] => runs.filter((r) => r.date > addDays(today, -from) && r.date <= addDays(today, -to));
+  const pace = average(between(28, 0));
+  if (pace === null) return null;
+  const before = average(between(56, 28));
+  return { pace, change: before === null ? null : pace - before };
+}
+
+/** Une allure ne compte comme record qu'à partir de cette distance. */
+export const PACE_RECORD_KM = 3;
+
+export interface RunRecords {
+  longest: Run | null;
+  fastest: Run | null;
+  /** Kilomètre le plus rapide (courses avec une trace GPS). */
+  bestKm: { run: Run; seconds: number } | null;
+}
+
+export function runRecords(runs: readonly Run[]): RunRecords {
+  const byDate = [...runs].sort((a, b) => a.date.localeCompare(b.date)); // à égalité, la première fois compte
+  const out: RunRecords = { longest: null, fastest: null, bestKm: null };
+  for (const r of byDate) {
+    if (r.distanceKm !== null && r.distanceKm > (out.longest?.distanceKm ?? 0)) out.longest = r;
+    const p = paceSec(r);
+    if (p !== null && r.distanceKm! >= PACE_RECORD_KM && p < (out.fastest ? paceSec(out.fastest)! : Infinity)) out.fastest = r;
+    for (const s of r.detail?.splits ?? []) if (s < (out.bestKm?.seconds ?? Infinity)) out.bestKm = { run: r, seconds: s };
+  }
+  return out;
+}
+
+/** Kilomètres des `n` dernières semaines, de la plus ancienne à celle d'aujourd'hui. */
+export function weeklyKm(runs: readonly Run[], today: string, n = 8): { weekStart: string; km: number; runs: number }[] {
+  const now = weekStartOf(today);
+  return Array.from({ length: n }, (_, i) => {
+    const weekStart = addDays(now, -7 * (n - 1 - i));
+    const week = runsInWeek(runs, weekStart);
+    return { weekStart, km: r1(week.reduce((k, r) => k + (r.distanceKm ?? 0), 0)), runs: week.length };
+  });
 }
 
 /** Courses d'une semaine (du lundi au dimanche), triées par date. */

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
+import { substitutes } from '../../domain/machine-taken';
 import { lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
@@ -15,7 +16,7 @@ import {
   removeSet,
   setExerciseNextTime,
   setExerciseSetup,
-  swapExercise,
+  replaceExercise,
   updateSet,
   type SetType,
 } from '../../domain/session-builder';
@@ -164,7 +165,7 @@ export function Workout({ id }: { id: string }) {
       <div className="actions3">
         <button type="button" className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={18} /> {t('Add set')}</button>
         <button type="button" className="btn" onClick={() => setSheet('note')}><Icon name="note" size={18} /> {t('Note')}</button>
-        <button type="button" className="btn" onClick={() => setSheet('or')} disabled={se.options.length === 0 && !se.slotId}><Icon name="swap" size={18} /> {t('OR')}</button>
+        <button type="button" className="btn" onClick={() => setSheet('or')}><Icon name="swap" size={18} /> {t('Replace')}</button>
       </div>
 
       <div className="sticky-cta">
@@ -430,7 +431,7 @@ function SetupSheet({ ex, initial, onClose, onSave }: { ex: Exercise; initial: s
 }
 
 function OrSheet({ session, index, onClose, apply }: { session: Session; index: number; onClose: () => void; apply: (r: Result) => Promise<boolean> }) {
-  const { data, repo, reload, toast } = useStore();
+  const { data, history, repo, reload, toast } = useStore();
   const se = session.exercises[index]!;
   const [asDefault, setAsDefault] = useState(false);
   const [pick, setPick] = useState(false);
@@ -439,9 +440,13 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
   const playlist = data.playlists.find((p) => p.id === session.playlistId);
 
   const slot = playlist?.slots.find((s) => s.id === se.slotId);
+  const cur = byId.get(se.exerciseId);
+  const others = session.exercises.map((x) => x.exerciseId);
+  const options = se.options.filter((id) => !others.includes(id));
+  const same = useMemo(() => (cur ? substitutes(cur, data.exercises, history, [...others, ...se.options]) : []), [cur, data.exercises, history, se.options, others.join()]);
 
   const use = async (to: string) => {
-    if (!(await apply(swapExercise(session, index, to)))) return;
+    if (!(await apply(replaceExercise(session, index, to, byId.get(to)?.defaultSetup ?? null)))) return;
     if (asDefault && playlist && se.slotId) {
       const r = makeDefaultAlternative(playlist, se.slotId, to, nowISO());
       if (r.ok) {
@@ -482,9 +487,8 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
   }
   return (
     <Sheet title={t('Replace {0}', byId.get(se.exerciseId)?.name ?? '')} onClose={onClose}>
-      {se.options.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('No alternative yet.')}</p>}
-      <div className="card flush divided">
-        {se.options.map((id, i) => {
+      {options.length > 0 && <div className="card flush divided">
+        {options.map((id, i) => {
           const o = byId.get(id);
           if (!o) return null;
           const ref = slot ? slotReference(slot, id) : null;
@@ -494,12 +498,26 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
               <ExerciseImage ex={o} />
               <span className="meta"><span className="name">{o.name}</span>{i === 0 && <><br /><span className="sub">{t('Default')}</span></>}{ref && <ReferenceLine reference={ref} />}</span>
               {editable && <button type="button" className="icon-btn plain" aria-label={t('Reference sets for {0}', o.name)} onClick={() => setRefFor(o)}><Icon name="pencil" size={18} /></button>}
-              <button type="button" className={`btn sm ${i === 0 ? 'primary' : ''}`} onClick={() => void use(id)}>{t('Use')}</button>
+              <button type="button" className={`btn sm ${i === 0 ? 'primary' : ''}`} aria-label={t('Use {0}', o.name)} onClick={() => void use(id)}>{t('Use')}</button>
             </div>
           );
         })}
-      </div>
-      {se.options.length > 0 && playlist && se.slotId && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> {t('Make it the default')}</label>}
+      </div>}
+      {options.length > 0 && playlist && se.slotId && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> {t('Make it the default')}</label>}
+      {same.length > 0 && (
+        <section aria-label={t('Same muscle')}>
+          <h3 className="section-title">{t('Same muscle')}</h3>
+          <div className="card flush divided">
+            {same.map(({ exercise: o, last }) => (
+              <div key={o.id} className="list-row">
+                <ExerciseImage ex={o} />
+                <span className="meta"><span className="name">{o.name}</span><br />{last ? <span className="last-sets">{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</span> : <span className="sub">{t('Never done')}</span>}</span>
+                <button type="button" className="btn sm" aria-label={t('Use {0}', o.name)} onClick={() => void use(o.id)}>{t('Use')}</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <button type="button" className="btn big" onClick={() => setPick(true)}><Icon name="plus" size={18} /> {t('Add an alternative')}</button>
     </Sheet>
   );

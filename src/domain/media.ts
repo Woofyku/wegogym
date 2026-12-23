@@ -58,3 +58,33 @@ export function fromBase64(text: string): Uint8Array | null {
     return null;
   }
 }
+
+/** Quand une photo JPEG a été prise (EXIF, heure du téléphone) ; null si le fichier ne le dit pas. */
+export function photoTakenAt(b: Uint8Array): Date | null {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  try {
+    if (v.getUint16(0) !== 0xffd8) return null;
+    for (let p = 2; v.getUint8(p) === 0xff && v.getUint8(p + 1) !== 0xda; p += 2 + v.getUint16(p + 2)) {
+      if (v.getUint8(p + 1) !== 0xe1 || v.getUint32(p + 4) !== 0x45786966) continue; // « Exif »
+      const tiff = p + 10;
+      const le = v.getUint16(tiff) === 0x4949;
+      const find = (ifd: number, tag: number): number | null => {
+        const n = v.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) if (v.getUint16(ifd + 2 + i * 12, le) === tag) return v.getUint32(ifd + 2 + i * 12 + 8, le);
+        return null;
+      };
+      const main = tiff + v.getUint32(tiff + 4, le);
+      const sub = find(main, 0x8769);
+      const at = (sub === null ? null : find(tiff + sub, 0x9003)) ?? find(main, 0x0132);
+      if (at === null || tiff + at + 19 > b.length) return null;
+      const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/.exec(String.fromCharCode(...b.subarray(tiff + at, tiff + at + 19)));
+      if (!m) return null;
+      const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];
+      const date = new Date(y, mo - 1, d, h, mi, s);
+      return date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
+    }
+  } catch {
+    // fichier coupé : on ne sait pas
+  }
+  return null;
+}

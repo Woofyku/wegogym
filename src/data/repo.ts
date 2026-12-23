@@ -303,6 +303,11 @@ export function createRepo(db: WegogymDB) {
     async saveRun(r: Run): Promise<void> {
       await db.runs.put(RunSchema.parse(r) as Run);
     },
+    /** Courses importées : toutes ou aucune. */
+    async saveRuns(runs: readonly Run[]): Promise<void> {
+      const clean = runs.map((r) => RunSchema.parse(r) as Run);
+      await db.transaction('rw', db.runs, () => db.runs.bulkPut(clean));
+    },
     deleteRun: (id: string): Promise<void> => db.runs.delete(id),
     async listRuns(): Promise<Run[]> {
       return (await db.runs.toArray()).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));

@@ -40,6 +40,13 @@ export default defineConfig({
             { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
             { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
           ],
+          // « Partager → WE GO GYM » (Android) : reçu par public/share-target.js, dans le service worker
+          share_target: {
+            action: './share',
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: { files: [{ name: 'files', accept: ['image/*', 'application/gpx+xml', '.gpx', 'application/zip', 'application/x-zip-compressed', '.zip'] }] },
+          },
           icons: [
             { src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' },
             { src: 'icons/icon-512-9d55e4df.png', sizes: '512x512', type: 'image/png' },
@@ -51,7 +58,8 @@ export default defineConfig({
           skipWaiting: true,
           clientsClaim: true,
           // les modèles 3D sont gardés au fur et à mesure qu'on les ouvre, pas tous à l'installation (22 Mo)
-          globIgnores: ['models/**'],
+          globIgnores: ['models/**', 'share-target.js'],
+          importScripts: ['share-target.js'],
           runtimeCaching: [
             {
               urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/models\/(clips|rigs|equipment|skins)\//.test(url.pathname),

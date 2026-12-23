@@ -1,7 +1,7 @@
 import { deflateRawSync } from 'node:zlib';
 
 /** Zip minimal pour les tests (méthode « deflate » ou « stored »), sans dépendance. */
-export function makeZip(files: Record<string, string>, method: 0 | 8 = 8): ArrayBuffer {
+export function makeZip(files: Record<string, string | Uint8Array>, method: 0 | 8 = 8): ArrayBuffer {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -15,7 +15,7 @@ export function makeZip(files: Record<string, string>, method: 0 | 8 = 8): Array
     return out;
   };
   for (const [name, text] of Object.entries(files)) {
-    const data = enc.encode(text);
+    const data = typeof text === 'string' ? enc.encode(text) : text;
     const body = method === 8 ? new Uint8Array(deflateRawSync(data)) : data;
     const nm = enc.encode(name);
     const local = cat(u32(0x04034b50), u16(20), u16(0), u16(method), u16(0), u16(0), u32(0), u32(body.length), u32(data.length), u16(nm.length), u16(0), nm, body);

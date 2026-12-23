@@ -1,5 +1,5 @@
 import { dec, t } from '../../i18n';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { mealFacts, newMeal, usualMeals, weekMeals, type UsualMeal } from '../../domain/meals';
 import { addDays } from '../../domain/planning';
 import { weekStartOf } from '../../domain/stats';
@@ -11,6 +11,7 @@ import { MealFactRows, MealSheet, MealTile, MealWeekRows, usePhotoPicker, type D
 import { ScanSheet } from '../Scanner';
 import { href } from '../router';
 import { useStore } from '../store';
+import { dropShot, nextShot } from '../lib/shared';
 import { longDay, timeOf, todayISO, uid, weekRange } from '../lib/time';
 
 /** Journal des repas, une semaine à la fois. */
@@ -18,7 +19,13 @@ export function Meals() {
   const { data, history, repo, reload, toast } = useStore();
   const thisWeek = weekStartOf(todayISO());
   const [start, setStart] = useState(thisWeek);
-  const [sheet, setSheet] = useState<null | { meal: Meal | null; draft?: Draft }>(null);
+  /** Photo reçue par « Partager → WE GO GYM » : sa fiche s'ouvre toute seule, une photo après l'autre. */
+  const sharedSheet = () => { const shot = nextShot(); return shot && { meal: null, draft: { shot } }; };
+  const [sheet, setSheet] = useState<null | { meal: Meal | null; draft?: Draft }>(sharedSheet);
+  useEffect(() => dropShot(), []);
+  /** Change à chaque fiche fermée : la photo suivante repart de zéro. */
+  const [turn, setTurn] = useState(0);
+  const closeSheet = () => { setSheet(sharedSheet()); setTurn(turn + 1); dropShot(); };
   const [scan, setScan] = useState(false);
   const picker = usePhotoPicker((shot) => { setScan(false); setSheet({ meal: null, draft: { shot } }); });
   const week = useMemo(() => weekMeals(data.meals, start), [data.meals, start]);
@@ -78,7 +85,7 @@ export function Meals() {
         );
       })}
       {scan && <ScanSheet onClose={() => setScan(false)} onLabel={picker.camera} onFound={(f) => { setScan(false); setSheet({ meal: null, draft: { shot: f.photo && { bytes: f.photo, at: new Date() }, product: f.product, tags: f.tags } }); }} />}
-      {sheet && <MealSheet meal={sheet.meal} draft={sheet.draft} onClose={() => setSheet(null)} onSaved={(m) => setStart(weekStartOf(m.date))} />}
+      {sheet && <MealSheet key={turn} meal={sheet.meal} draft={sheet.draft} onClose={closeSheet} onSaved={(m) => setStart(weekStartOf(m.date))} />}
     </div>
   );
 }

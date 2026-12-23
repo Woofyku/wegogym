@@ -96,6 +96,11 @@ describe('sauvegarde — courses', () => {
     rejects(withRuns([{ ...r(), extra: 1 }]));
     rejects(withRuns([r(), r()]), /double|duplicate|courses/i);
   });
+  it('détails venus de Strava : bornés, sans clé inconnue ni caractère caché', () => {
+    const d = (o: Record<string, unknown> = {}) => [r({ detail: { startedAt: '2026-03-17T09:00:00.000Z', name: 'Footing', elevationM: 40, avgHr: 150, maxHr: 170, cadence: 168, calories: 300, splits: [300, 310], ...o } })];
+    expect(parseBackup(withRuns(d())).ok).toBe(true);
+    for (const o of [{ startedAt: 'hier' }, { name: 'x'.repeat(101) }, { name: 'a\u202Eb' }, { avgHr: 9999 }, { elevationM: -1 }, { splits: [0] }, { splits: Array(301).fill(300) }, { splits: '300' }, { trace: [45, 5] }]) rejects(withRuns(d(o)));
+  });
   it('nombre de courses borné', () => {
     rejects(withRuns(Array.from({ length: 10001 }, (_, i) => r({ id: `r${i}` }))));
   });

@@ -9,9 +9,9 @@ import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } fr
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 7 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7] as const;
+/** v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 8 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -177,6 +177,20 @@ export const RunSchema = z
     distanceKm: z.number().finite().gt(0).max(300).nullable(),
     durationMin: z.number().finite().gt(0).max(1440).nullable(),
     note: text(200).nullable(),
+    /** Absent avant la v8, et des courses notées à la main. */
+    detail: z
+      .object({
+        startedAt: z.iso.datetime().nullable(),
+        name: text(100).nullable(),
+        elevationM: z.number().int().min(0).max(20000).nullable(),
+        avgHr: z.number().int().min(30).max(250).nullable(),
+        maxHr: z.number().int().min(30).max(250).nullable(),
+        cadence: z.number().int().min(40).max(300).nullable(),
+        calories: z.number().int().min(1).max(20000).nullable(),
+        splits: z.array(z.number().int().min(1).max(86400)).max(300),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

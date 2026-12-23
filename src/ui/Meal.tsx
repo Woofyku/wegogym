@@ -12,16 +12,8 @@ import { DetailEditor, NO_DETAIL, ProductCard } from './MealDetail';
 import { href } from './router';
 import { AI_FAILURE } from './lib/ai-text';
 import { useStore } from './store';
-import { shrinkPhoto } from './lib/photo';
+import { readShot, type Shot } from './lib/shot';
 import { timeOf, toISODate, todayISO, uid } from './lib/time';
-
-const DAY = 86_400_000;
-
-export interface Shot {
-  bytes: Uint8Array;
-  /** Quand la photo a été prise, si elle vient de la galerie et date de moins d'une semaine. */
-  at: Date;
-}
 
 /** Appareil photo et galerie. `inputs` est à poser dans l'écran, `camera` et `gallery` s'appellent au toucher d'un bouton. */
 export function usePhotoPicker(onShot: (s: Shot) => void): { inputs: ReactNode; camera: () => void; gallery: () => void; busy: boolean } {
@@ -34,9 +26,7 @@ export function usePhotoPicker(onShot: (s: Shot) => void): { inputs: ReactNode; 
     if (!file) return;
     setBusy(true);
     try {
-      const bytes = await shrinkPhoto(file);
-      const age = Date.now() - file.lastModified;
-      onShot({ bytes, at: old && age > 0 && age < 7 * DAY ? new Date(file.lastModified) : new Date() });
+      onShot(await readShot(file, old));
     } catch {
       toast(t('This photo could not be read.'), true);
     } finally {

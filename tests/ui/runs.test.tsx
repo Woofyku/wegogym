@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Repo } from '../../src/data/repo';
+import { addDays } from '../../src/domain/planning';
+import { setLang } from '../../src/i18n';
+import { todayISO } from '../../src/ui/lib/time';
+import { mkSession, mkSet } from '../helpers/factories';
+import { gpx, HEAD_FR, stravaCsv } from '../helpers/strava';
+import { freshRepo, mount } from '../helpers/ui';
+import { makeZip } from '../helpers/zip';
+
+beforeEach(() => {
+  localStorage.clear();
+  setLang('en');
+});
+const empty = async (): Promise<Repo> => {
+  const repo = freshRepo();
+  await repo.ensureLibrary();
+  return repo;
+};
+
+describe('courses', () => {
+  it('allure, évolution et records ; une course se corrige et se supprime', async () => {
+    const user = userEvent.setup();
+    const repo = await empty();
+    const today = todayISO();
+    await repo.saveRun({ id: 'a', date: addDays(today, -40), distanceKm: 5, durationMin: 30, note: null });
+    await repo.saveRun({ id: 'b', date: addDays(today, -3), distanceKm: 10, durationMin: 55, note: null });
+    mount(repo, '#/runs');
+    expect(await screen.findByText('30 s faster', { exact: false })).toBeInTheDocument();
+    const records = screen.getByRole('region', { name: 'Records' });
+    expect(within(records).getByText('5:30')).toBeInTheDocument();
+    await user.click(within(records).getByRole('button', { name: /longest run/i }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const km = screen.getByLabelText('Distance in kilometres');
+    await user.clear(km);
+    await user.type(km, '11');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect((await repo.listRuns())[0]).toMatchObject({ id: 'b', distanceKm: 11 }));
+    await user.click(await screen.findByRole('button', { name: /longest run/i }));
+    await user.click(screen.getByRole('button', { name: 'Delete this run' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(async () => expect(await repo.listRuns()).toHaveLength(1));
+  });
+  it('archive Strava : on voit ce qui sera ajouté, rien n’est enregistré avant de valider', async () => {
+    const user = userEvent.setup();
+    const repo = await empty();
+    await repo.saveRun({ id: 'mine', date: '2026-12-06', distanceKm: 5, durationMin: null, note: null });
+    mount(repo, '#/runs');
+    await user.click(await screen.findByRole('button', { name: 'Import from Strava' }));
+    const base = { type: 'Course à pied', metres: 5000, moving: 1500, avgHr: 150 };
+    const csv = stravaCsv(HEAD_FR, [{ ...base, id: '1', date: '6 déc. 2026, 10:00:00', file: 'activities/1.gpx' }, { ...base, id: '2', date: '8 déc. 2026, 10:00:00', name: 'Footing' }]);
+    // jsdom ne sait pas décompresser : zip sans compression ici, compressé dans les tests unitaires et e2e
+    const zip = new File([makeZip({ 'activities.csv': csv, 'activities/1.gpx': gpx(Array(12).fill(3)) }, 0)], 'export.zip');
+    await user.upload(screen.getByLabelText('Strava file'), new File(['x'], 'photo.txt'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not a Strava archive');
+    await user.upload(screen.getByLabelText('Strava file'), zip);
+    expect(await screen.findByText('Runs completed with more details')).toBeInTheDocument();
+    expect(await repo.listRuns()).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(async () => expect(await repo.listRuns()).toHaveLength(2));
+    expect((await repo.listRuns()).find((r) => r.id === 'mine')).toMatchObject({ distanceKm: 5, durationMin: 25, detail: { avgHr: 150, splits: [333, 333] } });
+    await user.click(await screen.findByRole('button', { name: /footing/i }));
+    expect(within(screen.getByRole('dialog')).getByText('150 bpm')).toBeInTheDocument();
+  });
+});
+
+describe('machine prise', () => {
+  const pick = async (sets: ReturnType<typeof mkSet>[]) => {
+    const repo = await empty();
+    await repo.saveSession(mkSession('old', '2026-12-01', ['lib-inclined-bench-press'], { endedAt: '2026-12-01T10:00:00.000Z' }));
+    const s = mkSession('now', todayISO(), ['lib-bench-press'], { startedAt: new Date().toISOString() });
+    s.exercises[0]!.sets = sets;
+    await repo.saveSession(s);
+    mount(repo, '#/workout/now');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Replace' }));
+    const same = screen.getByRole('region', { name: 'Same muscle' });
+    expect(within(same).getAllByRole('button')).toHaveLength(3);
+    expect(within(same).getByText('60')).toBeInTheDocument(); // dernier poids sur le développé incliné
+    await user.click(within(same).getAllByRole('button')[0]!);
+    return repo;
+  };
+  it('rien de noté : l’exo proposé prend la place', async () => {
+    const repo = await pick([]);
+    await waitFor(async () => expect((await repo.getSession('now'))?.exercises.map((e) => e.exerciseId)).toEqual(['lib-inclined-bench-press']));
+  });
+  it('séries déjà faites : elles restent, on continue sur l’exo suivant', async () => {
+    const repo = await pick([mkSet({ weight: 40 })]);
+    await waitFor(async () => expect((await repo.getSession('now'))?.exercises.map((e) => e.exerciseId)).toEqual(['lib-bench-press', 'lib-inclined-bench-press']));
+    expect(await screen.findByText(/exercise 2/i)).toBeInTheDocument();
+  });
+});
+
+describe('calendrier de l’année', () => {
+  it('chaque mois dit ses séances et ses courses, et mène à son bilan', async () => {
+    const repo = await empty();
+    const today = todayISO();
+    const y = Number(today.slice(0, 4)) - 1;
+    await repo.saveSession(mkSession('s', `${y}-03-02`, ['lib-bench-press'], { endedAt: `${y}-03-02T10:00:00.000Z` }));
+    await repo.saveRun({ id: 'r', date: `${y}-03-04`, distanceKm: 5, durationMin: 30, note: null });
+    mount(repo, '#/year');
+    await userEvent.click(await screen.findByRole('link', { name: 'Previous year' }));
+    const march = await screen.findByRole('link', { name: 'March: 1 session, 1 run' });
+    expect(march).toHaveAttribute('href', `#/month/${y}-03`);
+    expect(screen.queryByRole('link', { name: 'Previous year' })).toBeNull();
+  });
+});

@@ -177,6 +177,23 @@ export interface Run {
   distanceKm: number | null;
   durationMin: number | null;
   note: string | null;
+  /** Ce que Strava sait en plus ; absent d'une course notée à la main. */
+  detail?: RunDetail;
+}
+
+export interface RunDetail {
+  /** Départ, en temps universel (sert aussi à reconnaître une course déjà importée). */
+  startedAt: string | null;
+  name: string | null;
+  /** Dénivelé positif, en mètres. */
+  elevationM: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  /** Pas par minute (les deux pieds). */
+  cadence: number | null;
+  calories: number | null;
+  /** Secondes de chaque kilomètre complet, dans l'ordre. Vide sans trace GPS. */
+  splits: number[];
 }
 
 export type BodyPart = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh' | 'calf';

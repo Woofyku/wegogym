@@ -36,7 +36,7 @@ export function History() {
 
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('History')}</h1>{history.length > 0 && <a className="btn sm" href={href('month')}>{t('Month in review')}</a>}</div></header>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('History')}</h1>{history.length > 0 && <span className="row" style={{ gap: 8 }}><a className="btn sm" href={href('month')}>{t('Month')}</a><a className="btn sm" href={href('year')}>{t('Year')}</a></span>}</div></header>
       {history.length === 0 ? (
         <Empty>{t('No workout yet. Finish a workout or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>
       ) : (
