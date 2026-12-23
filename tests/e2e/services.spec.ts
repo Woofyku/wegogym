@@ -11,7 +11,8 @@ const CODE = '3017620422003';
 const BROWSER = process.env.PW_CHROMIUM ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
 const VIDEO = join(tmpdir(), 'wegogym-ean.y4m');
 writeFileSync(VIDEO, barcodeVideo(CODE));
-test.use({ launchOptions: { executablePath: BROWSER, args: ['--no-sandbox', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`] } });
+// sans navigateur imposé, Playwright prend une version allégée qui n'a pas de caméra : `chromium` est la version complète
+test.use({ channel: BROWSER ? undefined : 'chromium', launchOptions: { executablePath: BROWSER, args: ['--no-sandbox', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`] } });
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 /** Faux services : on vérifie ce que l'appli envoie, sans rien envoyer pour de vrai. */
@@ -53,6 +54,7 @@ test.describe('analyse, scan et compléments', () => {
     await sheet.getByText('Details').click();
     await noViolation(page, 'repas analysé, détails ouverts');
     await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toHaveCount(0); // enregistré : la feuille se ferme
     await page.reload();
     await page.goto('/#/meals');
     await expect(page.getByRole('button', { name: /edit the .* meal, poulet, brocolis, cream sauce/i })).toBeVisible();
