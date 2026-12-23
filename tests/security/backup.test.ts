@@ -217,3 +217,23 @@ describe('repas hostiles', () => {
     expect(parseBackup(JSON.stringify({ ...base(), meals: [ok] })).ok).toBe(true);
   });
 });
+
+describe('détails, produits et compléments hostiles', () => {
+  const base = () => JSON.parse(JSON.stringify(createBackup({ exercises: [], playlists: [], sessions: [] })));
+  const detail = { foods: [{ name: 'riz', produce: false }], sources: ['plant'], cooking: [], size: null, origin: null };
+  const product = { barcode: '3017620422003', name: 'X', brand: null, nutriScore: 'a', nova: 1, ingredients: null };
+  const meal = (o: object) => ({ meals: [{ id: 'meal-1', date: '2026-03-01', time: '12:30', tags: [], name: null, imageId: null, detail, product, ...o }] });
+  const day = { id: 'intake-2026-03-01', date: '2026-03-01', creatine: true, whey: false };
+  it.each([
+    ['13 aliments', meal({ detail: { ...detail, foods: Array(13).fill(detail.foods[0]) } })],
+    ['aliment au texte retourné', meal({ detail: { ...detail, foods: [{ name: 'a\u202Eb', produce: false }] } })],
+    ['source inconnue', meal({ detail: { ...detail, sources: ['poison'] } })],
+    ['calories glissées', meal({ detail: { ...detail, kcal: 9 } })],
+    ['faux code-barres', meal({ product: { ...product, barcode: '3017620422004' } })],
+    ['adresse dans le produit', meal({ product: { ...product, url: 'http://evil' } })],
+    ['NOVA hors bornes', meal({ product: { ...product, nova: 5 } })],
+    ['complément en double', { intakes: [day, day] }],
+    ['complément au mauvais jour', { intakes: [{ ...day, id: 'intake-2026-03-02' }] }],
+  ])('refuse : %s', (_, o) => expect(parseBackup(JSON.stringify({ ...base(), ...o })).ok).toBe(false));
+  it('accepte des données normales', () => expect(parseBackup(JSON.stringify({ ...base(), ...meal({}), intakes: [day] })).ok).toBe(true));
+});

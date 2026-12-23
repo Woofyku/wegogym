@@ -11,7 +11,7 @@ import { parseBackup } from '../../src/data/backup';
 import { LIBRARY } from '../../src/domain/library';
 import { exerciseHistory, personalRecords, weeklyMuscleLoad, weekStartOf } from '../../src/domain/stats';
 import { suggestNext } from '../../src/domain/progression';
-import { usualMeals, weekMeals } from '../../src/domain/meals';
+import { mealFacts, usualMeals, weekMeals } from '../../src/domain/meals';
 import type { Meal, Session } from '../../src/domain/types';
 import { freshDbName, mkSession, mkSet } from '../helpers/factories';
 import { budget, time } from '../helpers/perf';
@@ -102,10 +102,11 @@ describe('couche données — 2 ans d’historique', () => {
 describe('repas — 2 ans, 5 par jour', () => {
   it('le bilan et les repas habituels restent instantanés', () => {
     const t0 = Date.parse('2025-01-06T00:00:00Z');
-    const meals: Meal[] = Array.from({ length: 3650 }, (_, i) => ({ id: `m${i}`, date: new Date(t0 + Math.floor(i / 5) * 86_400_000).toISOString().slice(0, 10), time: `${String(8 + (i % 5) * 3).padStart(2, '0')}:00`, tags: ['protein'], name: i % 3 ? null : `Repas ${i % 40}`, imageId: null }));
+    const meals: Meal[] = Array.from({ length: 3650 }, (_, i) => ({ id: `m${i}`, date: new Date(t0 + Math.floor(i / 5) * 86_400_000).toISOString().slice(0, 10), time: `${String(8 + (i % 5) * 3).padStart(2, '0')}:00`, tags: ['protein'], name: i % 3 ? null : `Repas ${i % 40}`, imageId: null, detail: { foods: [{ name: `légume ${i % 60}`, produce: true }], sources: ['fish'], cooking: ['grilled'], size: 'normal', origin: 'home' }, product: null }));
     const a = performance.now();
     const w = weekMeals(meals, '2026-01-05');
     const u = usualMeals(meals);
+    mealFacts(meals);
     expect(performance.now() - a).toBeLessThan(200);
     expect([w.total, u.length]).toEqual([35, 8]);
   });

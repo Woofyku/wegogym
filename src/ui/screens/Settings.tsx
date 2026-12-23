@@ -4,6 +4,7 @@ import { BACKUP_MAX_BYTES } from '../../data/backup';
 import { docxToText } from '../../data/docx';
 import { importNotebooks } from '../../domain/import/cleanup';
 import type { ImportInput, ImportResult } from '../../domain/import/importer';
+import { AiSettings } from '../AiSettings';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { Icon } from '../icons';
 import { go, href } from '../router';
@@ -65,6 +66,7 @@ export function Settings() {
           {REST_CHOICES.map((n) => <button key={n} type="button" className={`chip${data.settings.restSeconds === n ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === n} onClick={() => void saveSettings({ restSeconds: n })}>{clock(n)}</button>)}
         </div>
       </section>
+      <AiSettings />
       <section className="card flush divided">
         <a className="list-row" href={href('import')}><Icon name="upload" /><span className="meta"><span className="name">{t('Import notebooks')}</span><br /><span className="sub">{t('Word (.docx) or text files')}</span></span><Icon name="chevron" size={18} /></a>
         <button type="button" className="list-row" onClick={() => void exportAll()}><Icon name="download" /><span className="meta"><span className="name">{t('Export a backup')}</span><br /><span className="sub">{last ? t('Last one: {0}', dayMonth(toISODate(new Date(last)))) : t('Everything in one file')}</span></span></button>

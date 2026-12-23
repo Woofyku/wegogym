@@ -391,6 +391,22 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .day-facts { display: inline-flex; gap: 12px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; }
 .day-facts span { display: inline-flex; align-items: center; gap: 5px; }
 .sheet:focus { outline: none; }
+.chip.tall { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.sub-label { font-size: 12px; font-weight: 600; color: var(--soft); }
+.add3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.add3 .btn { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 4px; font-size: 13px; }
+.fact { min-height: 44px; font-weight: 600; }
+.more > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary > .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more > summary > svg { margin-left: auto; transition: transform 0.15s; }
+.more[open] > summary > svg { transform: rotate(90deg); }
+.meal-photo .reading { position: absolute; left: 10px; bottom: 10px; padding: 8px 14px; border-radius: 14px; background: var(--card); font-size: 14px; font-weight: 600; }
+.scan { position: relative; border-radius: 18px; overflow: hidden; background: #0b0d1c; height: 36vh; }
+.scan video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan .aim { position: absolute; inset: 28% 10%; border: 3px solid #fff; border-radius: 14px; }
+.small-days button { min-height: 40px; padding: 0; }
+.small-days button:disabled { opacity: 0.4; }
 
 /* -------- bilan du mois, corps -------- */
 .big-number { font-size: 56px; line-height: 1; font-weight: 800; font-stretch: var(--wide); letter-spacing: -0.02em; }

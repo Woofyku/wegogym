@@ -1,4 +1,6 @@
+import { looksLikeKey } from '../../data/claude';
 import type { Repo } from '../../data/repo';
+import { AI_MODELS, type AiModel } from '../../domain/meal-ai';
 import { isLang, phoneLang, setLang, type Lang } from '../../i18n';
 import type { BackupState } from '../../domain/backup-reminder';
 
@@ -11,6 +13,8 @@ export interface Settings {
   backup: BackupState;
   language: Lang;
   theme: Theme;
+  /** Analyse des photos de repas. La clé reste sur ce téléphone : ni sauvegarde, ni dépôt. */
+  ai: { key: string | null; on: boolean; model: AiModel };
 }
 
 export type Theme = 'light' | 'dark' | 'auto';
@@ -19,11 +23,17 @@ const isTheme = (x: unknown): x is Theme => THEMES.includes(x as Theme);
 
 export const REST_CHOICES: readonly number[] = [60, 90, 120, 180, 240];
 
-const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme' };
+const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', ai: 'ai' };
+
+function readAi(x: unknown): Settings['ai'] {
+  const a = (typeof x === 'object' && x !== null ? x : {}) as Partial<Settings['ai']>;
+  const key = typeof a.key === 'string' && looksLikeKey(a.key) ? a.key : null;
+  return { key, on: key !== null && a.on === true, model: AI_MODELS.includes(a.model as AiModel) ? (a.model as AiModel) : 'claude-sonnet-5-6' };
+}
 
 export async function loadSettings(repo: Repo): Promise<Settings> {
-  const [rest, bars, backup, language, theme] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null)]);
-  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light' };
+  const [rest, bars, backup, language, theme, ai] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null), repo.getSetting<unknown>(KEYS.ai, null)]);
+  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light', ai: readAi(ai) };
 }
 
 export async function storeSettings(repo: Repo, patch: Partial<Settings>): Promise<void> {

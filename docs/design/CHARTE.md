@@ -41,13 +41,13 @@ Règles :
 - Playlists : créer, modifier, supprimer (boutons en ligne, pas de menu flottant) ; tags de muscles modifiables (18 muscles dont **Front / Lateral / Rear delts** séparés), par défaut déduits des exercices.
 - Dans une playlist, un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève (ombre) et se déplace.
 - Liste d'exercices : filtre par **muscle uniquement**.
-- Repas : photos carrées arrondies sur deux colonnes, heure en gras puis nom ; quatre cases à cocher en grands boutons (contour et fond violets une fois cochées) ; bilan en petites barres horizontales, une par repas. Sans photo : des couverts sur fond gris.
+- Repas : photos carrées arrondies sur deux colonnes, heure en gras puis nom ; quatre cases à cocher en grands boutons (contour et fond violets une fois cochées) ; bilan en petites barres horizontales, une par repas. Sans photo : des couverts sur fond gris. Aliments en puces à retirer d'un toucher ; détails repliés, résumés sur une ligne.
 - Chiffres tabulaires  ; zones tactiles ≥ 40 px.
 - Feuilles basculantes (fond de l'écran, coins du haut arrondis, poignée) pour : ajouter une série, setup machine, alternative `OR`, jours d'entraînement, course, tags de muscles, objectif, récap d'une semaine.
 - Exos en **3D** : mannequin gris, muscles qui travaillent en violet, fond transparent. Vignette 56 px dans les listes ; sur la fiche, modèle animé (glisser de côté pour tourner, bouton pause, immobile si le téléphone réduit les animations).
 - Vocabulaire : interface en français ou en anglais ; noms d'exos en anglais dans les deux.
 - Le mannequin 3D porte un **masque de cheval** marron (crinière, gros yeux, dents), seule touche d'humour de l'appli.
-- **Aucune ressource externe** à l'exécution : polices et images embarquées, pas de CDN.
+- **Aucune ressource externe** à l'exécution : polices et images embarquées, pas de CDN (hors photo d'un produit scanné, copiée sur le téléphone).
 
 ## Historique des directions
 

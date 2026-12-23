@@ -77,7 +77,7 @@ describe('aucun texte oublié', () => {
 
   it('interface : tout passe par t()', () => {
     const found = files(join(SRC, 'ui')).flatMap((f) => texts(f).jsx.map((x) => `${relative(SRC, f)}: ${x}`));
-    expect(found.filter((x) => !x.endsWith(': WE GO GYM'))).toEqual([]);
+    expect(found.filter((x) => !/: (WE GO GYM|Nutri-Score|sk-ant-…)$/.test(x)) /* noms propres et forme d'une clé */).toEqual([]);
   });
   it('erreurs de la logique : toutes ont un texte français', () => {
     setLang('fr');

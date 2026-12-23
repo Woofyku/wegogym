@@ -272,6 +272,46 @@ export interface Session {
 
 export type MealTag = 'protein' | 'veg' | 'carbs' | 'drink';
 
+export type ProteinSource = 'meat' | 'fish' | 'eggs' | 'dairy' | 'plant';
+export type Cooking = 'grilled' | 'fried' | 'baked' | 'steamed' | 'stewed' | 'raw';
+export type MealSize = 'light' | 'normal' | 'big';
+export type MealOrigin = 'home' | 'processed';
+
+export interface Food {
+  name: string;
+  /** Fruit ou légume (compte dans la variété de la semaine). */
+  produce: boolean;
+}
+
+/** Ce qu'il y a dans l'assiette, proposé par l'analyse de la photo ou saisi à la main. */
+export interface MealDetail {
+  foods: Food[];
+  sources: ProteinSource[];
+  cooking: Cooking[];
+  size: MealSize | null;
+  origin: MealOrigin | null;
+}
+
+/** Produit acheté, retrouvé par son code-barres. */
+export interface Product {
+  barcode: string;
+  name: string;
+  brand: string | null;
+  nutriScore: 'a' | 'b' | 'c' | 'd' | 'e' | null;
+  /** Niveau de transformation NOVA, de 1 (brut) à 4 (ultra-transformé). */
+  nova: 1 | 2 | 3 | 4 | null;
+  ingredients: string | null;
+}
+
+/** Compléments pris dans la journée. */
+export interface Intake {
+  /** intake-AAAA-MM-JJ : un seul par jour. */
+  id: string;
+  date: string;
+  creatine: boolean;
+  whey: boolean;
+}
+
 /** Un repas : une photo et/ou des cases cochées. Ni calories ni grammes. */
 export interface Meal {
   id: string;
@@ -284,4 +324,6 @@ export interface Meal {
   name: string | null;
   /** Photo dans la table `media`. */
   imageId: string | null;
+  detail: MealDetail | null;
+  product: Product | null;
 }

@@ -38,6 +38,7 @@ const PATHS: Record<string, ReactNode> = {
   body: (<><circle cx="12" cy="5" r="2.2" /><path d="M5 9.5h14M9.5 9.5v5L8 21M14.5 9.5v5L16 21M9.5 14.5h5" /></>),
   camera: (<><path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.6" /></>),
   image: (<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4" /></>),
+  barcode: (<path d="M4 6v12M7.5 6v12M10.5 6v12M14 6v12M16.5 6v12M20 6v12" />),
   meal: (<><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3" /><path d="M17 21v-7M17 14c-2 0-3-2-3-5.5S15.5 3 17 3z" /></>),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
 };

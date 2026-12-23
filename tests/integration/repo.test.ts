@@ -433,7 +433,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(6);
+    expect(raw.version).toBe(7);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');
@@ -480,7 +480,7 @@ describe('poids du corps et mensurations', () => {
 });
 
 describe('repas', () => {
-  const meal = (id: string, date = '2026-03-02', o: Partial<Meal> = {}): Meal => ({ id, date, time: '12:30', tags: ['protein'], name: null, imageId: null, ...o });
+  const meal = (id: string, date = '2026-03-02', o: Partial<Meal> = {}): Meal => ({ id, date, time: '12:30', tags: ['protein'], name: null, imageId: null, detail: null, product: null, ...o });
   const setup = () => {
     const db = new WegogymDB(freshDbName());
     return { db, repo: createRepo(db) };
@@ -547,5 +547,57 @@ describe('repas', () => {
     expect(await repo.listBody()).toHaveLength(1);
     await repo.saveMeal(meal('a'));
     expect(await repo.listMeals()).toHaveLength(1);
+  });
+});
+
+describe('détail des repas, produits et compléments', () => {
+  const full: Meal = {
+    id: 'meal-1', date: '2026-03-02', time: '12:30', tags: ['protein'], name: null, imageId: null,
+    detail: { foods: [{ name: 'saumon', produce: false }, { name: 'brocolis', produce: true }], sources: ['fish'], cooking: ['steamed'], size: 'normal', origin: 'home' },
+    product: { barcode: '3017620422003', name: 'Skyr', brand: null, nutriScore: 'a', nova: 1, ingredients: 'Lait' },
+  };
+  it('aller-retour complet par la sauvegarde ; un fichier v6 reste lisible', async () => {
+    const repo = createRepo(new WegogymDB(freshDbName()));
+    await repo.ensureLibrary();
+    await repo.saveMeal(full);
+    await repo.saveIntake({ id: 'intake-2026-03-02', date: '2026-03-02', creatine: true, whey: false });
+    const raw = JSON.parse(await repo.exportBackup());
+    await repo.wipeAll();
+    expect([await repo.listMeals(), await repo.listIntakes()]).toEqual([[], []]);
+    expect((await repo.importBackup(JSON.stringify(raw), 'replace')).ok).toBe(true);
+    expect(await repo.listMeals()).toEqual([full]);
+    expect(await repo.listIntakes()).toMatchObject([{ creatine: true, whey: false }]);
+    const { intakes: _, ...v6 } = raw;
+    const { detail: _d, product: _p, ...plain } = raw.meals[0];
+    expect((await repo.importBackup(JSON.stringify({ ...v6, version: 6, meals: [plain] }), 'replace')).ok).toBe(true);
+    expect(await repo.listMeals()).toEqual([{ ...full, detail: null, product: null }]);
+  });
+  it('tout décocher efface la journée', async () => {
+    const db = new WegogymDB(freshDbName());
+    const repo = createRepo(db);
+    const x = { id: 'intake-2026-03-02', date: '2026-03-02', creatine: true, whey: true };
+    await repo.saveIntake(x);
+    await repo.saveIntake({ ...x, whey: false });
+    expect(await repo.listIntakes()).toMatchObject([{ creatine: true, whey: false }]);
+    await repo.saveIntake({ ...x, creatine: false, whey: false });
+    expect(await db.intakes.count()).toBe(0);
+    await expect(repo.saveIntake({ ...x, id: 'intake-autre' })).rejects.toThrow();
+  });
+  it('la clé Claude ne part jamais dans une sauvegarde', async () => {
+    const repo = createRepo(new WegogymDB(freshDbName()));
+    await repo.ensureLibrary();
+    await repo.setSetting('ai', { key: 'sk-ant-SECRETSECRETSECRETSECRET', on: true });
+    expect(await repo.exportBackup()).not.toContain('SECRET');
+  });
+  it('un téléphone en base v5 garde ses repas, sans détail', async () => {
+    const name = freshDbName();
+    const old = new Dexie(name);
+    old.version(5).stores({ exercises: 'id, name, muscle, libraryId', playlists: 'id, name, updatedAt', sessions: 'id, date, playlistId, importIndex', media: 'id', runs: 'id, date', body: 'id, date', meta: 'key', meals: 'id, date' });
+    const { detail: _d, product: _p, ...plain } = full;
+    await old.table('meals').add(plain);
+    old.close();
+    const repo = createRepo(new WegogymDB(name));
+    expect(await repo.listMeals()).toEqual([{ ...plain, detail: null, product: null }]);
+    expect((await repo.importBackup(await repo.exportBackup(), 'merge')).ok).toBe(true);
   });
 });

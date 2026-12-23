@@ -1,12 +1,14 @@
 import { dec, t } from '../../i18n';
 import { useMemo, useState } from 'react';
-import { newMeal, usualMeals, weekMeals, type UsualMeal } from '../../domain/meals';
+import { mealFacts, newMeal, usualMeals, weekMeals, type UsualMeal } from '../../domain/meals';
 import { addDays } from '../../domain/planning';
 import { weekStartOf } from '../../domain/stats';
 import type { Meal } from '../../domain/types';
 import { BackButton, Empty } from '../components';
 import { Icon } from '../icons';
-import { MealSheet, MealTile, MealWeekRows, PhotoButtons, usePhotoPicker, type Shot } from '../Meal';
+import { WeekIntake } from '../Intake';
+import { MealFactRows, MealSheet, MealTile, MealWeekRows, usePhotoPicker, type Draft } from '../Meal';
+import { ScanSheet } from '../Scanner';
 import { href } from '../router';
 import { useStore } from '../store';
 import { longDay, timeOf, todayISO, uid, weekRange } from '../lib/time';
@@ -16,13 +18,15 @@ export function Meals() {
   const { data, history, repo, reload, toast } = useStore();
   const thisWeek = weekStartOf(todayISO());
   const [start, setStart] = useState(thisWeek);
-  const [sheet, setSheet] = useState<null | { meal: Meal | null; shot: Shot | null }>(null);
-  const picker = usePhotoPicker((shot) => setSheet({ meal: null, shot }));
+  const [sheet, setSheet] = useState<null | { meal: Meal | null; draft?: Draft }>(null);
+  const [scan, setScan] = useState(false);
+  const picker = usePhotoPicker((shot) => { setScan(false); setSheet({ meal: null, draft: { shot } }); });
   const week = useMemo(() => weekMeals(data.meals, start), [data.meals, start]);
+  const facts = useMemo(() => mealFacts(week.days.flatMap((d) => d.meals)), [week]);
   const usual = useMemo(() => usualMeals(data.meals), [data.meals]);
 
   const again = async (u: UsualMeal) => {
-    const r = newMeal(uid('meal'), { date: todayISO(), time: timeOf(new Date()), tags: u.tags, name: u.name, imageId: null });
+    const r = newMeal(uid('meal'), { date: todayISO(), time: timeOf(new Date()), tags: u.tags, name: u.name, imageId: null, detail: u.detail, product: u.product });
     if (!r.ok) return toast(r.error, true);
     await repo.saveMeal(r.meal);
     await reload();
@@ -32,10 +36,16 @@ export function Meals() {
   return (
     <div className="screen">
       <header className="top">
-        <div className="topbar"><BackButton to={href()} /><button type="button" className="btn sm" onClick={() => setSheet({ meal: null, shot: null })}><Icon name="plus" size={16} /> {t('Without a photo')}</button></div>
+        <div className="topbar"><BackButton to={href()} /></div>
         <h1 className="page-title">{t('Meals')}</h1>
       </header>
-      <PhotoButtons picker={picker} big />
+      <button type="button" className="btn primary big" disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={20} /> {picker.busy ? t('Reading…') : t('Take a photo')}</button>
+      <div className="add3">
+        <button type="button" className="btn" disabled={picker.busy} onClick={picker.gallery}><Icon name="image" size={20} />{t('Gallery')}</button>
+        <button type="button" className="btn" onClick={() => setScan(true)}><Icon name="barcode" size={20} />{t('Scan')}</button>
+        <button type="button" className="btn" onClick={() => setSheet({ meal: null })}><Icon name="pencil" size={18} />{t('Without a photo')}</button>
+      </div>
+      {picker.inputs}
       {usual.length > 0 && (
         <div className="chips scroll" role="group" aria-label={t('Usual meals')}>
           {usual.map((u) => <button key={u.name} type="button" className="chip outline" style={{ minHeight: 40 }} aria-label={t('Add {0} now', u.name)} onClick={() => void again(u)}><Icon name="plus" size={14} stroke={2.5} /> {u.name}</button>)}
@@ -46,7 +56,8 @@ export function Meals() {
         <h2 style={{ fontSize: 19 }} aria-live="polite">{start === thisWeek ? t('This week') : weekRange(start, addDays(start, 6))}</h2>
         <button type="button" className="icon-btn" aria-label={t('Next week')} disabled={start >= thisWeek} onClick={() => setStart(addDays(start, 7))}><Icon name="chevron" /></button>
       </div>
-      {week.total > 0 && <section className="card flush divided" aria-label={t('Week summary')}><MealWeekRows total={week.total} byTag={week.byTag} /></section>}
+      {week.total > 0 && <section className="card flush divided" aria-label={t('Week summary')}><MealWeekRows total={week.total} byTag={week.byTag} /><MealFactRows facts={facts} /></section>}
+      <WeekIntake start={start} />
       {week.days.length === 0 && <Empty>{t('No meal this week.')}</Empty>}
       {week.days.map((d) => {
         const trained = history.filter((s) => s.date === d.date).map((s) => s.title);
@@ -62,11 +73,12 @@ export function Meals() {
                 </span>
               )}
             </h2>
-            <div className="grid2">{d.meals.map((m) => <MealTile key={m.id} meal={m} onOpen={() => setSheet({ meal: m, shot: null })} />)}</div>
+            <div className="grid2">{d.meals.map((m) => <MealTile key={m.id} meal={m} onOpen={() => setSheet({ meal: m })} />)}</div>
           </section>
         );
       })}
-      {sheet && <MealSheet meal={sheet.meal} shot={sheet.shot} onClose={() => setSheet(null)} onSaved={(m) => setStart(weekStartOf(m.date))} />}
+      {scan && <ScanSheet onClose={() => setScan(false)} onLabel={picker.camera} onFound={(f) => { setScan(false); setSheet({ meal: null, draft: { shot: f.photo && { bytes: f.photo, at: new Date() }, product: f.product, tags: f.tags } }); }} />}
+      {sheet && <MealSheet meal={sheet.meal} draft={sheet.draft} onClose={() => setSheet(null)} onSaved={(m) => setStart(weekStartOf(m.date))} />}
     </div>
   );
 }

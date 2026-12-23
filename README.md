@@ -1,6 +1,6 @@
 # WE GO GYM
 
-Carnet d'entraînement pour téléphone (PWA, hors ligne, données **uniquement sur l'appareil**).
+Carnet d'entraînement pour téléphone (PWA, hors ligne, données **sur l'appareil** ; seuls une photo de repas à analyser ou un code-barres scanné en sortent, à la demande).
 
 ```bash
 npm install
@@ -15,6 +15,8 @@ Premier lancement : les carnets de `fixtures/notes/` sont **embarqués** et impo
 Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.md`](docs/TESTING.md) (tests), [`docs/design/CHARTE.md`](docs/design/CHARTE.md) (charte graphique).
 
 Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Descriptions : free-exercise-db (domaine public). Police : [Archivo](https://github.com/Omnibus-Type/Archivo), licence OFL.
+
+Repas : l'analyse des photos est coupée tant qu'on n'a pas mis sa propre clé Claude dans les réglages (elle reste sur le téléphone, hors sauvegarde). Scan des produits : données [Open Food Facts](https://world.openfoodfacts.org/) (ODbL, photos CC BY-SA). Lecture des codes-barres : [ZXing](https://github.com/zxing-js/library), Apache 2.0.
 
 Langue (français / anglais) et apparence (claire / nuit / comme le téléphone) : dans les réglages. Sans choix, la langue suit celle du téléphone et l'apparence est claire.
 

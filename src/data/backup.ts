@@ -3,14 +3,15 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Meal, type MealTag, type Plan, type Playlist, type Run, type Session } from '../domain/types';
-import { MEAL_NAME_MAX, MEAL_TAGS } from '../domain/meals';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type Run, type Session } from '../domain/types';
+import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES, SOURCES } from '../domain/meals';
+import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 6 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6] as const;
+/** v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 7 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -190,17 +191,50 @@ export const BodySchema = z
   .strict()
   .refine((b) => b.id === `body-${b.date}`, 'one measurement per day');
 
+/** Liste de choix sans doublon. */
+const choices = <T extends string>(all: readonly T[]) =>
+  z
+    .array(z.enum(all as [T, ...T[]]))
+    .max(all.length)
+    .refine((a) => new Set(a).size === a.length, 'duplicate box');
+
+const MealDetailSchema = z
+  .object({
+    foods: z.array(z.object({ name: text(FOOD_MAX, 1), produce: z.boolean() }).strict()).max(FOODS_MAX),
+    sources: choices(SOURCES),
+    cooking: choices(COOKINGS),
+    size: z.enum(SIZES as [MealSize, ...MealSize[]]).nullable(),
+    origin: z.enum(ORIGINS as [MealOrigin, ...MealOrigin[]]).nullable(),
+  })
+  .strict();
+
+const ProductSchema = z
+  .object({
+    barcode: z.string().refine((s) => cleanBarcode(s) === s, 'not a barcode'),
+    name: text(PRODUCT_NAME_MAX, 1),
+    brand: text(PRODUCT_BRAND_MAX, 1).nullable(),
+    nutriScore: z.enum(['a', 'b', 'c', 'd', 'e']).nullable(),
+    nova: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).nullable(),
+    ingredients: text(INGREDIENTS_MAX, 1).nullable(),
+  })
+  .strict();
+
+export const IntakeSchema = z
+  .object({ id, date: isoDate, creatine: z.boolean(), whey: z.boolean() })
+  .strict()
+  .refine((x) => x.id === `intake-${x.date}`, 'id must match date');
+
 export const MealSchema = z
   .object({
     id,
     date: isoDate,
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-    tags: z
-      .array(z.enum(MEAL_TAGS as [MealTag, ...MealTag[]]))
-      .max(4)
-      .refine((a) => new Set(a).size === a.length, 'duplicate box'),
+    tags: choices(MEAL_TAGS),
     name: text(MEAL_NAME_MAX, 1).nullable(),
     imageId: id.nullable(),
+    /** Absents avant la v7. */
+    detail: MealDetailSchema.nullable().default(null),
+    product: ProductSchema.nullable().default(null),
   })
   .strict();
 
@@ -238,6 +272,8 @@ const BackupSchema = z
     body: z.array(BodySchema).max(20000).default([]),
     /** Absent avant la v6. */
     meals: z.array(MealSchema).max(50000).default([]),
+    /** Absent avant la v7. */
+    intakes: z.array(IntakeSchema).max(20000).default([]),
   })
   .strict();
 
@@ -253,6 +289,7 @@ export interface Backup {
   runs: Run[];
   body: BodyEntry[];
   meals: Meal[];
+  intakes: Intake[];
 }
 
 export interface BackupMedia {
@@ -262,7 +299,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -277,6 +314,7 @@ export function createBackup(
     runs: data.runs ?? [],
     body: data.body ?? [],
     meals: data.meals ?? [],
+    intakes: data.intakes ?? [],
   };
 }
 
@@ -320,6 +358,7 @@ export function parseBackup(raw: string): ParseResult {
     ['runs', data.runs],
     ['measurements', data.body],
     ['meals', data.meals],
+    ['supplements', data.intakes],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));

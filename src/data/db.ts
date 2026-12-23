@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { BodyEntry, Exercise, Meal, Playlist, Run, Session } from '../domain/types';
+import type { BodyEntry, Exercise, Intake, Meal, Playlist, Run, Session } from '../domain/types';
 import type { ImageMime } from '../domain/media';
 
 export interface MediaRow {
@@ -23,6 +23,7 @@ export class WegogymDB extends Dexie {
   runs!: Table<Run, string>;
   body!: Table<BodyEntry, string>;
   meals!: Table<Meal, string>;
+  intakes!: Table<Intake, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name = 'wegogym') {
@@ -50,5 +51,9 @@ export class WegogymDB extends Dexie {
     });
     this.version(4).stores({ body: 'id, date' }); // les autres tables ne changent pas
     this.version(5).stores({ meals: 'id, date' });
+    // v6 : compléments du jour ; les repas déjà notés n'ont ni détail ni produit
+    this.version(6)
+      .stores({ intakes: 'id, date' })
+      .upgrade((tx) => tx.table<Meal>('meals').toCollection().modify((m) => { m.detail ??= null; m.product ??= null; }));
   }
 }

@@ -1,11 +1,16 @@
-import { t, tn, type Key } from '../i18n';
+import { lang, t, tn, type Key } from '../i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MEAL_TAGS, MEAL_TAG_LABEL, mealImage, newMeal, weekMeals } from '../domain/meals';
+import { analyzeMeal, type AiFailure } from '../data/claude';
+import type { MealGuess } from '../domain/meal-ai';
+import { MEAL_NAME_MAX, MEAL_TAGS, MEAL_TAG_LABEL, aroundWorkout, mealImage, newMeal, usualMeals, weekMeals, type MealFacts } from '../domain/meals';
 import { weekStartOf } from '../domain/stats';
-import type { Meal, MealTag } from '../domain/types';
+import type { Meal, MealDetail, MealTag, Product } from '../domain/types';
 import { ConfirmSheet, Segments, Sheet, useUserImage } from './components';
 import { Icon } from './icons';
+import { TodayIntake } from './Intake';
+import { DetailEditor, NO_DETAIL, ProductCard } from './MealDetail';
 import { href } from './router';
+import { AI_FAILURE } from './lib/ai-text';
 import { useStore } from './store';
 import { shrinkPhoto } from './lib/photo';
 import { timeOf, toISODate, todayISO, uid } from './lib/time';
@@ -48,11 +53,11 @@ export function usePhotoPicker(onShot: (s: Shot) => void): { inputs: ReactNode; 
   return { inputs, camera: () => cam.current?.click(), gallery: () => gal.current?.click(), busy };
 }
 
-export function PhotoButtons({ picker, big = false }: { picker: ReturnType<typeof usePhotoPicker>; big?: boolean }) {
+export function PhotoButtons({ picker }: { picker: ReturnType<typeof usePhotoPicker> }) {
   return (
     <div className="row">
-      <button type="button" className={`btn${big ? ' primary big' : ''}`} style={{ flex: 1 }} disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={20} /> {picker.busy ? t('Reading…') : t('Take a photo')}</button>
-      <button type="button" className={`btn${big ? ' big' : ''}`} style={{ width: 'auto' }} disabled={picker.busy} onClick={picker.gallery}><Icon name="image" size={20} /> {t('Gallery')}</button>
+      <button type="button" className="btn" style={{ flex: 1 }} disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={20} /> {picker.busy ? t('Reading…') : t('Take a photo')}</button>
+      <button type="button" className="btn" style={{ width: 'auto' }} disabled={picker.busy} onClick={picker.gallery}><Icon name="image" size={20} /> {t('Gallery')}</button>
       {picker.inputs}
     </div>
   );
@@ -73,28 +78,73 @@ export const tagNames = (tags: readonly MealTag[]): string => tags.map((x) => t(
 
 /** Une case du journal : la photo, l'heure et ce qu'il y a dedans. On touche pour modifier. */
 export function MealTile({ meal, onOpen }: { meal: Meal; onOpen: () => void }) {
-  const { data } = useStore();
+  const { data, history } = useStore();
   const url = useUserImage(mealImage(meal, data.meals));
+  const foods = meal.detail?.foods.map((f) => f.name).join(', ') ?? '';
+  const title = meal.name ?? meal.product?.name ?? foods;
+  const when = aroundWorkout(meal, history);
+  const inside = title !== foods && foods ? foods : tagNames(meal.tags);
   return (
-    <button type="button" className="meal" aria-label={[t('Edit the {0} meal', meal.time), meal.name, tagNames(meal.tags)].filter(Boolean).join(', ')} onClick={onOpen}>
+    <button type="button" className="meal" aria-label={[t('Edit the {0} meal', meal.time), title, tagNames(meal.tags)].filter(Boolean).join(', ')} onClick={onOpen}>
       {url ? <img src={url} alt="" decoding="async" /> : <span className="ph"><Icon name="meal" size={34} stroke={1.6} /></span>}
-      <span className="cap"><b>{meal.time}</b>{meal.name && ` ${meal.name}`}</span>
-      {meal.tags.length > 0 && <span className="muted small">{tagNames(meal.tags)}</span>}
+      <span className="cap"><b>{meal.time}</b>{title && ` ${title}`}</span>
+      {inside && <span className="muted small">{inside}</span>}
+      {when && <span className="small" style={{ color: 'var(--ac)' }}>{when === 'before' ? t('Before the workout') : t('After the workout')}</span>}
     </button>
   );
 }
 
-/** Ajouter ou modifier un repas. `shot` : la photo qu'on vient de prendre. */
-export function MealSheet({ meal, shot: first = null, onClose, onSaved }: { meal: Meal | null; shot?: Shot | null; onClose: () => void; onSaved?: (m: Meal) => void }) {
-  const { repo, reload, toast } = useStore();
+/** Point de départ d'un nouveau repas : une photo, un produit scanné, ou rien. */
+export interface Draft {
+  shot: Shot | null;
+  product?: Product | null;
+  tags?: MealTag[];
+}
+
+/** Lance l'analyse de chaque nouvelle photo si elle est activée ; `run` la relance à la main. */
+function useAnalysis(photo: Uint8Array | null, onGuess: (g: MealGuess) => void) {
+  const { data } = useStore();
+  const { key, on, model } = data.settings.ai;
+  const [state, setState] = useState<'idle' | 'busy' | AiFailure>('idle');
+  const stop = useRef<AbortController | null>(null);
+  const run = async (bytes: Uint8Array) => {
+    if (!key || !on) return;
+    stop.current?.abort();
+    const mine = new AbortController();
+    stop.current = mine;
+    setState('busy');
+    const r = await analyzeMeal({ key, model, photo: bytes, lang: lang(), usual: usualMeals(data.meals, 20).map((u) => u.name), signal: mine.signal });
+    if (mine.signal.aborted) return;
+    setState(r.ok ? 'idle' : r.why);
+    if (r.ok) onGuess(r.value);
+  };
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    if (photo) void latest.current(photo);
+    return () => stop.current?.abort();
+  }, [photo]);
+  return { enabled: !!key && on, state, run };
+}
+
+/** Ajouter ou modifier un repas. */
+export function MealSheet({ meal, draft, onClose, onSaved }: { meal: Meal | null; draft?: Draft; onClose: () => void; onSaved?: (m: Meal) => void }) {
+  const { repo, reload, toast, data } = useStore();
+  const first = draft?.shot ?? null;
   const [id] = useState(() => meal?.id ?? uid('meal')); // toucher deux fois « Enregistrer » n'ajoute qu'un repas
   const [shot, setShot] = useState<Shot | null>(first);
   const [kept, setKept] = useState(meal?.imageId ?? null);
-  const [tags, setTags] = useState<MealTag[]>(meal?.tags ?? []);
+  const [tags, setTags] = useState<MealTag[]>(meal?.tags ?? draft?.tags ?? []);
+  const [detail, setDetail] = useState<MealDetail>(meal?.detail ?? NO_DETAIL);
+  const product = meal?.product ?? draft?.product ?? null;
   const [name, setName] = useState(meal?.name ?? '');
+  const [idea, setIdea] = useState<string | null>(product && !meal?.name ? product.name.slice(0, MEAL_NAME_MAX).trim() : null);
+  const [question, setQuestion] = useState<MealGuess['question']>(null);
   const [date, setDate] = useState(meal?.date ?? (first ? toISODate(first.at) : todayISO()));
   const [time, setTime] = useState(meal?.time ?? timeOf(first?.at ?? new Date()));
   const [ask, setAsk] = useState(false);
+  /** Ce que la personne a corrigé elle-même : l'analyse n'y touche plus. */
+  const mine = useRef({ tags: false, detail: false });
   const picker = usePhotoPicker((s) => {
     setShot(s);
     if (meal || first) return; // une autre photo du même repas ne change pas son heure
@@ -105,9 +155,23 @@ export function MealSheet({ meal, shot: first = null, onClose, onSaved }: { meal
   const fresh = useBytesUrl(shot?.bytes ?? null);
   const url = fresh ?? old;
 
+  const analysis = useAnalysis(product ? null : (shot?.bytes ?? null), (g) => {
+    if (!mine.current.tags) setTags(g.tags);
+    if (!mine.current.detail) setDetail(g.detail ?? NO_DETAIL);
+    setQuestion(g.question);
+    const usual = usualMeals(data.meals, 20).find((u) => u.name.toLowerCase() === g.name?.toLowerCase());
+    if (usual) setName((n) => n || usual.name);
+    else setIdea(g.name);
+  });
+  const again = async () => {
+    const bytes = shot?.bytes ?? (kept ? (await repo.getImage(kept))?.data : null);
+    if (bytes) await analysis.run(bytes);
+  };
+  const analysable = analysis.enabled && !product && !!(shot || kept);
+
   const save = async () => {
     // une photo pas encore enregistrée compte comme une photo : son identifiant est donné par la base
-    const r = newMeal(id, { date, time, tags, name, imageId: shot ? 'new' : kept });
+    const r = newMeal(id, { date, time, tags, name, imageId: shot ? 'new' : kept, detail, product });
     if (!r.ok) return toast(r.error, true);
     try {
       const done = await repo.saveMeal(shot ? { ...r.meal, imageId: null } : r.meal, shot?.bytes);
@@ -126,18 +190,36 @@ export function MealSheet({ meal, shot: first = null, onClose, onSaved }: { meal
       {shot || kept ? (
         <div className="meal-photo">
           {url && <img src={url} alt={t('Photo of the meal')} />}
+          {analysis.state === 'busy' && <span className="reading" role="status">{t('Reading the photo…')}</span>}
           <button type="button" className="icon-btn" aria-label={t('Remove the photo')} onClick={() => { setShot(null); setKept(null); }}><Icon name="trash" size={18} /></button>
         </div>
       ) : (
         <PhotoButtons picker={picker} />
       )}
+      {product && <ProductCard product={product} />}
+      {analysable && analysis.state !== 'busy' && (analysis.state !== 'idle' || (!shot && !detail.foods.length)) && (
+        <div className="row between">
+          <span className="small" role="status">{analysis.state !== 'idle' && t(AI_FAILURE[analysis.state])}</span>
+          <button type="button" className="btn sm" onClick={() => void again()}><Icon name="again" size={16} /> {analysis.state === 'idle' ? t('Analyse the photo') : t('Try again')}</button>
+        </div>
+      )}
+      {question && (
+        <div className="card stack" style={{ gap: 10 }} role="group" aria-label={question.text}>
+          <b>{question.text}</b>
+          <div className="chips">
+            {question.answers.map((a) => <button key={a.label} type="button" className="chip outline tall" onClick={() => { if (a.adds) { const f = a.adds; setDetail((d) => ({ ...d, foods: [...d.foods, f] })); } setQuestion(null); }}>{a.label}</button>)}
+          </div>
+        </div>
+      )}
       <div className="grid2" role="group" aria-label={t('What is in it')}>
         {MEAL_TAGS.map((x) => {
           const on = tags.includes(x);
-          return <button key={x} type="button" className={`btn tag${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setTags((l) => (on ? l.filter((y) => y !== x) : [...l, x]))}>{on && <Icon name="check" size={18} stroke={2.6} />}{t(MEAL_TAG_LABEL[x])}</button>;
+          return <button key={x} type="button" className={`btn tag${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { mine.current.tags = true; setTags((l) => (on ? l.filter((y) => y !== x) : [...l, x])); }}>{on && <Icon name="check" size={18} stroke={2.6} />}{t(MEAL_TAG_LABEL[x])}</button>;
         })}
       </div>
-      <label className="field"><span>{t('Usual meal name (optional)')}</span><input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+      <DetailEditor value={detail} onChange={(d) => { mine.current.detail = true; setDetail(d); }} />
+      <label className="field"><span>{t('Usual meal name (optional)')}</span><input className="input" value={name} maxLength={MEAL_NAME_MAX} onChange={(e) => setName(e.target.value)} /></label>
+      {idea && !name && <div className="chips"><button type="button" className="chip outline tall" aria-label={t('Use the name {0}', idea)} onClick={() => setName(idea)}><Icon name="plus" size={14} stroke={2.5} /> {idea}</button></div>}
       <div className="row">
         <label className="field" style={{ flex: 1.3, minWidth: 0 }}><span>{t('Date')}</span><input className="input" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="field" style={{ flex: 1, minWidth: 0 }}><span>{t('Time')}</span><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
@@ -181,9 +263,17 @@ export function HomeMeals() {
           </span>
         </div>
         {week.total > 0 && <MealWeekRows total={week.total} byTag={week.byTag} only={['protein']} />}
+        <TodayIntake />
       </section>
       {picker.inputs}
-      {shot && <MealSheet meal={null} shot={shot} onClose={() => setShot(null)} />}
+      {shot && <MealSheet meal={null} draft={{ shot }} onClose={() => setShot(null)} />}
     </>
   );
+}
+
+const FACTS = { fish: 'Fish', produce: 'Different fruits and vegetables', fried: 'Fried food', processed: 'Processed food' } as const satisfies Record<keyof MealFacts, string>;
+
+/** Ce que disent les détails de la semaine ; les zéros ne sont pas affichés. */
+export function MealFactRows({ facts }: { facts: MealFacts }) {
+  return (Object.keys(FACTS) as (keyof MealFacts)[]).filter((k) => facts[k] > 0).map((k) => <div key={k} className="row between fact"><span>{t(FACTS[k])}</span><b>{facts[k]}</b></div>);
 }

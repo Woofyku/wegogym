@@ -8,6 +8,8 @@ import { weekStartOf } from '../../src/domain/stats';
 import type { Repo } from '../../src/data/repo';
 import { setLang } from '../../src/i18n';
 import { applyLastLook } from '../../src/ui/lib/settings';
+import { analyzeMeal, checkKey } from '../../src/data/claude';
+import { findProduct } from '../../src/data/openfoodfacts';
 import { shrinkPhoto } from '../../src/ui/lib/photo';
 import { stopRest } from '../../src/ui/lib/rest';
 import { toISODate, todayISO } from '../../src/ui/lib/time';
@@ -17,6 +19,8 @@ import { freshRepo, mount } from '../helpers/ui';
 
 // jsdom ne sait pas décoder une image : la vraie réduction est vérifiée dans les tests e2e
 vi.mock('../../src/ui/lib/photo', async (real) => ({ ...(await real<object>()), shrinkPhoto: vi.fn() }));
+vi.mock('../../src/data/claude', async (real) => ({ ...(await real<object>()), analyzeMeal: vi.fn(), checkKey: vi.fn() }));
+vi.mock('../../src/data/openfoodfacts', () => ({ findProduct: vi.fn(), productPhoto: vi.fn(async () => null) }));
 
 const AT = '2026-01-01T00:00:00.000Z';
 const BENCH = 'lib-bench-press';
@@ -374,7 +378,7 @@ describe('journal des repas', () => {
   it('semaines passées : les repas à côté de la séance et du poids du jour', async () => {
     const repo = await setup();
     const day = addDays(weekStartOf(todayISO()), -7);
-    await repo.saveMeal({ id: 'm', date: day, time: '12:00', tags: ['veg'], name: null, imageId: null });
+    await repo.saveMeal({ id: 'm', date: day, time: '12:00', tags: ['veg'], name: null, imageId: null, detail: null, product: null });
     await repo.saveSession(mkSession('ses-x', day, [BENCH], { title: 'Push day', startedAt: `${day}T10:00:00.000Z`, endedAt: `${day}T11:00:00.000Z` }));
     await repo.saveBody({ id: `body-${day}`, date: day, weightKg: 78.5, parts: {} });
     mount(repo, '#/meals');
@@ -411,5 +415,161 @@ describe('journal des repas', () => {
     await user.upload(await screen.findByLabelText('Gallery'), new File([JPEG.slice()], 'p.jpg', { type: 'image/jpeg', lastModified: at.getTime() }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ date: toISODate(at), time: '12:34' }]));
+  });
+});
+
+describe('analyse des photos par Claude', () => {
+  const KEY = `sk-ant-${'k'.repeat(30)}`;
+  const GUESS = {
+    name: 'Poulet riz', tags: ['protein' as const, 'carbs' as const],
+    detail: { foods: [{ name: 'poulet', produce: false }, { name: 'riz', produce: false }], sources: ['meat' as const], cooking: ['grilled' as const], size: 'normal' as const, origin: 'home' as const },
+    question: { text: 'Il y a une sauce ?', answers: [{ label: 'Crème', adds: { name: 'sauce', produce: false } }, { label: 'Non', adds: null }] },
+  };
+  const photo = () => new File([JPEG.slice()], 'p.jpg', { type: 'image/jpeg' });
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(shrinkPhoto).mockResolvedValue(JPEG);
+    vi.mocked(analyzeMeal).mockReset();
+  });
+  const withKey = async () => {
+    const repo = await setup();
+    await repo.setSetting('ai', { key: KEY, on: true, model: 'claude-sonnet-5-6' });
+    return repo;
+  };
+
+  it('réglages : la clé est vérifiée, masquée, puis retirable', async () => {
+    const repo = await setup();
+    mount(repo, '#/settings');
+    const box = await screen.findByLabelText('Claude key');
+    expect(box).toHaveAttribute('type', 'password');
+    const part = within(screen.getByRole('region', { name: 'Meal photo analysis' }));
+    await user.type(box, 'bonjour');
+    await user.click(part.getByRole('button', { name: 'Turn on' }));
+    expect(await screen.findByText(/does not look like a Claude key/)).toBeInTheDocument();
+    expect(checkKey).not.toHaveBeenCalled();
+    await user.clear(box);
+    await user.type(box, KEY);
+    vi.mocked(checkKey).mockResolvedValueOnce({ ok: false, why: 'key' }).mockResolvedValueOnce({ ok: true, value: true });
+    await user.click(part.getByRole('button', { name: 'Turn on' }));
+    expect(await screen.findByText(/refused this key/)).toBeInTheDocument();
+    expect(await repo.getSetting('ai', null)).toBeNull();
+    await user.click(part.getByRole('button', { name: 'Turn on' }));
+    expect(await part.findByRole('button', { name: 'Sonnet' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.body.textContent).not.toContain(KEY);
+    await user.click(part.getByRole('button', { name: 'Haiku' }));
+    await waitFor(async () => expect(await repo.getSetting('ai', null)).toEqual({ key: KEY, on: true, model: 'claude-haiku-5-5' }));
+    await user.click(part.getByRole('button', { name: 'Remove the key' }));
+    await waitFor(async () => expect(await repo.getSetting('ai', null)).toMatchObject({ key: null, on: false }));
+  });
+
+  it('la photo remplit les cases et les aliments ; la réponse à la question ajoute la sauce', async () => {
+    const repo = await withKey();
+    vi.mocked(analyzeMeal).mockResolvedValue({ ok: true, value: GUESS });
+    mount(repo);
+    await user.upload(await screen.findByLabelText('Camera'), photo());
+    const sheet = within(await screen.findByRole('dialog', { name: 'New meal' }));
+    await waitFor(() => expect(sheet.getByRole('button', { name: 'Protein' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(vi.mocked(analyzeMeal).mock.calls[0]![0]).toMatchObject({ key: KEY, model: 'claude-sonnet-5-6', photo: JPEG });
+    await user.click(sheet.getByRole('button', { name: 'Crème' }));
+    await user.click(sheet.getByRole('button', { name: 'Remove riz' }));
+    await user.click(sheet.getByRole('button', { name: 'Use the name Poulet riz' }));
+    await user.click(sheet.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ name: 'Poulet riz', tags: ['protein', 'carbs'], detail: { foods: [{ name: 'poulet' }, { name: 'sauce' }], sources: ['meat'], size: 'normal' } }]));
+  });
+
+  it('ce que j’ai coché pendant l’analyse n’est pas écrasé', async () => {
+    const repo = await withKey();
+    let done!: (x: Awaited<ReturnType<typeof analyzeMeal>>) => void;
+    vi.mocked(analyzeMeal).mockReturnValue(new Promise((r) => (done = r)));
+    mount(repo);
+    await user.upload(await screen.findByLabelText('Camera'), photo());
+    const sheet = within(await screen.findByRole('dialog', { name: 'New meal' }));
+    expect(sheet.getByText('Reading the photo…')).toBeInTheDocument();
+    await user.click(sheet.getByRole('button', { name: 'Vegetables' }));
+    done({ ok: true, value: GUESS });
+    expect(await sheet.findByRole('button', { name: 'Remove poulet' })).toBeInTheDocument();
+    expect(sheet.getByRole('button', { name: 'Vegetables' })).toHaveAttribute('aria-pressed', 'true');
+    expect(sheet.getByRole('button', { name: 'Protein' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('échec : message, on peut réessayer ou enregistrer à la main', async () => {
+    const repo = await withKey();
+    vi.mocked(analyzeMeal).mockResolvedValueOnce({ ok: false, why: 'offline' }).mockResolvedValueOnce({ ok: true, value: { ...GUESS, question: null } });
+    mount(repo);
+    await user.upload(await screen.findByLabelText('Camera'), photo());
+    const sheet = within(await screen.findByRole('dialog', { name: 'New meal' }));
+    expect(await sheet.findByText(/cannot be reached/)).toBeInTheDocument();
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await user.click(sheet.getByRole('button', { name: /try again/i }));
+    expect(await sheet.findByRole('button', { name: 'Remove poulet' })).toBeInTheDocument();
+  });
+
+  it('sans clé : aucune photo n’est envoyée', async () => {
+    const repo = await setup();
+    mount(repo);
+    await user.upload(await screen.findByLabelText('Camera'), photo());
+    await screen.findByRole('dialog', { name: 'New meal' });
+    expect(analyzeMeal).not.toHaveBeenCalled();
+    expect(screen.queryByText('Reading the photo…')).toBeNull();
+  });
+});
+
+describe('scan d’un produit', () => {
+  const CODE = '3017620422003';
+  const product = { barcode: CODE, name: 'Skyr nature', brand: 'Siggi', nutriScore: 'a' as const, nova: 4 as const, ingredients: 'Lait' };
+  it('numéro tapé, fiche, enregistré ; la deuxième fois sans réseau', async () => {
+    const repo = await setup();
+    vi.mocked(findProduct).mockReset().mockResolvedValue({ ok: true, found: { product, tags: ['protein'], imageUrl: null } });
+    mount(repo, '#/meals');
+    const scan = async (code: string) => {
+      await user.click(await screen.findByRole('button', { name: 'Scan' }));
+      expect(await screen.findByText(/No access to the camera/)).toBeInTheDocument(); // pas de caméra dans jsdom
+      await user.type(screen.getByLabelText('Barcode number'), code);
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+    };
+    await scan('3017620422004');
+    expect(await screen.findByText(/not a valid barcode/)).toBeInTheDocument();
+    expect(findProduct).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText('Barcode number'));
+    await user.type(screen.getByLabelText('Barcode number'), CODE);
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'New meal' }));
+    expect(sheet.getByRole('region', { name: 'Skyr nature' })).toHaveTextContent(/Nutri-Score A.*4\/4/);
+    await user.click(sheet.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ product, tags: ['protein'] }]));
+    expect(await screen.findByText('Processed food')).toBeInTheDocument();
+    await scan(CODE);
+    await screen.findByRole('dialog', { name: 'New meal' });
+    expect(findProduct).toHaveBeenCalledTimes(1);
+  });
+  it('produit inconnu : on propose l’étiquette', async () => {
+    const repo = await setup();
+    vi.mocked(findProduct).mockReset().mockResolvedValue({ ok: false, why: 'unknown' });
+    mount(repo, '#/meals');
+    await user.click(await screen.findByRole('button', { name: 'Scan' }));
+    await user.type(await screen.findByLabelText('Barcode number'), CODE);
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('button', { name: 'Photograph the label' })).toBeInTheDocument();
+  });
+});
+
+describe('créatine et whey', () => {
+  it('un toucher sur l’accueil ; la semaine se corrige dans le journal', async () => {
+    const repo = await setup();
+    const today = todayISO();
+    mount(repo);
+    const box = await screen.findByRole('group', { name: 'Supplements today' });
+    await user.click(within(box).getByRole('button', { name: 'Creatine' }));
+    await waitFor(() => expect(within(box).getByRole('button', { name: 'Creatine' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(within(box).getByRole('button', { name: 'Whey shake' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await repo.listIntakes()).toMatchObject([{ date: today, creatine: true, whey: false }]);
+    window.location.hash = '#/meals';
+    const week = within(await screen.findByRole('region', { name: 'Supplements' }));
+    expect(week.getByText('1/7')).toBeInTheDocument();
+    const days = week.getAllByRole('button', { name: /Creatine/ });
+    expect(days.filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+    await user.click(days.find((b) => b.getAttribute('aria-pressed') === 'true')!);
+    await waitFor(async () => expect(await repo.listIntakes()).toEqual([]));
   });
 });

@@ -43,7 +43,7 @@ describe('analyse statique du code source', () => {
   it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
       // seule exception : le lecteur 3D lit les fichiers de modèles livrés avec l'appli (voir le test suivant)
-      if (relative(SRC, f) === join('player', 'asset.ts')) continue;
+      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts')].includes(relative(SRC, f))) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
@@ -63,7 +63,21 @@ describe('analyse statique du code source', () => {
       const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       const urls = code.match(/https?:\/\/[^\s'"`)]+/g) ?? [];
       const allowed = urls.filter((u) => !/^https?:\/\/(www\.w3\.org|localhost)/.test(u));
-      expect(allowed, relative(SRC, f)).toEqual([]);
+      // les deux seules adresses de l'appli : Open Food Facts (scan) et le lien pour créer sa clé
+      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'] };
+      expect(allowed, relative(SRC, f)).toEqual(known[relative(SRC, f)] ?? []);
     }
+  });
+
+  it('Claude n’est appelé que d’un seul fichier, et la clé ne sort pas des réglages', () => {
+    const using = (re: RegExp) => all.filter((f) => re.test(readFileSync(f, 'utf8'))).map((f) => relative(SRC, f)).sort();
+    expect(using(/@anthropic-ai\/sdk/)).toEqual([join('data', 'claude.ts')]);
+    expect(using(/console\.(log|info|debug|warn|error)/)).toEqual([]);
+    expect(using(/sk-ant-[\w-]{8,}/)).toEqual([]);
+  });
+
+  it('la CSP n’ouvre que les services des repas', () => {
+    const csp = readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8').match(/connect-src ([^;]+);/)![1]!;
+    expect(csp.split(' ')).toEqual(["'self'", 'https://api.anthropic.com', 'https://world.openfoodfacts.org', 'https://images.openfoodfacts.org']);
   });
 });
