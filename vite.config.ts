@@ -22,7 +22,7 @@ export default defineConfig({
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+        includeAssets: ['favicon.svg', 'icons/apple-touch-icon-893ce12d.png'],
         manifest: {
           name: 'WE GO GYM',
           short_name: 'WE GO GYM',
@@ -36,14 +36,14 @@ export default defineConfig({
           theme_color: '#141A45',
           // appui long sur l'icône (Android)
           shortcuts: [
-            { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
-            { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
-            { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
           ],
           icons: [
-            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512-9d55e4df.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/maskable-512-49218759.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {
