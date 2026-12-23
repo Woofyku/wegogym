@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   addDropSet,
   addTypedSet,
+  currentExercise,
+  goToExercise,
   defaultReplacement,
   swapToDefault,
   addExercise,
@@ -321,5 +323,40 @@ describe('OU : le remplacement par défaut', () => {
   });
   it('swapToDefault refuse s’il n’y a pas d’alternative', () => {
     expect(swapToDefault(start(), 0)).toMatchObject({ ok: false, error: expect.stringMatching(/alternative/i) });
+  });
+});
+
+describe('reprendre à l’exo où on en était', () => {
+  const s = () => mkSession('s', '2026-12-23', ['a', 'b', 'c'], { startedAt: '2026-12-23T10:00:00.000Z' });
+  const at = (r: { ok: true; session: Session } | { ok: false; error: string }) => {
+    if (!r.ok) throw new Error(r.error);
+    return r.session;
+  };
+  it('retient l’exo affiché', () => {
+    expect(currentExercise(at(goToExercise(s(), 1)))).toBe(1);
+    expect(goToExercise(s(), 9)).toMatchObject({ ok: false });
+  });
+  it('sans position enregistrée : le dernier exo avec une série remplie, sinon le premier', () => {
+    const x = s();
+    x.exercises[2]!.sets = [mkSet({ weight: null, reps: null })];
+    expect(currentExercise(x)).toBe(1);
+    expect(currentExercise({ exercises: x.exercises.map((e) => ({ ...e, sets: [] })) })).toBe(0);
+  });
+  it('retirer un exo placé avant garde le même exo à l’écran', () => {
+    const x = at(removeExercise(at(goToExercise(s(), 2)), 0));
+    expect(x.exercises[currentExercise(x)]!.exerciseId).toBe('c');
+    const y = at(removeExercise(at(goToExercise(s(), 2)), 2));
+    expect(y.exercises[currentExercise(y)]!.exerciseId).toBe('b');
+  });
+  it('la position disparaît quand la séance est terminée', () => {
+    expect(at(finishSession(at(goToExercise(s(), 1)), '2026-12-23T11:00:00.000Z'))).not.toHaveProperty('position');
+  });
+});
+
+describe('série « Eccentric focus »', () => {
+  it('ajoute une série de travail vide marquée excentrique', () => {
+    const r = addTypedSet(mkSession('s', '2026-12-23', ['a']), 0, 'eccentric');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.session.exercises[0]!.sets.at(-1)).toMatchObject({ kind: 'work', drop: false, tags: ['eccentric'], reps: null, weight: null });
   });
 });

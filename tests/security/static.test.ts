@@ -40,12 +40,22 @@ describe('analyse statique du code source', () => {
     }
   });
 
-  it('aucun appel réseau applicatif (fetch) hors service worker', () => {
+  it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
+      // seule exception : le lecteur 3D lit les fichiers de modèles livrés avec l'appli (voir le test suivant)
+      if (relative(SRC, f) === join('player', 'asset.ts')) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
     }
+  });
+
+  it('le lecteur 3D ne lit que des fichiers de l’appli : un seul fetch, une seule base, relative', () => {
+    const asset = readFileSync(join(SRC, 'player', 'asset.ts'), 'utf8');
+    expect(asset.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    const uses = all.filter((f) => /new ExercisePlayer\(/.test(readFileSync(f, 'utf8')));
+    expect(uses.map((f) => relative(SRC, f))).toEqual([join('ui', 'Model3D.tsx')]);
+    expect(readFileSync(uses[0]!, 'utf8')).toContain('data: `${import.meta.env.BASE_URL}models`');
   });
 
   it('aucune URL externe codée en dur dans le code applicatif', () => {

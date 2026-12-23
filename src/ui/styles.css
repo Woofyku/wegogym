@@ -137,7 +137,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .goal-row .top .wt { font-size: 18px; }
 
 /* -------- vignettes d'exercice -------- */
-.thumb { width: 52px; height: 52px; border-radius: 12px; background: var(--bg); object-fit: cover; flex: none; display: block; }
+/* les modèles 3D ont un fond transparent : pastille blanche, le modèle garde toute sa place */
+.thumb { width: 56px; height: 56px; border-radius: 12px; background: #fff; border: 1px solid var(--line); object-fit: contain; flex: none; display: block; }
 .thumb.ph { display: flex; align-items: center; justify-content: center; background: var(--surface2); color: var(--soft); font: 600 13px var(--serif); text-transform: uppercase; }
 .hero-img { width: 100%; aspect-ratio: 1 / 1; max-height: 260px; border-radius: 16px; background: var(--bg); object-fit: contain; border: 1px solid var(--line); }
 .hero-img.ph { display: flex; align-items: center; justify-content: center; background: var(--surface2); color: var(--soft); font: 600 28px var(--serif); border: 0; max-height: 140px; }
@@ -158,7 +159,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .last-box .sets > span + span { border-left: 1px solid var(--line); }
 .nudge { background: var(--brick-tint); color: var(--brick); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; display: flex; gap: 8px; }
 .sets-table { display: flex; flex-direction: column; }
-.sets-head, .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 84px; align-items: center; gap: 8px; }
+.sets-head, .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 88px; align-items: center; gap: 8px; }
 .sets-head { padding: 0 2px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--soft); border-bottom: 1px solid var(--ink); }
 .sets-head .w { color: var(--brick); }
 .set-row { min-height: 54px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
@@ -237,3 +238,30 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 @media (prefers-reduced-motion: no-preference) { .scrim { animation: fade 0.15s ease-out; } .sheet { animation: rise 0.2s ease-out; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(24px); } }
+
+/* -------- séries de référence -------- */
+.ref-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 15px; margin-top: 2px; }
+.ref-name { font-size: 13px; font-weight: 600; color: var(--soft); }
+.ref-set { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.ref-set small { color: var(--soft); font-size: 11px; font-weight: 600; }
+.last-box .ref-line { font-size: 17px; padding: 0 10px; margin: 0; }
+.ref-row { display: grid; grid-template-columns: 58px 1fr 1fr 44px; gap: 8px; align-items: center; padding: 4px 0; }
+.ref-row.head { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--soft); }
+.ref-row.head .w { color: var(--brick); }
+.ref-row .kind { padding: 0 6px 0 10px; font-weight: 700; }
+
+/* -------- réordonner par appui long -------- */
+.slots > .reorder { padding: 10px 14px; background: var(--card); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slots img { pointer-events: none; }
+.reorder.shifting { transition: transform 0.16s ease; }
+.reorder.held { position: relative; z-index: 2; box-shadow: 0 8px 24px rgb(27 27 25 / 0.18); border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .reorder.shifting { transition: none; } }
+
+/* -------- modèle 3D -------- */
+.model { position: relative; aspect-ratio: 1 / 1; max-height: 300px; width: 100%; border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.model img, .model canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.model img { object-fit: contain; }
+.model canvas { opacity: 0; cursor: grab; }
+.model.ready img { visibility: hidden; }
+.model.ready canvas { opacity: 1; }
+.model .icon-btn { position: absolute; right: 10px; bottom: 10px; }

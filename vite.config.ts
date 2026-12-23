@@ -41,8 +41,18 @@ export default defineConfig({
           ],
         },
         workbox: {
+          // les modèles 3D sont gardés au fur et à mesure qu'on les ouvre, pas tous à l'installation (22 Mo)
+          globIgnores: ['models/**'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/models\/(clips|rigs|equipment|skins)\//.test(url.pathname),
+              handler: 'CacheFirst',
+              options: { cacheName: 'models-v1', cacheableResponse: { statuses: [200] } },
+            },
+          ],
           globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}'],
           navigateFallback: 'index.html',
+          navigateFallbackDenylist: [/\/models\//],
           cleanupOutdatedCaches: true,
         },
       }),

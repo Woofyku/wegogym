@@ -35,8 +35,8 @@ describe('importDocuments — dictionnaire', () => {
   it('rassemble deux graphies d’un même exo de bibliothèque en un seul exo', () => {
     const r = importDocuments(docs(['a', 'T\nSeated lateral raises : x10\nLateral raise banc : x12']));
     expect(r.exercises).toHaveLength(1);
-    expect(r.exercises[0]!.name).toBe('Lateral raise banc');
-    expect(r.exercises[0]!.aliases).toContain('Seated lateral raises');
+    expect(r.exercises[0]!.name).toBe('Seated lateral raise');
+    expect(r.exercises[0]!.aliases).toEqual(expect.arrayContaining(['Seated lateral raises', 'Lateral raise banc']));
   });
 
   it('relie un exo connu à la bibliothèque (muscle/matériel)', () => {

@@ -193,11 +193,22 @@ export interface Plan {
   weeklyRuns: number | null;
 }
 
+/** Entraînement de référence d'un exo du créneau : ce qu'on vise ou ce qu'on a déjà fait. Jamais une séance. */
+export interface SlotReference {
+  /** Exo du créneau concerné (le principal ou une alternative « OU »). */
+  exerciseId: string;
+  /** Nom de la méthode (ex. "Cbum method"), sinon null. */
+  label: string | null;
+  sets: SetEntry[];
+}
+
 export interface PlaylistSlot {
   id: string;
-  /** [0] = exo principal, puis les alternatives ("OU"). */
+  /** [0] = exo principal, puis les alternatives ("OU") : elles ne font jamais partie de la séance. */
   exerciseIds: string[];
   supersetWithPrevious: boolean;
+  /** Séries de référence, au plus une par exo du créneau. Absent = jamais renseigné. */
+  references?: SlotReference[];
 }
 
 export interface Playlist {
@@ -242,4 +253,6 @@ export interface Session {
   /** Horodatages ISO (null pour l'historique importé). endedAt null = séance en cours. */
   startedAt: string | null;
   endedAt: string | null;
+  /** Séance en cours : index de l'exo affiché, pour reprendre au même endroit. Retiré à la fin. */
+  position?: number;
 }

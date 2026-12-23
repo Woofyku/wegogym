@@ -5,7 +5,7 @@
  * Fonctions pures et immuables.
  */
 import { ALL_MUSCLES } from './stats';
-import type { Exercise, Muscle, Playlist, PlaylistSlot } from './types';
+import type { Exercise, Muscle, Playlist, PlaylistSlot, SetEntry, SlotReference } from './types';
 
 export type EditResult = { ok: true; playlist: Playlist } | { ok: false; error: string };
 
@@ -34,7 +34,13 @@ export function renamePlaylist(p: Playlist, name: string, now: string): EditResu
 
 /** Un créneau est « lié au précédent » seulement s'il a un précédent. */
 const normalize = (slots: PlaylistSlot[]): PlaylistSlot[] =>
-  slots.map((s, i) => (i === 0 && s.supersetWithPrevious ? { ...s, supersetWithPrevious: false } : s));
+  slots.map((s, i) => {
+    const slot = i === 0 && s.supersetWithPrevious ? { ...s, supersetWithPrevious: false } : s;
+    // une référence suit son exo : elle disparaît avec lui
+    return slot.references?.some((r) => !slot.exerciseIds.includes(r.exerciseId))
+      ? { ...slot, references: slot.references.filter((r) => slot.exerciseIds.includes(r.exerciseId)) }
+      : slot;
+  });
 
 const withSlots = (p: Playlist, slots: PlaylistSlot[], now: string): Playlist => ({ ...p, slots: normalize(slots), updatedAt: now });
 
@@ -187,4 +193,30 @@ export function setPlaylistMuscles(p: Playlist, muscles: readonly Muscle[] | nul
     if (new Set(muscles).size !== muscles.length) return fail('Each muscle can be added only once.');
   }
   return { ok: true, playlist: { ...p, muscles: muscles === null ? null : [...muscles], updatedAt: now } };
+}
+
+const MAX_REFERENCE_SETS = 20;
+const MAX_LABEL = 80;
+
+/** Entraînement de référence d'un exo du créneau, s'il y en a un. */
+export function slotReference(slot: Pick<PlaylistSlot, 'references'>, exerciseId: string): SlotReference | null {
+  return slot.references?.find((r) => r.exerciseId === exerciseId) ?? null;
+}
+
+/**
+ * Renseigne les séries de référence (reps, poids) d'un exo du créneau, principal ou « OU ».
+ * Les lignes vides sont ignorées ; aucune série = la référence est retirée.
+ */
+export function setReference(p: Playlist, slotId: string, exerciseId: string, sets: readonly SetEntry[], label: string | null, now: string): EditResult {
+  const i = find(p, slotId);
+  if (i < 0) return fail('Exercise not found in the playlist.');
+  const slot = p.slots[i]!;
+  if (!slot.exerciseIds.includes(exerciseId)) return fail('This exercise is not in this slot.');
+  const kept = sets.filter((s) => s.weight !== null || s.reps !== null).map((s) => ({ ...s, tags: [...s.tags] }));
+  if (kept.length > MAX_REFERENCE_SETS) return fail(`Too many reference sets (${MAX_REFERENCE_SETS} maximum).`);
+  const name = label?.trim() || null;
+  if (name !== null && name.length > MAX_LABEL) return fail(`Name too long (${MAX_LABEL} characters maximum).`);
+  const others = (slot.references ?? []).filter((r) => r.exerciseId !== exerciseId);
+  const references = kept.length === 0 ? others : [...others, { exerciseId, label: name, sets: kept }];
+  return { ok: true, playlist: replaceSlot(p, i, { ...slot, references }, now) };
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>html,body{margin:0;background:transparent}canvas{width:400px;height:400px;display:block}</style>
+<canvas></canvas>
+<script type="module">
+  import { ExercisePlayer } from '/src/player/index.ts';
+  const player = new ExercisePlayer(document.querySelector('canvas'), { data: '/models', accent: '#A33218' });
+  player.pause();
+  const frames = (n) => new Promise((r) => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
+  window.show = async (clip, shares) => {
+    await player.load(clip, 'male', shares);
+    // l'image la plus parlante : au milieu de l'effort (le mouvement entre sa position de départ et sa fin)
+    const depth = player.loaded.skin.depth;
+    let best = 0;
+    depth.forEach((d, i) => { if (Math.abs(d - 0.62) < Math.abs(depth[best] - 0.62)) best = i; });
+    player.seek(best);
+    await frames(3);
+  };
+  window.ready = true;
+</script>

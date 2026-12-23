@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { muscleLabel } from '../../domain/format';
+import { muscleLabel, setPrefix } from '../../domain/format';
 import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { addDays } from '../../domain/planning';
@@ -137,7 +137,7 @@ export function SessionDetail({ id }: { id: string }) {
           {e.setup && <span className="chip outline" style={{ alignSelf: 'flex-start' }}>{e.setup}</span>}
           {e.sets.map((x, k) => (
             <div key={k} className="row" style={{ fontSize: 18 }}>
-              <span className="muted" style={{ width: 22, fontWeight: 700, fontSize: 13 }}>{x.kind === 'warmup' ? 'W' : x.drop ? 'D' : ''}</span>
+              <span className="muted" style={{ width: 22, fontWeight: 700, fontSize: 13 }}>{setPrefix(x)}</span>
               <RepsWeight s={x} />
               {visibleNote(x.note) && <span className="muted small">{visibleNote(x.note)}</span>}
             </div>

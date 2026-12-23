@@ -1,4 +1,5 @@
-import { importDocuments, type ImportInput } from '../domain/import/importer';
+import { importNotebooks } from '../domain/import/cleanup';
+import type { ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
@@ -70,9 +71,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     (async () => {
       try {
         await repo.ensureLibrary();
+        await repo.migrate();
         // premier lancement : import automatique des carnets embarqués (une seule fois)
         if (seed && seed.length > 0 && !(await repo.getSetting('seeded', false))) {
-          if ((await repo.listSessions()).length === 0) await repo.applyImport(importDocuments(seed));
+          if ((await repo.listSessions()).length === 0) await repo.applyImport(importNotebooks(seed));
           await repo.setSetting('seeded', true);
         }
         const d = await load();

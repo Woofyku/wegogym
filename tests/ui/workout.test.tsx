@@ -234,3 +234,60 @@ describe('séance : rappel de la dernière fois', () => {
     expect(last.querySelectorAll('.wt').length).toBeGreaterThan(0);
   });
 });
+
+describe('séance : séries pas encore validées, excentrique, reprise', () => {
+  const start = async () => {
+    const { repo } = await programmed();
+    const user = userEvent.setup();
+    const view = mount(repo);
+    await user.click(await screen.findByRole('button', { name: /start workout/i }));
+    await screen.findByRole('heading', { name: 'Seated row' });
+    const add = async (label: RegExp) => {
+      await user.click(screen.getByRole('button', { name: /add set/i }));
+      await user.click(await screen.findByRole('button', { name: label }));
+    };
+    return { repo, user, add, view };
+  };
+
+  it('une série ajoutée par erreur se supprime avant d’être validée', async () => {
+    const { repo, user, add } = await start();
+    await add(/work set/i);
+    await user.type(await screen.findByRole('textbox', { name: /set 1 reps/i }), '12');
+    await user.click(screen.getByRole('button', { name: /delete set 1/i }));
+    expect(await screen.findByText(/no sets yet/i)).toBeInTheDocument();
+    await waitFor(async () => expect((await repo.listSessions())[0]!.exercises[0]!.sets).toEqual([]));
+  });
+
+  it('supprimer une ligne vide ne mélange pas ce qui est tapé dans la suivante', async () => {
+    const { user, add } = await start();
+    await add(/work set/i);
+    await add(/work set/i);
+    await user.type(await screen.findByRole('textbox', { name: /set 2 reps/i }), '9');
+    await user.click(screen.getByRole('button', { name: /delete set 1/i }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /set 2 reps/i })).toBeNull());
+    expect(screen.getByRole('textbox', { name: /set 1 reps/i })).toHaveValue('9');
+  });
+
+  it('« Eccentric focus » : repère E, sans décaler les numéros', async () => {
+    const { repo, user, add } = await start();
+    await add(/eccentric focus/i);
+    await user.type(await screen.findByRole('textbox', { name: /eccentric set reps/i }), '6');
+    await user.type(screen.getByRole('combobox', { name: /eccentric set weight/i }), '50');
+    await user.click(screen.getByRole('button', { name: /save eccentric set/i }));
+    await add(/work set/i);
+    const marks = [...screen.getByLabelText('Sets').querySelectorAll('.set-row .mark')].map((m) => m.textContent);
+    expect(marks).toEqual(['E', '1']);
+    await waitFor(async () => expect((await repo.listSessions())[0]!.exercises[0]!.sets[0]).toMatchObject({ tags: ['eccentric'], reps: 6, weight: 50 }));
+  });
+
+  it('« Resume workout » revient à l’exo où on en était, même après fermeture', async () => {
+    const { repo, user, view } = await start();
+    await user.click(screen.getByRole('button', { name: /next exercise/i }));
+    await screen.findByRole('heading', { name: 'Lat pulldown' });
+    await waitFor(async () => expect((await repo.listSessions())[0]!.position).toBe(1));
+    view.unmount();
+    mount(repo, '');
+    await user.click(await screen.findByRole('button', { name: /resume workout/i }));
+    expect(await screen.findByRole('heading', { name: 'Lat pulldown' })).toBeInTheDocument();
+  });
+});

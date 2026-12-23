@@ -11,9 +11,10 @@ import {
 import { LIBRARY } from '../domain/library';
 import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
+import { cleanData, type DataSet } from '../domain/import/cleanup';
 import type { ImportResult } from '../domain/import/importer';
 import { emptyPlan, sanitizePlan } from '../domain/planning';
-import type { Exercise, Plan, Playlist, Run, Session } from '../domain/types';
+import type { Exercise, Plan, Playlist, PlaylistSlot, Run, Session } from '../domain/types';
 
 export interface ImportCounts {
   exercisesAdded: number;
@@ -21,6 +22,9 @@ export interface ImportCounts {
   playlistsAdded: number;
   sessionsAdded: number;
 }
+
+const DATA_VERSION_KEY = 'dataVersion';
+const DATA_VERSION = 2;
 
 const LIB_BY_ID = new Map(LIBRARY.map((e) => [e.id, e]));
 const union = (a: string[], b: string[]): string[] => [...new Set([...a, ...b])];
@@ -43,6 +47,22 @@ function mergeIncoming(existing: Exercise, incoming: Exercise): Exercise {
   };
 }
 
+/** Remplace un exo par un autre dans les créneaux : il n'y apparaît ensuite qu'une fois, avec une seule référence. */
+function mergeInSlots(slots: PlaylistSlot[], fromId: string, toId: string): PlaylistSlot[] {
+  const seen = new Set<string>();
+  const out: PlaylistSlot[] = [];
+  for (const sl of slots) {
+    const exerciseIds = [...new Set(sl.exerciseIds.map((i) => (i === fromId ? toId : i)))].filter((i) => !seen.has(i));
+    if (exerciseIds.length === 0) continue;
+    for (const i of exerciseIds) seen.add(i);
+    const references = sl.references
+      ?.map((r) => (r.exerciseId === fromId ? { ...r, exerciseId: toId } : r))
+      .filter((r, i, all) => exerciseIds.includes(r.exerciseId) && all.findIndex((x) => x.exerciseId === r.exerciseId) === i);
+    out.push({ ...sl, exerciseIds, supersetWithPrevious: sl.supersetWithPrevious && out.length > 0, ...(references && { references }) });
+  }
+  return out;
+}
+
 export function createRepo(db: WegogymDB) {
   const tables = [db.exercises, db.playlists, db.sessions, db.runs] as const;
 
@@ -58,6 +78,31 @@ export function createRepo(db: WegogymDB) {
         }));
         if (missing.length) await db.exercises.bulkAdd(missing);
         return missing.length;
+      });
+    },
+
+    /**
+     * Met à jour une fois les données d'un appareil déjà rempli (noms anglais usuels, exos inconnus retirés,
+     * séries de référence des « OU »). Les séries saisies dans l'appli sont toujours conservées.
+     */
+    async migrate(): Promise<boolean> {
+      return db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.meta], async () => {
+        if (((await db.meta.get(DATA_VERSION_KEY))?.value ?? 1) === DATA_VERSION) return false;
+        const before: DataSet = { exercises: await db.exercises.toArray(), playlists: await db.playlists.toArray(), sessions: await db.sessions.toArray() };
+        const after = cleanData(before);
+        const changed = <T extends { id: string }>(a: readonly T[], b: readonly T[]): T[] => {
+          const old = new Map(a.map((x) => [x.id, x]));
+          return b.filter((x) => old.get(x.id) !== x);
+        };
+        await db.exercises.bulkPut(changed(before.exercises, after.exercises).map((e) => ExerciseSchema.parse(e) as Exercise));
+        await db.playlists.bulkPut(changed(before.playlists, after.playlists).map((p) => PlaylistSchema.parse(p) as Playlist));
+        await db.sessions.bulkPut(changed(before.sessions, after.sessions).map((s) => SessionSchema.parse(s) as Session));
+        const kept = new Set(after.exercises.map((e) => e.id));
+        await db.exercises.bulkDelete(before.exercises.filter((e) => !kept.has(e.id)).map((e) => e.id));
+        const images = new Set(after.exercises.map((e) => e.imageId));
+        await db.media.bulkDelete(before.exercises.flatMap((e) => (e.imageId && !images.has(e.imageId) ? [e.imageId] : [])));
+        await db.meta.put({ key: DATA_VERSION_KEY, value: DATA_VERSION });
+        return true;
       });
     },
 
@@ -135,10 +180,7 @@ export function createRepo(db: WegogymDB) {
         for (const p of playlists) {
           await db.playlists.put({
             ...p,
-            slots: p.slots.map((sl) => ({
-              ...sl,
-              exerciseIds: [...new Set(sl.exerciseIds.map((i) => (i === fromId ? toId : i)))],
-            })),
+            slots: mergeInSlots(p.slots, fromId, toId),
           });
         }
         await db.exercises.put({
@@ -281,7 +323,9 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number; runs: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { exercises, playlists, sessions, media, plan, runs } = parsed.data;
+      const { media, plan, runs } = parsed.data;
+      // une sauvegarde d'avant le nettoyage des carnets passe par la même mise à jour que l'appareil
+      const { exercises, playlists, sessions } = parsed.data.version === 3 ? cleanData(parsed.data) : parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
         id: m.id,
         mime: m.mime,

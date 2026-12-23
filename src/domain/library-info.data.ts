@@ -30,7 +30,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Inclined bench press": {
+ "Incline bench press": {
   "steps": [
    "Lie back on an incline bench. Using a medium-width grip (a grip that creates a 90-degree angle in the middle of the movement between the forearms and the upper arms), lift the bar from the rack and hold it straight over you with your arms locked. This will be your starting position.",
    "As you breathe in, come down slowly until you feel the bar on you upper chest.",
@@ -45,7 +45,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Declined bench press": {
+ "Decline bench press": {
   "steps": [
    "Secure your legs at the end of the decline bench and slowly lay down on the bench.",
    "Using a medium width grip (a grip that creates a 90-degree angle in the middle of the movement between the forearms and the upper arms), lift the bar from the rack and hold it straight over you with your arms locked. The arms should be perpendicular to the floor. This will be your starting position. Tip: In order to protect your rotator cuff, it is best if you have a spotter help you lift the barbell off the rack.",
@@ -61,7 +61,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Bench Press Smith": {
+ "Smith machine bench press": {
   "steps": [
    "Place a flat bench underneath the smith machine. Now place the barbell at a height that you can reach when lying down and your arms are almost fully extended. Once the weight you need is selected, lie down on the flat bench. Using a pronated grip that is wider than shoulder width, unlock the bar from the rack and hold it straight over you with your arms locked. This will be your starting position.",
    "As you breathe in, come down slowly until you feel the bar on your middle chest.",
@@ -76,7 +76,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Inclined dumbbell press": {
+ "Incline dumbbell press": {
   "steps": [
    "Lie back on an incline bench with a dumbbell in each hand atop your thighs. The palms of your hands will be facing each other.",
    "Then, using your thighs to help push the dumbbells up, lift the dumbbells one at a time so that you can hold them at shoulder width.",
@@ -108,7 +108,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Declined bench haltères": {
+ "Decline dumbbell press": {
   "steps": [
    "Secure your legs at the end of the decline bench and lie down with a dumbbell on each hand on top of your thighs. The palms of your hand will be facing each other.",
    "Once you are laying down, move the dumbbells in front of you at shoulder width.",
@@ -138,7 +138,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Incline machine press": {
+ "Incline chest press machine": {
   "steps": [
    "Load an appropriate weight onto the pins and adjust the seat for your height. The handles should be near the top of the pectorals at the beginning of the motion. Your chest and head should be up and your shoulder blades retracted. This will be your starting position.",
    "Press the handles forward by extending through the elbow.",
@@ -191,7 +191,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "intermediate",
   "mechanic": "isolation"
  },
- "Unilateral cable fly": {
+ "Single arm cable fly": {
   "steps": [
    "Begin by moving the pulleys to the high position, select the resistance to be used, and take a handle in each hand.",
    "Step forward in front of both pulleys with your arms extended in front of you, bringing your hands together. Your head and chest should be up as you lean forward, while your feet should be staggered. This will be your starting position.",
@@ -217,7 +217,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Seated dip": {
+ "Seated dip machine": {
   "steps": [
    "Sit securely in a dip machine, select the weight and firmly grasp the handles.",
    "Now keep your elbows in at your sides in order to place emphasis on the triceps. The elbows should be bent at a 90 degree angle.",
@@ -353,7 +353,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Barbell bend row": {
+ "Bent over barbell row": {
   "steps": [
    "Holding a barbell with a pronated grip (palms facing down), bend your knees slightly and bring your torso forward, by bending at the waist, while keeping the back straight until it is almost parallel to the floor. Tip: Make sure that you keep the head up. The barbell should hang directly in front of you as your arms hang perpendicular to the floor and your torso. This is your starting position.",
    "Now, while keeping the torso stationary, breathe out and lift the barbell to you. Keep the elbows close to the body and only use the forearms to hold the weight. At the top contracted position, squeeze the back muscles and hold for a brief pause.",
@@ -480,7 +480,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "intermediate",
   "mechanic": "compound"
  },
- "Military press dumbbells": {
+ "Dumbbell shoulder press": {
   "steps": [
    "Grab a couple of dumbbells and sit on a military press bench or a utility bench that has a back support on it as you place the dumbbells upright on top of your thighs.",
    "Clean the dumbbells up one at a time by using your thighs to bring the dumbbells up to shoulder height at each side.",
@@ -509,7 +509,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Shoulder press barre": {
+ "Overhead press": {
   "steps": [
    "Sit on a bench with back support in a squat rack. Position a barbell at a height that is just above your head. Grab the barbell with a pronated grip (palms facing forward).",
    "Once you pick up the barbell with the correct grip width, lift the bar up over your head by locking your arms. Hold at about shoulder level and slightly in front of your head. This is your starting position.",
@@ -571,7 +571,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Lateral raise poulie": {
+ "Cable lateral raise": {
   "steps": [
    "Stand in the middle of two low pulleys that are opposite to each other and place a flat bench right behind you (in perpendicular fashion to you; the narrow edge of the bench should be the one behind you). Select the weight to be used on each pulley.",
    "Now sit at the edge of the flat bench behind you with your feet placed in front of your knees.",
@@ -588,7 +588,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Lateral raise banc": {
+ "Seated lateral raise": {
   "steps": [
    "Pick a couple of dumbbells and sit at the end of a flat bench with your feet firmly on the floor. Hold the dumbbells with your palms facing in and your arms straight down at your sides at arms' length. This will be your starting position.",
    "While maintaining the torso stationary (no swinging), lift the dumbbells to your side with a slight bend on the elbow and the hands slightly tilted forward as if pouring water in a glass. Continue to go up until you arms are parallel to the floor. Exhale as you execute this movement and pause for a second at the top.",
@@ -610,7 +610,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Rear delt poulie": {
+ "Cable rear delt fly": {
   "steps": [
    "Adjust the pulleys to the appropriate height and adjust the weight. The pulleys should be above your head.",
    "Grab the left pulley with your right hand and the right pulley with your left hand, crossing them in front of you. This will be your starting position.",
@@ -666,7 +666,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Incline bench dumbbell shrug": {
+ "Incline dumbbell shrug": {
   "steps": [
    "Stand erect with a dumbbell on each hand (palms facing your torso), arms extended on the sides.",
    "Lift the dumbbells by elevating the shoulders as high as possible while you exhale. Hold the contraction at the top for a second. Tip: The arms should remain extended at all times. Refrain from using the biceps to help lift the dumbbells. Only the shoulders should be moving up and down.",
@@ -788,20 +788,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Overhead cable curl": {
-  "steps": [
-   "To begin, set a weight that is comfortable on each side of the pulley machine. Note: Make sure that the amount of weight selected is the same on each side.",
-   "Now adjust the height of the pulleys on each side and make sure that they are positioned at a height higher than that of your shoulders.",
-   "Stand in the middle of both sides and use an underhand grip (palms facing towards the ceiling) to grab each handle. Your arms should be fully extended and parallel to the floor with your feet positioned shoulder width apart from each other. Your body should be evenly aligned the handles. This is the starting position.",
-   "While exhaling, slowly squeeze the biceps on each side until your forearms and biceps touch.",
-   "While inhaling, move your forearms back to the starting position. Note: Your entire body is stationary during this exercise except for the forearms.",
-   "Repeat for the recommended amount of repetitions prescribed in your program."
-  ],
-  "secondary": [],
-  "level": "intermediate",
-  "mechanic": "isolation"
- },
- "Close grip bar cable curl": {
+ "Close grip cable curl": {
   "steps": [
    "Stand up with your torso upright while holding a cable curl bar that is attached to a low pulley. Grab the cable bar at shoulder width and keep the elbows close to the torso. The palm of your hands should be facing up (supinated grip). This will be your starting position.",
    "While holding the upper arms stationary, curl the weights while contracting the biceps as you breathe out. Only the forearms should move. Continue the movement until your biceps are fully contracted and the bar is at shoulder level. Hold the contracted position for a second as you squeeze the muscle.",
@@ -1001,7 +988,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Smith squat": {
+ "Smith machine squat": {
   "steps": [
    "To begin, first set the bar on the height that best matches your height. Once the correct height is chosen and the bar is loaded, step under the bar and place the back of your shoulders (slightly below the neck) across it.",
    "Hold on to the bar using both arms at each side (palms facing forward), unlock it and lift it off the rack by first pushing with your legs and at the same time straightening your torso.",
@@ -1093,7 +1080,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "compound"
  },
- "Bulgarian split squat Smith": {
+ "Smith machine Bulgarian split squat": {
   "steps": [
    "To begin, place a flat bench 2-3 feet behind the smith machine. Then, set the bar on the height that best matches your height. Once the correct height is chosen and the bar is loaded, step under the bar and place the back of your shoulders (slightly below the neck) across it.",
    "Hold on to the bar using both arms at each side (palms facing forward), unlock it and lift it off the rack by first pushing with your legs and at the same time straightening your torso.",
@@ -1153,24 +1140,12 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Prone leg curl": {
+ "Lying leg curl": {
   "steps": [
    "Adjust the machine lever to fit your height and lie face down on the leg curl machine with the pad of the lever on the back of your legs (just a few inches under the calves). Tip: Preferably use a leg curl machine that is angled as opposed to flat since an angled position is more favorable for hamstrings recruitment.",
    "Keeping the torso flat on the bench, ensure your legs are fully stretched and grab the side handles of the machine. Position your toes straight (or you can also use any of the other two stances described on the foot positioning section). This will be your starting position.",
    "As you exhale, curl your legs up as far as possible without lifting the upper legs from the pad. Once you hit the fully contracted position, hold it for a second.",
    "As you inhale, bring the legs back to the initial position. Repeat for the recommended amount of repetitions."
-  ],
-  "secondary": [],
-  "level": "beginner",
-  "mechanic": "isolation"
- },
- "Standing leg curl": {
-  "steps": [
-   "Adjust the machine lever to fit your height and lie with your torso bent at the waist facing forward around 30-45 degrees (since an angled position is more favorable for hamstrings recruitment) with the pad of the lever on the back of your right leg (just a few inches under the calves) and the front of the right leg on top of the machine pad.",
-   "Keeping the torso bent forward, ensure your leg is fully stretched and grab the side handles of the machine. Position your toes straight. This will be your starting position.",
-   "As you exhale, curl your right leg up as far as possible without lifting the upper leg from the pad. Once you hit the fully contracted position, hold it for a second.",
-   "As you inhale, bring the legs back to the initial position. Repeat for the recommended amount of repetitions.",
-   "Perform the same exercise now for the left leg."
   ],
   "secondary": [],
   "level": "beginner",
@@ -1283,7 +1258,7 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "level": "beginner",
   "mechanic": "isolation"
  },
- "Smith calf raise": {
+ "Smith machine calf raise": {
   "steps": [
    "Place a block or weight plate below the bar on the Smith machine. Set the bar to a position that best matches your height. Once the correct height is chosen and the bar is loaded, step onto the plates with the balls of your feet and place the bar on the back of your shoulders.",
    "Take the bar with both hands facing forward. Rotate the bar to unrack it. This will be your starting position.",
@@ -1352,5 +1327,67 @@ export const INFO_BY_NAME: Record<string, ExerciseInfoData> = {
   "secondary": [],
   "level": "beginner",
   "mechanic": "isolation"
+ },
+ "Neutral grip lat pulldown": {
+  "steps": [
+   "Sit down on a pull-down machine with a wide bar attached to the top pulley. Make sure that you adjust the knee pad of the machine to fit your height. These pads will prevent your body from being raised by the resistance attached to the bar.",
+   "Grab the bar with the palms facing forward using the prescribed grip. Note on grips: For a wide grip, your hands need to be spaced out at a distance wider than your shoulder width. For a medium grip, your hands need to be spaced out at a distance equal to your shoulder width and for a close grip at a distance smaller than your shoulder width.",
+   "As you have both arms extended in front of you - while holding the bar at the chosen grip width - bring your torso back around 30 degrees or so while creating a curvature on your lower back and sticking your chest out. This is your starting position.",
+   "As you breathe out, bring the bar down until it touches your upper chest by drawing the shoulders and the upper arms down and back. Tip: Concentrate on squeezing the back muscles once you reach the full contracted position. The upper torso should remain stationary (only the arms should move). The forearms should do no other work except for holding the bar; therefore do not try to pull the bar down using the forearms.",
+   "After a second in the contracted position, while squeezing your shoulder blades together, slowly raise the bar back to the starting position when your arms are fully extended and the lats are fully stretched. Inhale during this portion of the movement.",
+   "6. Repeat this motion for the prescribed amount of repetitions."
+  ],
+  "secondary": [
+   "biceps",
+   "upper_back",
+   "rear_delts"
+  ],
+  "level": "beginner",
+  "mechanic": "compound"
+ },
+ "Single arm cable row": {
+  "steps": [
+   "To get into the starting position, first sit down on the machine and place your feet on the front platform or crossbar provided making sure that your knees are slightly bent and not locked.",
+   "Lean over as you keep the natural alignment of your back and grab the single handle attachment with your left arm using a palms-down grip.",
+   "With your arm extended pull back until your torso is at a 90-degree angle from your legs. Your back should be slightly arched and your chest should be sticking out. You should be feeling a nice stretch on your lat as you hold the bar in front of you. The right arm can be kept by the waist. This is the starting position of the exercise.",
+   "Keeping the torso stationary, pull the handles back towards your torso while keeping the arms close to it as you rotate the wrist, so that by the time your hand is by your abdominals it is in a neutral position (palms facing the torso). Breathe out as you perform that movement. At that point you should be squeezing your back muscles hard.",
+   "Hold that contraction for a second and slowly go back to the original position while breathing in. Tip: Remember to rotate the wrist as you go back to the starting position so that the palms are facing down again.",
+   "Repeat for the recommended amount of repetitions and then perform the same movement with the right hand."
+  ],
+  "secondary": [
+   "biceps",
+   "lats",
+   "traps"
+  ],
+  "level": "intermediate",
+  "mechanic": "compound"
+ },
+ "Smith machine Romanian deadlift": {
+  "steps": [
+   "To begin, set the bar on the smith machine to a height that is around the middle of your thighs. Once the correct height is chosen and the bar is loaded, grasp the bar using a pronated (palms forward) grip that is shoulder width apart. You may need some wrist wraps if using a significant amount of weight.",
+   "Lift the bar up by fully extending your arms while keeping your back straight. Stand with your torso straight and your legs spaced using a shoulder width or narrower stance. The knees should be slightly bent. This is your starting position.",
+   "Keeping the knees stationary, lower the barbell to over the top of your feet by bending at the waist while keeping your back straight. Keep moving forward as if you were going to pick something from the floor until you feel a stretch on the hamstrings. Exhale as you perform this movement",
+   "Start bringing your torso up straight again as soon as you feel the hamstrings stretch by extending your hips and waist until you are back at the starting position. Inhale as you perform this movement.",
+   "Repeat for the recommended amount of repetitions."
+  ],
+  "secondary": [
+   "glutes",
+   "lower_back"
+  ],
+  "level": "beginner",
+  "mechanic": "compound"
+ },
+ "Single arm high row": {
+  "steps": [
+   "Load an appropriate weight onto the pins and adjust the seat height so that you can just reach the handles above you. Adjust the knee pad to help keep you down. Grasp the handles with a pronated grip. This will be your starting position.",
+   "Pull the handles towards your torso, retracting your shoulder blades as you flex the elbow.",
+   "Pause at the bottom of the motion, and then slowly return the handles to the starting position.",
+   "For multiple repetitions, avoid completely returning the weight to the stops to keep tension on the muscles being worked."
+  ],
+  "secondary": [
+   "lats"
+  ],
+  "level": "beginner",
+  "mechanic": "compound"
  }
 };

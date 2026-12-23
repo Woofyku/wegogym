@@ -120,6 +120,21 @@ test.describe('parcours complet', () => {
     await page.reload();
     await expect(page.getByLabel('Sets').locator('.reps').first()).toHaveText('12');
 
+    // une série pas encore validée se supprime ; « Eccentric focus » est marquée E
+    await page.getByRole('button', { name: 'Add set' }).click();
+    await page.getByRole('button', { name: 'Eccentric focus' }).click();
+    await expect(page.locator('.set-row .mark').last()).toHaveText('E');
+    await page.getByRole('button', { name: 'Delete Eccentric set' }).click();
+    await expect(page.locator('.set-row')).toHaveCount(1);
+
+    // on reprend à l'exo où on en était, pas au premier
+    await page.getByRole('button', { name: 'Next exercise' }).click();
+    await page.getByRole('button', { name: 'Next exercise' }).click();
+    await expect(page.getByText('Exercise 3 of')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to home' }).click();
+    await page.getByRole('button', { name: 'Resume workout' }).click();
+    await expect(page.getByText('Exercise 3 of')).toBeVisible();
+
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await page.getByRole('button', { name: 'Finish workout' }).click();
     await expect(page.getByLabel('Recap')).toBeVisible();
@@ -163,6 +178,94 @@ test.describe('parcours complet', () => {
     await page.getByLabel('Backup file').setInputFiles(path);
     await page.getByRole('button', { name: /replace my data/i }).click();
     await expect(page.getByText(/Restored \d+ workouts/)).toBeVisible();
+  });
+});
+
+/** Charge une playlist et rend les noms de ses exos, dans l'ordre. */
+const slotNames = (page: Page) => page.locator('.slots [data-reorder] a').allTextContents().then((t) => t.map((x) => x.replace(/Superset$/, '')));
+
+/** Appui long au doigt puis glisser, avec de vrais événements tactiles. */
+async function holdAndDrag(page: Page, from: { x: number; y: number }, dy: number, hold = 500) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  await page.waitForTimeout(hold);
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + (dy * i) / 10 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test.describe('playlist', () => {
+  test('PEKDO : 6 exercices ; maintenir une ligne la déplace et l’ordre est enregistré', async ({ page }) => {
+    await importNotebooks(page);
+    await page.goto('/#/playlists/pl-gym-pekdo');
+    const before = ['Incline dumbbell press', 'Lat pulldown', 'Cable fly', 'Single arm cable row', 'Dips', 'Seated row'];
+    expect(await slotNames(page)).toEqual(before);
+    const row = (await page.locator('[data-reorder]').nth(1).boundingBox())!;
+    const next = (await page.locator('[data-reorder]').nth(2).boundingBox())!;
+    await holdAndDrag(page, { x: row.x + 150, y: row.y + 30 }, next.height + 12);
+    const after = ['Incline dumbbell press', 'Cable fly', 'Lat pulldown', 'Single arm cable row', 'Dips', 'Seated row'];
+    await expect.poll(() => slotNames(page)).toEqual(after);
+    expect(page.url()).toContain('pl-gym-pekdo'); // le relâcher n'ouvre pas la fiche de l'exo
+    await page.reload();
+    await expect.poll(() => slotNames(page)).toEqual(after);
+  });
+
+  test('un glissé rapide fait défiler la page sans rien déplacer', async ({ page }) => {
+    await importNotebooks(page);
+    await page.goto('/#/playlists/pl-we-go-gym');
+    const before = await slotNames(page);
+    const row = (await page.locator('[data-reorder]').nth(3).boundingBox())!;
+    await holdAndDrag(page, { x: row.x + 150, y: row.y + 30 }, -250, 0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    expect(await slotNames(page)).toEqual(before);
+  });
+
+  test('un OR a ses séries de référence et n’entre pas dans la séance', async ({ page }) => {
+    await importNotebooks(page);
+    await page.goto('/#/playlists/pl-gym-pekdo');
+    await page.getByRole('button', { name: 'Actions for Lat pulldown' }).click();
+    await page.getByRole('button', { name: 'Add an OR alternative' }).click();
+    await page.getByRole('searchbox', { name: 'Search exercises' }).fill('pull-up');
+    await page.getByRole('dialog').getByRole('button', { name: /pull-up/i }).first().click();
+    await page.getByRole('button', { name: 'Edit Pull-up' }).click();
+    await page.getByRole('button', { name: 'Reference sets' }).click();
+    await page.getByLabel('Set 1 reps').fill('8-10');
+    await page.getByLabel('Set 1 weight in kilograms').fill('10');
+    await page.getByRole('button', { name: 'Add set' }).click();
+    await page.getByLabel('Set 2 reps').fill('6');
+    await page.getByLabel('Set 2 weight in kilograms').fill('15');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const alt = page.locator('.alt-row', { hasText: 'Pull-up' });
+    await expect(alt.locator('.ref-set')).toHaveText(['8-10×10', '6×15']);
+    await page.getByRole('button', { name: 'Start this workout' }).click();
+    await expect(page.getByRole('tab')).toHaveCount(6);
+    await page.getByRole('tab').nth(1).click();
+    await page.getByRole('button', { name: 'OR', exact: true }).click();
+    await expect(page.getByRole('dialog').locator('.ref-set')).toHaveText(['8-10×10', '6×15']);
+    await page.getByRole('button', { name: 'Use' }).click();
+    await expect(page.getByRole('heading', { name: 'Pull-up', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(6);
+  });
+});
+
+test.describe('modèle 3D', () => {
+  test('la fiche anime le modèle, sans erreur ni requête externe, puis le garde hors ligne', async ({ page, context }) => {
+    const net = watchNetwork(page);
+    await importNotebooks(page);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await page.goto('/#/exercises/lib-lat-pulldown');
+    await expect(page.locator('.model.ready')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('.model.ready')).toBeVisible({ timeout: 20_000 });
+    expect(net.errors).toEqual([]);
+    expect(net.external).toEqual([]);
   });
 });
 

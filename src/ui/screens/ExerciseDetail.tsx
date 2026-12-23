@@ -8,6 +8,7 @@ import { addSlot } from '../../domain/playlist-editor';
 import { nextStep, prevStep, nearestStep } from '../../domain/weights';
 import { ConfirmSheet, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { LadderChart } from '../Chart';
+import { Model3D } from '../Model3D';
 import { Icon } from '../icons';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
@@ -38,7 +39,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         <button type="button" className="icon-btn" aria-label="Back" onClick={() => back(['exercises'])}><Icon name="back" /></button>
         <button type="button" className="btn sm" onClick={() => setSheet('edit')}><Icon name="pencil" size={16} /> Edit</button>
       </div>
-      <ExerciseImage ex={ex} hero />
+      {ex.imageId === null ? <Model3D ex={ex} /> : <ExerciseImage ex={ex} hero />}
       <h1 className="page-title">{ex.name}</h1>
       <div className="chips">
         <span className="chip">{equipmentLabel(ex.equipment)}</span>

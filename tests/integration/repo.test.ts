@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { WegogymDB } from '../../src/data/db';
 import { createRepo, type Repo } from '../../src/data/repo';
 import { importDocuments } from '../../src/domain/import/importer';
+import { importNotebooks } from '../../src/domain/import/cleanup';
 import { LIBRARY } from '../../src/domain/library';
 import { allFixtures } from '../helpers/fixtures';
 import { freshDbName, mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
@@ -89,8 +90,8 @@ describe('exercices', () => {
     const s = await db.sessions.get('s1');
     expect(s?.exercises.map((e) => e.exerciseId)).toEqual(['good', 'good']);
     const p = await db.playlists.get('p1');
-    expect(p?.slots[0]?.exerciseIds).toEqual(['good']); // pas de doublon dans un créneau
-    expect(p?.slots[1]?.exerciseIds).toEqual(['good']);
+    expect(p?.slots.map((x) => x.exerciseIds)).toEqual([['good']]); // un exo une seule fois par playlist
+    await repo.savePlaylist(p!); // et la playlist reste enregistrable
   });
 
   it('mergeExercises refuse soi-même ou un exo inconnu', async () => {
@@ -385,5 +386,55 @@ describe('courses', () => {
     expect((await repo.listRuns()).map((x) => x.id).sort()).toEqual(['a', 'z']);
     await repo.importBackup(json, 'replace');
     expect((await repo.listRuns()).map((x) => x.id)).toEqual(['a']);
+  });
+});
+
+describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
+  /** L'état d'un appareil installé avant le nettoyage : anciens noms, exos du carnet tels quels. */
+  async function oldDevice() {
+    await repo.applyImport(importDocuments(allFixtures()));
+    await db.exercises.toCollection().modify((e) => {
+      if (e.id === 'lib-prone-leg-curl') e.name = 'Prone leg curl';
+    });
+  }
+  it('donne le même résultat qu’une installation neuve', async () => {
+    await oldDevice();
+    expect(await repo.migrate()).toBe(true);
+    const fresh = importNotebooks(allFixtures());
+    const byId = <T extends { id: string }>(a: T[]) => [...a].sort((x, y) => x.id.localeCompare(y.id));
+    expect(byId(await repo.listPlaylists())).toEqual(byId(fresh.playlists));
+    expect(byId(await repo.listSessions())).toEqual(byId(fresh.sessions));
+    expect((await repo.listExercises()).map((e) => e.name).sort()).toEqual(fresh.exercises.map((e) => e.name).sort());
+    for (const p of await repo.listPlaylists()) await repo.savePlaylist(p);
+  });
+  it('ne s’exécute qu’une fois', async () => {
+    await oldDevice();
+    await repo.migrate();
+    await repo.upsertExercise(mkExercise('ex-nyan', 'Nyan')); // recréé exprès par l'utilisateur
+    expect(await repo.migrate()).toBe(false);
+    expect(await db.exercises.get('ex-nyan')).toBeDefined();
+  });
+  it('garde les séances faites dans l’appli, objectifs et planning', async () => {
+    await oldDevice();
+    await repo.saveSession(mkSession('ses-1', '2026-12-20', ['ex-nyan', 'ex-presse-oblique'], { playlistId: 'pl-we-go-gym' }));
+    const press = (await db.exercises.get('ex-presse-oblique'))!;
+    await repo.upsertExercise({ ...press, goalKg: 120 });
+    const plan = setTemplateDay(emptyPlan(), 0, ['pl-we-go-gym']);
+    await repo.savePlan(plan);
+    await repo.migrate();
+    expect((await repo.getSession('ses-1'))!.exercises.map((e) => [e.exerciseId, e.sets.length])).toEqual([['ex-nyan', 2], ['lib-leg-press', 2]]);
+    expect((await db.exercises.get('lib-leg-press'))!.goalKg).toBe(120);
+    expect(await repo.getPlan()).toEqual(plan);
+    const again = await repo.importBackup(await repo.exportBackup(), 'replace');
+    expect(again.ok).toBe(true);
+  });
+  it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
+    await oldDevice();
+    const raw = JSON.parse(await repo.exportBackup());
+    expect(raw.version).toBe(4);
+    await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
+    expect(await db.exercises.get('ex-nyan')).toBeUndefined();
+    await repo.importBackup(JSON.stringify(raw), 'replace');
+    expect(await db.exercises.get('ex-nyan')).toBeDefined();
   });
 });

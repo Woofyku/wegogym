@@ -13,6 +13,9 @@ import {
   toggleSlotSuperset,
   addAlternative,
   makeDefaultAlternative,
+  promoteAlternative,
+  setReference,
+  slotReference,
   type EditResult,
 } from '../../domain/playlist-editor';
 import { ALL_MUSCLES } from '../../domain/stats';
@@ -23,6 +26,8 @@ import { Icon } from '../icons';
 import { go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
+import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
 
 const MUSCLE_GROUPS: [string, Muscle[]][] = [
@@ -87,10 +92,10 @@ export function PlaylistEditor({ id }: { id: string }) {
   const [sheet, setSheet] = useState<null | 'name' | 'muscles' | 'picker'>(null);
   const [slotMenu, setSlotMenu] = useState<string | null>(null);
   const [altFor, setAltFor] = useState<string | null>(null);
-  if (!p) return <div className="screen"><h1 className="page-title">Playlist not found</h1><a className="btn primary" href={href('playlists')}>Back to playlists</a></div>;
-  const byId = new Map(data.exercises.map((e) => [e.id, e]));
-  const muscles = playlistMuscles(p, data.exercises);
-
+  const [refFor, setRefFor] = useState<{ slotId: string; exerciseId: string } | null>(null);
+  const drag = useReorder(p?.slots.map((s) => s.id) ?? [], async (slotId, to) => {
+    if (p) await edit(moveSlot(p, slotId, to, nowISO()));
+  });
   const edit = async (r: EditResult): Promise<boolean> => {
     if (!r.ok) {
       toast(r.error, true);
@@ -100,6 +105,10 @@ export function PlaylistEditor({ id }: { id: string }) {
     await reload();
     return true;
   };
+  if (!p) return <div className="screen"><h1 className="page-title">Playlist not found</h1><a className="btn primary" href={href('playlists')}>Back to playlists</a></div>;
+  const byId = new Map(data.exercises.map((e) => [e.id, e]));
+  const muscles = playlistMuscles(p, data.exercises);
+
   const start = async () => {
     if (active) return go('workout', active.id);
     let s = startSession({ playlist: p, exercises: data.exercises, history, date: todayISO(), id: uid('ses'), now: nowISO() });
@@ -123,21 +132,22 @@ export function PlaylistEditor({ id }: { id: string }) {
         <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> Muscle</button>
       </div>
 
-      <div className="card flush divided">
+      <div className="card flush divided slots" ref={drag.list}>
         {p.slots.length === 0 && <Empty>No exercises yet.</Empty>}
         {p.slots.map((s, i) => {
           const main = byId.get(s.exerciseIds[0]!);
           const alts = s.exerciseIds.slice(1).map((x) => byId.get(x)).filter((x): x is NonNullable<typeof x> => !!x);
           return (
-            <div key={s.id} className={s.supersetWithPrevious ? 'superset-bar' : ''} style={{ padding: '10px 14px' }}>
+            <div key={s.id} {...drag.row(i)} className={`${drag.row(i).className}${s.supersetWithPrevious ? ' superset-bar' : ''}`}>
               <div className="row">
                 <span className="slot-num">{i + 1}</span>
                 {main && <ExerciseImage ex={main} />}
-                <a href={main ? href('exercises', main.id) : '#'} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? 'Unknown exercise'}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>Superset</span>}</a>
-                <button type="button" className="icon-btn plain" aria-label={`Actions for ${main?.name ?? 'exercise'}`} onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
+                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? 'Unknown exercise'}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>Superset</span>}</a>
+                <button type="button" className="icon-btn plain" aria-label={`Actions for ${main?.name ?? 'exercise'}`} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
               </div>
+              {main && slotReference(s, main.id) && <div className="alt-row"><b>REF</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
               {alts.map((a) => (
-                <div key={a.id} className="alt-row"><b>OR</b><span style={{ flex: 1 }}>{a.name}</span><button type="button" className="link" onClick={() => setAltFor(`${s.id}|${a.id}`)}>Change</button></div>
+                <div key={a.id} className="alt-row"><b>OR</b><span style={{ flex: 1, minWidth: 0 }}>{a.name}{slotReference(s, a.id) && <ReferenceLine reference={slotReference(s, a.id)!} />}</span><button type="button" className="link" aria-label={`Edit ${a.name}`} data-no-drag onClick={() => setAltFor(`${s.id}|${a.id}`)}>Edit</button></div>
               ))}
             </div>
           );
@@ -155,12 +165,19 @@ export function PlaylistEditor({ id }: { id: string }) {
           <div className="stack">
             <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i - 1, nowISO())); }}><Icon name="up" size={18} /> Move up</button>
             <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === p.slots.length - 1} onClick={async () => { const i = p.slots.findIndex((s) => s.id === slot.id); await edit(moveSlot(p, slot.id, i + 1, nowISO())); }}><Icon name="down" size={18} /> Move down</button>
+            <button type="button" className="opt" onClick={() => { setRefFor({ slotId: slot.id, exerciseId: slot.exerciseIds[0]! }); setSlotMenu(null); }}><Icon name="target" size={18} /> Reference sets</button>
             <button type="button" className="opt" onClick={() => setAltFor(`${slot.id}|`)}><Icon name="swap" size={18} /> Add an OR alternative</button>
             <button type="button" className="opt" disabled={p.slots.findIndex((s) => s.id === slot.id) === 0} onClick={async () => { if (await edit(toggleSlotSuperset(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="link" size={18} /> {slot.supersetWithPrevious ? 'Remove superset' : 'Superset with previous'}</button>
             <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeSlot(p, slot.id, nowISO()))) setSlotMenu(null); }}><Icon name="trash" size={18} /> Remove</button>
           </div>
         </Sheet>
       )}
+      {refFor && (() => {
+        const sl = p.slots.find((s) => s.id === refFor.slotId);
+        const x = byId.get(refFor.exerciseId);
+        if (!sl || !x) return null;
+        return <ReferenceSheet ex={x} reference={slotReference(sl, x.id)} onClose={() => setRefFor(null)} onSave={async (sets, label) => { if (await edit(setReference(p, sl.id, x.id, sets, label, nowISO()))) setRefFor(null); }} />;
+      })()}
       {altFor && (() => {
         const [slotId, altId] = altFor.split('|') as [string, string];
         const sl = p.slots.find((s) => s.id === slotId);
@@ -171,6 +188,8 @@ export function PlaylistEditor({ id }: { id: string }) {
         return (
           <Sheet title={`Alternative: ${byId.get(altId)?.name ?? ''}`} onClose={() => setAltFor(null)}>
             <div className="stack">
+              <button type="button" className="opt" onClick={() => { setRefFor({ slotId, exerciseId: altId }); setAltFor(null); }}>Reference sets</button>
+              <button type="button" className="opt" onClick={async () => { if (await edit(promoteAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Make it the main exercise</button>
               <button type="button" className="opt" onClick={async () => { if (await edit(makeDefaultAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Make it the default</button>
               <button type="button" className="opt" onClick={() => setAltFor(`${slotId}|`)}>Replace with another exercise</button>
               <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={async () => { if (await edit(removeAlternative(p, slotId, altId, nowISO()))) setAltFor(null); }}>Remove alternative</button>

@@ -7,7 +7,9 @@ import { ALL_SET_TAGS, type Exercise, type Plan, type Playlist, type Run, type S
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-export const BACKUP_VERSION = 3 as const;
+/** v4 : séries de référence des créneaux et position de la séance en cours. Les fichiers v3 restent lisibles. */
+export const BACKUP_VERSION = 4 as const;
+const READABLE_VERSIONS = [3, 4] as const;
 export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
@@ -90,8 +92,16 @@ export const PlaylistSchema = z
             id,
             exerciseIds: z.array(id).min(1).max(10),
             supersetWithPrevious: z.boolean(),
+            references: z
+              .array(z.object({ exerciseId: id, label: text(80, 1).nullable(), sets: z.array(SetSchema).min(1).max(20) }).strict())
+              .max(10)
+              .optional(),
           })
-          .strict(),
+          .strict()
+          .refine((s) => {
+            const refs = (s.references ?? []).map((r) => r.exerciseId);
+            return new Set(refs).size === refs.length && refs.every((r) => s.exerciseIds.includes(r));
+          }, 'reference sets must belong to an exercise of the slot, once each'),
       )
       .max(200),
     muscles: z
@@ -133,6 +143,7 @@ export const SessionSchema = z
     nextTime: text(500).nullable(),
     startedAt: text(40).nullable(),
     endedAt: text(40).nullable(),
+    position: z.number().int().min(0).max(100).optional(),
   })
   .strict();
 
@@ -186,7 +197,7 @@ export const PlanSchema = z
 const BackupSchema = z
   .object({
     app: z.literal('wegogym'),
-    version: z.literal(BACKUP_VERSION),
+    version: z.literal(READABLE_VERSIONS),
     exportedAt: text(40),
     exercises: z.array(ExerciseSchema).max(5000),
     playlists: z.array(PlaylistSchema).max(1000),
@@ -199,7 +210,7 @@ const BackupSchema = z
 
 export interface Backup {
   app: 'wegogym';
-  version: typeof BACKUP_VERSION;
+  version: (typeof READABLE_VERSIONS)[number];
   exportedAt: string;
   exercises: Exercise[];
   playlists: Playlist[];

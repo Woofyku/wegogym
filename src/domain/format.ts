@@ -25,12 +25,19 @@ export function formatReps(reps: number | null, repsMax: number | null, approx: 
   return approx ? `~${body}` : body;
 }
 
-export type SetPrefix = 'W' | 'D' | null;
+export type SetPrefix = 'W' | 'D' | 'E' | null;
 
-/** Une série en deux colonnes pour l'affichage : repère (W = warm-up, D = drop set), reps, poids. Vide si non saisi. */
+/** Repère d'une série particulière ; null = série de travail normale (numérotée). */
+export function setPrefix(s: Pick<SetEntry, 'kind' | 'drop' | 'tags'>): SetPrefix {
+  if (s.kind === 'warmup') return 'W';
+  if (s.drop) return 'D';
+  return s.tags.includes('eccentric') ? 'E' : null;
+}
+
+/** Une série en deux colonnes pour l'affichage : repère (W = warm-up, D = drop set, E = excentrique), reps, poids. Vide si non saisi. */
 export function formatSetParts(s: SetEntry): { prefix: SetPrefix; reps: string; weight: string } {
   return {
-    prefix: s.kind === 'warmup' ? 'W' : s.drop ? 'D' : null,
+    prefix: setPrefix(s),
     reps: formatReps(s.reps, s.repsMax, s.approx),
     weight: s.weight === null ? '' : formatWeight(s.weight),
   };

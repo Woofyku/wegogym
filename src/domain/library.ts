@@ -1,7 +1,8 @@
 /**
  * Bibliothèque d'exercices intégrée (inspirée de Hevy / Strong / Jefit),
  * avec les noms et alias que l'utilisateur emploie dans son carnet.
- * Les identifiants sont déterministes : `lib-<slug du nom>`.
+ * Noms anglais usuels ; les anciens noms et ceux du carnet restent en alias (recherche et import).
+ * Identifiants déterministes : `lib-<slug du nom>` (de l'ancien nom pour un exo renommé, voir RENAMED).
  */
 import { type Equipment, type Exercise, type Muscle } from './types';
 import { defaultSteps } from './weights';
@@ -13,60 +14,63 @@ type Row = [name: string, muscle: Muscle, equipment: Equipment, ...aliases: stri
 const ROWS: Row[] = [
   // ---- Pectoraux ----
   ['Bench press', 'chest', 'barbell', 'Développé couché'],
-  ['Inclined bench press', 'chest', 'barbell', 'Développé incliné'],
-  ['Declined bench press', 'chest', 'barbell'],
-  ['Bench Press Smith', 'chest', 'smith', 'Développé couché Smith'],
-  ['Inclined dumbbell press', 'chest', 'dumbbell', 'Inclined dumbells', 'Inclined haltères', 'Développé incliné haltères'],
+  ['Incline bench press', 'chest', 'barbell', 'Inclined bench press', 'Développé incliné'],
+  ['Decline bench press', 'chest', 'barbell', 'Declined bench press'],
+  ['Smith machine bench press', 'chest', 'smith', 'Bench Press Smith', 'Développé couché Smith'],
+  ['Incline dumbbell press', 'chest', 'dumbbell', 'Inclined dumbbell press', 'Inclined dumbells', 'Inclined haltères', 'Développé incliné haltères'],
   ['Dumbbell bench press', 'chest', 'dumbbell', 'Développé couché haltères'],
-  ['Declined bench haltères', 'chest', 'dumbbell', 'Declined dumbbell press'],
+  ['Decline dumbbell press', 'chest', 'dumbbell', 'Declined bench haltères', 'Declined dumbbell press'],
   ['Chest press machine', 'chest', 'machine', 'Développé machine'],
-  ['Incline machine press', 'chest', 'machine'],
+  ['Incline chest press machine', 'chest', 'machine', 'Incline machine press'],
   ['Butterfly', 'chest', 'machine', 'Pec deck'],
   ['Cable fly', 'chest', 'cable', 'Écartés poulie', 'Pec fly poulie'],
   ['Bench cable fly', 'chest', 'cable', 'Pec fly banc poulie'],
-  ['Unilateral cable fly', 'chest', 'cable', 'Unilatéral poulie'],
+  ['Single arm cable fly', 'chest', 'cable', 'Unilateral cable fly', 'Unilatéral poulie'],
   ['Cable crossover', 'chest', 'cable', 'Vis-à-vis'],
-  ['Seated dip', 'chest', 'machine', 'Dip machine'],
+  ['Seated dip machine', 'chest', 'machine', 'Seated dip', 'Dip machine'],
   ['Dips', 'chest', 'bodyweight', 'Dips pdc'],
   ['Push-up', 'chest', 'bodyweight', 'Pompes'],
 
   // ---- Dos ----
   ['Lat pulldown', 'lats', 'cable', 'Vertical pulldown', 'Tirage vertical'],
   ['Wide grip lat pulldown', 'lats', 'cable', 'Pulldown prise large'],
+  ['Neutral grip lat pulldown', 'lats', 'cable', 'Close grip lat pulldown'],
   ['Pull-up', 'lats', 'bodyweight', 'Tractions'],
   ['Straight arm pulldown', 'lats', 'cable', 'Pull-over poulie'],
   ['Seated row', 'upper_back', 'cable', 'Seated cable row', 'Tirage horizontal'],
+  ['Reverse grip seated row', 'upper_back', 'cable', 'Underhand seated row'],
   ['Wide grip seated row', 'upper_back', 'cable'],
-  ['Barbell bend row', 'upper_back', 'barbell', 'Rowing barre'],
+  ['Bent over barbell row', 'upper_back', 'barbell', 'Barbell bend row', 'Rowing barre'],
   ['Dumbbell row', 'upper_back', 'dumbbell', 'Rowing haltère'],
   ['T-bar row', 'upper_back', 'barbell'],
   ['Machine row', 'upper_back', 'machine'],
   ['Iso lateral low row', 'upper_back', 'machine', 'Low row machine'],
-  ['Unilateral low row', 'upper_back', 'cable', 'Low rowing unilateral'],
+  ['Single arm high row', 'upper_back', 'cable', 'Single arm cable high row'],
+  ['Single arm cable row', 'upper_back', 'cable', 'Unilateral low row', 'Low rowing unilateral'],
   ['Chest supported row', 'upper_back', 'machine'],
   ['Lower back extension', 'lower_back', 'machine', 'Lombaires', 'Back extension'],
   ['Deadlift', 'lower_back', 'barbell', 'Soulevé de terre'],
 
   // ---- Épaules ----
-  ['Military press dumbbells', 'front_delts', 'dumbbell', 'Military press dumbells', 'Développé militaire haltères', 'Développer militaire poids'],
+  ['Dumbbell shoulder press', 'front_delts', 'dumbbell', 'Military press dumbbells', 'Military press dumbells', 'Développé militaire haltères', 'Développer militaire poids'],
   ['Shoulder press machine', 'front_delts', 'machine', 'Military press machine'],
-  ['Shoulder press barre', 'front_delts', 'barbell', 'Overhead press', 'Développé militaire'],
+  ['Overhead press', 'front_delts', 'barbell', 'Shoulder press barre', 'Développé militaire'],
   ['Arnold press', 'front_delts', 'dumbbell'],
   ['Front raise', 'front_delts', 'dumbbell', 'Élévations frontales'],
   ['Lateral raise', 'side_delts', 'dumbbell', 'Élévations latérales', 'Lateral raises'],
   ['Lateral raise machine', 'side_delts', 'machine'],
-  ['Lateral raise poulie', 'side_delts', 'cable', 'Cable lateral raises'],
-  ['Lateral raise banc', 'side_delts', 'dumbbell', 'Seated lateral raises'],
+  ['Cable lateral raise', 'side_delts', 'cable', 'Lateral raise poulie', 'Cable lateral raises'],
+  ['Seated lateral raise', 'side_delts', 'dumbbell', 'Lateral raise banc', 'Seated lateral raises'],
   ['Rear delt machine', 'rear_delts', 'machine', 'Reverse pec deck'],
-  ['Rear delt poulie', 'rear_delts', 'cable', 'Poulie rear', 'Rear delt cables'],
+  ['Cable rear delt fly', 'rear_delts', 'cable', 'Rear delt poulie', 'Poulie rear', 'Rear delt cables'],
   ['Face pull', 'rear_delts', 'cable', 'Face pull corde'],
   ['Bent-over reverse fly', 'rear_delts', 'dumbbell', 'Oiseau'],
 
   // ---- Trapèzes ----
   ['Barbell shrug', 'traps', 'barbell', 'Shrug barre'],
   ['Dumbbell shrug', 'traps', 'dumbbell', 'Shrug haltères'],
-  ['Incline bench dumbbell shrug', 'traps', 'dumbbell', 'Banc incliné poids'],
-  ['Smith shrug', 'traps', 'smith'],
+  ['Incline dumbbell shrug', 'traps', 'dumbbell', 'Incline bench dumbbell shrug', 'Banc incliné poids'],
+  ['Smith machine shrug', 'traps', 'smith', 'Smith shrug'],
   ['Cable shrug', 'traps', 'cable'],
 
   // ---- Biceps ----
@@ -78,9 +82,8 @@ const ROWS: Row[] = [
   ['Spider curl', 'biceps', 'cable', 'Spyder curl'],
   ['Preacher curl', 'biceps', 'ez_bar', 'Curl pupitre'],
   ['Cable curl', 'biceps', 'cable', 'Curl poulie'],
-  ['Overhead cable curl', 'biceps', 'cable'],
-  ['Close grip bar cable curl', 'biceps', 'cable', 'Curl barre poulie close grip'],
-  ['Behind-the-back cable curl', 'biceps', 'cable', 'Curl assis en arrière'],
+  ['Close grip cable curl', 'biceps', 'cable', 'Close grip bar cable curl', 'Curl barre poulie close grip'],
+  ['Bayesian curl', 'biceps', 'cable', 'Behind-the-back cable curl', 'Curl assis en arrière'],
   ['Concentration curl', 'biceps', 'dumbbell'],
   ['Zottman curl', 'biceps', 'dumbbell'],
 
@@ -101,21 +104,19 @@ const ROWS: Row[] = [
 
   // ---- Jambes ----
   ['Squat', 'quads', 'barbell', 'Back squat'],
-  ['Smith squat', 'quads', 'smith', 'Squat Smith'],
+  ['Smith machine squat', 'quads', 'smith', 'Smith squat', 'Squat Smith'],
   ['Leg press', 'quads', 'machine', 'Presse à cuisses'],
   ['Hack squat', 'quads', 'machine'],
   ['Sissy squat', 'quads', 'machine', 'Hack squat sissy way'],
   ['Leg extension', 'quads', 'machine'],
   ['Bulgarian split squat', 'quads', 'dumbbell', 'Bulgarian split'],
-  ['Bulgarian split squat Smith', 'quads', 'smith', 'Bulgarian split smith', 'Bulgarian Smith'],
+  ['Smith machine Bulgarian split squat', 'quads', 'smith', 'Bulgarian split squat Smith', 'Bulgarian split smith', 'Bulgarian Smith'],
   ['Walking lunge', 'quads', 'dumbbell', 'Fentes'],
   ['Step-up', 'quads', 'dumbbell'],
   ['Seated leg curl', 'hamstrings', 'machine'],
-  ['Prone leg curl', 'hamstrings', 'machine', 'Lying leg curl'],
-  ['Standing leg curl', 'hamstrings', 'machine'],
-  ['Smith hamstring curl', 'hamstrings', 'smith', 'Smith hamstrings', 'Ischios Smith'],
-  ['Barbell hamstring curl', 'hamstrings', 'barbell', 'Ischios barre'],
-  ['Romanian deadlift', 'hamstrings', 'barbell', 'Soulevé de terre roumain'],
+  ['Lying leg curl', 'hamstrings', 'machine', 'Prone leg curl'],
+  ['Smith machine Romanian deadlift', 'hamstrings', 'smith', 'Smith hamstring curl', 'Smith hamstrings', 'Ischios Smith'],
+  ['Romanian deadlift', 'hamstrings', 'barbell', 'Barbell hamstring curl', 'Ischios barre', 'Soulevé de terre roumain'],
   ['Hip thrust', 'glutes', 'machine'],
   ['Barbell hip thrust', 'glutes', 'barbell'],
   ['Cable glute kickback', 'glutes', 'cable'],
@@ -123,7 +124,7 @@ const ROWS: Row[] = [
   ['Hip abduction', 'abductors', 'machine'],
   ['Standing calf raise', 'calves', 'machine', 'Mollets'],
   ['Seated calf raise', 'calves', 'machine'],
-  ['Smith calf raise', 'calves', 'smith', 'Mollets Smith', 'Mollet Smith'],
+  ['Smith machine calf raise', 'calves', 'smith', 'Smith calf raise', 'Mollets Smith', 'Mollet Smith'],
   ['Leg press calf raise', 'calves', 'machine', 'Mollets leg press'],
 
   // ---- Abdos ----
@@ -133,8 +134,42 @@ const ROWS: Row[] = [
   ['Plank', 'abs', 'bodyweight', 'Gainage'],
 ];
 
+/**
+ * Exos renommés en anglais usuel de musculation : nom actuel → ancien nom.
+ * L'identifiant reste celui de l'ancien nom, pour que l'historique, les objectifs et les
+ * sauvegardes déjà enregistrés sur les appareils continuent de pointer vers le bon exo.
+ */
+export const RENAMED: Readonly<Record<string, string>> = {
+  'Incline bench press': 'Inclined bench press',
+  'Decline bench press': 'Declined bench press',
+  'Smith machine bench press': 'Bench Press Smith',
+  'Incline dumbbell press': 'Inclined dumbbell press',
+  'Decline dumbbell press': 'Declined bench haltères',
+  'Incline chest press machine': 'Incline machine press',
+  'Single arm cable fly': 'Unilateral cable fly',
+  'Seated dip machine': 'Seated dip',
+  'Bent over barbell row': 'Barbell bend row',
+  'Single arm cable row': 'Unilateral low row',
+  'Dumbbell shoulder press': 'Military press dumbbells',
+  'Overhead press': 'Shoulder press barre',
+  'Cable lateral raise': 'Lateral raise poulie',
+  'Seated lateral raise': 'Lateral raise banc',
+  'Cable rear delt fly': 'Rear delt poulie',
+  'Incline dumbbell shrug': 'Incline bench dumbbell shrug',
+  'Smith machine shrug': 'Smith shrug',
+  'Close grip cable curl': 'Close grip bar cable curl',
+  'Bayesian curl': 'Behind-the-back cable curl',
+  'Smith machine squat': 'Smith squat',
+  'Smith machine Bulgarian split squat': 'Bulgarian split squat Smith',
+  'Lying leg curl': 'Prone leg curl',
+  'Smith machine Romanian deadlift': 'Smith hamstring curl',
+  'Smith machine calf raise': 'Smith calf raise',
+};
+
+const idOf = (name: string): string => `lib-${slug(RENAMED[name] ?? name)}`;
+
 export const LIBRARY: readonly Exercise[] = ROWS.map(([name, muscle, equipment, ...aliases]) => ({
-  id: `lib-${slug(name)}`,
+  id: idOf(name),
   name,
   aliases,
   muscle,
@@ -143,7 +178,7 @@ export const LIBRARY: readonly Exercise[] = ROWS.map(([name, muscle, equipment, 
   bodyweight: equipment === 'bodyweight',
   weightSteps: defaultSteps(equipment),
   defaultSetup: null,
-  libraryId: `lib-${slug(name)}`,
+  libraryId: idOf(name),
   custom: false,
   goalKg: null,
   description: null,

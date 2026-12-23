@@ -16,6 +16,7 @@ const PATHS: Record<string, ReactNode> = {
   dots: (<><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>),
   target: (<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" /></>),
   play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" />,
+  pause: <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />,
   swap: <path d="M4 8h14l-3-3M20 16H6l3 3" />,
   note: (<><path d="M5 4h10l4 4v12H5z" /><path d="M14 4v5h5" /></>),
   gear: (<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),

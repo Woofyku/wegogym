@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { render } from '@testing-library/react';
 import { WegogymDB } from '../../src/data/db';
 import { createRepo, type Repo } from '../../src/data/repo';
-import { importDocuments } from '../../src/domain/import/importer';
+import { importNotebooks } from '../../src/domain/import/cleanup';
 import { App } from '../../src/ui/App';
 import { StoreProvider } from '../../src/ui/store';
 import { allFixtures } from './fixtures';
@@ -16,7 +16,7 @@ export function freshRepo(): Repo {
 export async function seededRepo(): Promise<Repo> {
   const repo = freshRepo();
   await repo.ensureLibrary();
-  await repo.applyImport(importDocuments(allFixtures()));
+  await repo.applyImport(importNotebooks(allFixtures()));
   return repo;
 }
 

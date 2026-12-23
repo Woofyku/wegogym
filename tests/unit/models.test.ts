@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+import { LIBRARY } from '../../src/domain/library';
+import { readClip, Skin } from '../../src/player';
+import { Asset } from '../../src/player/asset';
+import models from '../../src/ui/models.json';
+
+const PUBLIC = join(__dirname, '..', '..', 'public');
+const M = models as Record<string, { clip: string; shares: number[] }>;
+const buffer = (f: string): ArrayBuffer => new Uint8Array(readFileSync(f)).buffer as ArrayBuffer;
+const clips = [...new Set(Object.values(M).map((m) => m.clip))];
+
+describe('modèles 3D embarqués', () => {
+  it('chaque exo de la bibliothèque a son modèle, sauf ceux que la source ne propose pas', () => {
+    const missing = LIBRARY.filter((e) => !M[e.id.replace(/^lib-/, '')]).map((e) => e.name);
+    expect(missing).toEqual(['Incline dumbbell shrug']);
+  });
+  it('aucun modèle orphelin, chaque clip a sa vignette légère', () => {
+    const lib = new Set(LIBRARY.map((e) => e.id.replace(/^lib-/, '')));
+    for (const slug of Object.keys(M)) expect(lib.has(slug), slug).toBe(true);
+    expect(readdirSync(join(PUBLIC, 'models/clips')).sort()).toEqual(clips.map((c) => `${c}-male.bin`).sort());
+    expect(readdirSync(join(PUBLIC, 'exercises')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
+    for (const c of clips) expect(statSync(join(PUBLIC, 'exercises', `${c}.webp`)).size, c).toBeLessThan(40 * 1024);
+  });
+  it('la licence MIT accompagne les modèles', () => {
+    expect(readFileSync(join(PUBLIC, 'models/LICENSE.txt'), 'utf8')).toMatch(/MIT License[\s\S]*Mustafa Cihat Aykaş/);
+  });
+  it.each(clips)('%s : le clip allégé se lit et prend la pose', (c) => {
+    const clip = readClip(buffer(join(PUBLIC, `models/clips/${c}-male.bin`)));
+    const h = clip.header;
+    const rig = join(PUBLIC, 'models/rigs', h.rig);
+    expect(createHash('sha256').update(readFileSync(`${rig}.bin`)).digest('hex')).toContain(h.rigHash);
+    for (const k of [h.prop, h.stationary]) if (k) expect(existsSync(join(PUBLIC, 'models/equipment', `${k}.bin`)), k).toBe(true);
+    const skin = new Skin(clip, new Asset(JSON.parse(readFileSync(`${rig}.json`, 'utf8')), buffer(`${rig}.bin`)));
+    skin.pose(Math.floor(skin.frames / 2));
+    expect(skin.points.every(Number.isFinite)).toBe(true);
+    // une part de travail par groupe de muscles du clip (le premier groupe est le reste du corps)
+    const shares = Object.values(M).find((m) => m.clip === c)!.shares;
+    expect(shares).toHaveLength(h.counts.length - 1);
+  });
+});

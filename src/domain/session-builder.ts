@@ -152,7 +152,26 @@ export function removeExercise(s: Session, index: number): SessionResult {
   const exercises = s.exercises.filter((_, i) => i !== index);
   // si le premier exo change, il ne peut plus être lié à un précédent
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
-  return done({ ...s, exercises });
+  // on reste sur le même exo quand un exo placé avant est retiré
+  const at = currentExercise(s);
+  const position = Math.max(0, Math.min(index < at ? at - 1 : at, exercises.length - 1));
+  return done({ ...s, exercises, position });
+}
+
+const isBlankSet = (x: SetEntry): boolean => x.weight === null && x.reps === null;
+
+/** Exo où l'utilisateur en était : le dernier affiché, sinon le dernier avec une série remplie, sinon le premier. */
+export function currentExercise(s: Pick<Session, 'exercises' | 'position'>): number {
+  const last = Math.max(0, s.exercises.length - 1);
+  if (s.position !== undefined) return Math.min(s.position, last);
+  for (let i = last; i > 0; i--) if (s.exercises[i]?.sets.some((x) => !isBlankSet(x))) return i;
+  return 0;
+}
+
+/** Retient l'exo affiché, pour que « Resume workout » y revienne. */
+export function goToExercise(s: Session, index: number): SessionResult {
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  return done({ ...s, position: index });
 }
 
 export function moveExercise(s: Session, from: number, to: number): SessionResult {
@@ -236,18 +255,19 @@ export function addDropSet(s: Session, index: number, input: SetInput): SessionR
   return done(replaceAt(s, index, { ...cur, sets: [...cur.sets, toSet({ ...input, kind: 'work' }, true)] }));
 }
 
-export type SetType = 'warmup' | 'work' | 'drop';
+export type SetType = 'warmup' | 'work' | 'drop' | 'eccentric';
 
 const BLANK: SetInput = { weight: null, reps: null };
 
 /**
- * Ajoute une série VIDE d'un type donné : warm-up, dégressive ou série de travail.
+ * Ajoute une série VIDE d'un type donné : warm-up, dégressive, excentrique ou série de travail.
  * Aucune valeur n'est proposée : l'utilisateur remplit les cases. Un warm-up s'insère avant
  * la première série de travail ; une dégressive suit une série de travail.
  */
 export function addTypedSet(s: Session, index: number, type: SetType): SessionResult {
   if (!inRange(s, index)) return fail('Exercise not found.');
   if (type === 'drop') return addDropSet(s, index, BLANK);
+  if (type === 'eccentric') return addSet(s, index, { ...BLANK, tags: ['eccentric'] });
   const added = addSet(s, index, { ...BLANK, kind: type === 'warmup' ? 'warmup' : 'work' });
   if (!added.ok || type !== 'warmup') return added;
   const sets = added.session.exercises[index]!.sets;
@@ -352,12 +372,12 @@ export function carryOverNotes(
 /** Termine la séance : retire les exos sans série et fixe l'heure de fin. */
 export function finishSession(s: Session, now: string): SessionResult {
   // les séries restées vides (ni charge ni reps) sont retirées, puis les exos sans série
-  const isBlank = (x: SetEntry) => x.weight === null && x.reps === null;
-  const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => !isBlank(x)) })).filter((e) => e.sets.length > 0);
+  const exercises = s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => !isBlankSet(x)) })).filter((e) => e.sets.length > 0);
   if (exercises.length === 0) return fail('Add at least one set before finishing the workout.');
   if (s.startedAt !== null && now < s.startedAt) return fail("The end time is before the start of the workout.");
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
-  return done({ ...s, exercises, endedAt: now });
+  const { position: _position, ...rest } = s;
+  return done({ ...rest, exercises, endedAt: now });
 }
 
 /** Durée en minutes (arrondie), null si séance importée ou en cours. */

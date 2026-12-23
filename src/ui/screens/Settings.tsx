@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { BACKUP_MAX_BYTES } from '../../data/backup';
 import { docxToText } from '../../data/docx';
-import { importDocuments, type ImportInput, type ImportResult } from '../../domain/import/importer';
+import { importNotebooks } from '../../domain/import/cleanup';
+import type { ImportInput, ImportResult } from '../../domain/import/importer';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { Icon } from '../icons';
 import { go, href } from '../router';
@@ -48,7 +49,7 @@ export function Settings() {
         <button type="button" className="list-row" onClick={() => fileRef.current?.click()}><Icon name="upload" /><span className="meta"><span className="name">Restore a backup</span><br /><span className="sub">Merge into, or replace, your data</span></span></button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </section>
-      <p className="muted small" style={{ margin: 0 }}>{data.exercises.length} exercises · {data.playlists.length} playlists · {data.sessions.length} workouts. Your data stays on this phone. The app makes no network request.</p>
+      <p className="muted small" style={{ margin: 0 }}>{data.exercises.length} exercises · {data.playlists.length} playlists · {data.sessions.length} workouts. Your data stays on this phone. <a className="link" href={`${import.meta.env.BASE_URL}models/LICENSE.txt`}>3D models licence</a></p>
       <button type="button" className="btn big danger" onClick={() => setWipe(true)}><Icon name="trash" size={18} /> Delete all my data</button>
       {pending !== null && (
         <Sheet title="Restore a backup" onClose={() => setPending(null)}>
@@ -82,7 +83,7 @@ export function ImportScreen() {
       } else errs.push(`${f.name}: too large (5 MB maximum).`);
     }
     setErrors(errs);
-    setResult(inputs.length ? importDocuments(inputs) : null);
+    setResult(inputs.length ? importNotebooks(inputs) : null);
     setBusy(false);
   };
   const apply = async () => {

@@ -1,21 +1,24 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import manifest from '../../public/exercises/manifest.json';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
 import { Icon } from './icons';
 import { href } from './router';
+import models from './models.json';
 import { useStore } from './store';
 
 /* ------------------------------------------------------------ illustrations */
 
-type ManifestEntry = { file: string; redraw?: boolean };
-const MANIFEST = manifest as Record<string, ManifestEntry>;
+/** Exo de la bibliothèque → modèle 3D et part de travail de chaque muscle (généré par scripts/build-models.mjs). */
+const MODELS = models as Record<string, { clip: string; shares: number[] }>;
 
-/** URL de l'illustration embarquée d'un exo de la bibliothèque (null si absente ou en attente de redessin). */
+export function exerciseModel(ex: Pick<Exercise, 'libraryId'>): { clip: string; shares: number[] } | null {
+  return ex.libraryId ? (MODELS[ex.libraryId.replace(/^lib-/, '')] ?? null) : null;
+}
+
+/** Vignette du modèle 3D d'un exo de la bibliothèque (null s'il n'en a pas). */
 export function exerciseImageUrl(ex: Pick<Exercise, 'libraryId'>): string | null {
-  if (!ex.libraryId) return null;
-  const e = MANIFEST[ex.libraryId.replace(/^lib-/, '')];
-  return e && !e.redraw ? `${import.meta.env.BASE_URL}exercises/${e.file}` : null;
+  const m = exerciseModel(ex);
+  return m && `${import.meta.env.BASE_URL}exercises/${m.clip}.webp`;
 }
 
 /** Image ajoutée à la main par l'utilisateur (table `media`), sous forme d'URL locale. */
@@ -97,7 +100,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, textarea, select')?.focus();
+    ref.current?.querySelector<HTMLElement>('input, textarea, select:not(.kind)')?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', key);
     return () => {
