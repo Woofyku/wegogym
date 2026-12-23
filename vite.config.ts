@@ -37,6 +37,7 @@ export default defineConfig({
           // appui long sur l'icône (Android)
           shortcuts: [
             { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
             { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
           ],
           icons: [

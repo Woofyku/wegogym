@@ -136,7 +136,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; font-stretch: var(--wide); letter-spac
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
-.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:disabled, .icon-btn:disabled { opacity: 0.45; cursor: default; }
 .icon-btn { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); }
 .icon-btn.plain { border-color: transparent; background: transparent; width: 40px; height: 40px; border-radius: 12px; color: var(--soft); }
 .icon-btn.plain:hover { background: var(--surface2); }
@@ -374,6 +374,23 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 }
 @keyframes drop { from { transform: translate(-50%, -140%); } }
 @keyframes grow { from { transform: scaleY(0); } }
+
+/* -------- repas -------- */
+.meal { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
+.meal img, .meal .ph { width: 100%; aspect-ratio: 1; border-radius: 18px; object-fit: cover; background: var(--surface2); margin-bottom: 4px; }
+.meal .ph { display: flex; align-items: center; justify-content: center; color: var(--soft); }
+.meal .cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meal-photo { position: relative; }
+.meal-photo img { display: block; width: 100%; height: 32vh; object-fit: cover; border-radius: 18px; background: var(--surface2); }
+.meal-photo .icon-btn { position: absolute; right: 10px; top: 10px; }
+.btn.tag { min-height: 52px; }
+.btn.tag.on { background: var(--tint); border-color: var(--ac); color: var(--ac); font-weight: 700; }
+.meal-week { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 12px; font-weight: 600; min-height: 44px; }
+.meal-week b { text-align: right; }
+.meal-week b small { font-weight: 500; color: var(--soft); }
+.day-facts { display: inline-flex; gap: 12px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; }
+.day-facts span { display: inline-flex; align-items: center; gap: 5px; }
+.sheet:focus { outline: none; }
 
 /* -------- bilan du mois, corps -------- */
 .big-number { font-size: 56px; line-height: 1; font-weight: 800; font-stretch: var(--wide); letter-spacing: -0.02em; }

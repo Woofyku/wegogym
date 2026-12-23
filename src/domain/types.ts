@@ -269,3 +269,19 @@ export interface Session {
   /** Séance en cours : index de l'exo affiché, pour reprendre au même endroit. Retiré à la fin. */
   position?: number;
 }
+
+export type MealTag = 'protein' | 'veg' | 'carbs' | 'drink';
+
+/** Un repas : une photo et/ou des cases cochées. Ni calories ni grammes. */
+export interface Meal {
+  id: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** HH:MM, heure du téléphone. */
+  time: string;
+  tags: MealTag[];
+  /** Un repas nommé devient un repas habituel. */
+  name: string | null;
+  /** Photo dans la table `media`. */
+  imageId: string | null;
+}

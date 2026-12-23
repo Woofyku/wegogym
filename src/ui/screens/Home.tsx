@@ -12,6 +12,7 @@ import { currentExercise } from '../../domain/session-builder';
 import { playlistMuscles } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
+import { HomeMeals } from '../Meal';
 import { Icon, Mark } from '../icons';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
@@ -188,6 +189,8 @@ export function Home() {
         )}
       </section>
 
+      <HomeMeals />
+
       <h2 className="section-title">{t('Muscles')}</h2>
       <section className="card flush divided" aria-label={t('Muscles this week')}>
         <div className="freq">
@@ -229,7 +232,7 @@ export function Home() {
 
       {summary.lastSession && (
         <a className="card row between" href={href('history', summary.lastSession.id)} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span><span className="eyebrow">{t('Last workout')}</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} {t('sets')} · {(summary.lastSession.recap.volume / 1000).toFixed(1)} t</span></span>
+          <span><span className="eyebrow">{t('Last workout')}</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} {t('sets')} · {dec((summary.lastSession.recap.volume / 1000).toFixed(1))} t</span></span>
           <Icon name="chevron" />
         </a>
       )}

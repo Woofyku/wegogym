@@ -3,14 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addSlot, newPlaylist } from '../../src/domain/playlist-editor';
-import { setTemplateDay } from '../../src/domain/planning';
+import { addDays, setTemplateDay } from '../../src/domain/planning';
+import { weekStartOf } from '../../src/domain/stats';
 import type { Repo } from '../../src/data/repo';
 import { setLang } from '../../src/i18n';
 import { applyLastLook } from '../../src/ui/lib/settings';
+import { shrinkPhoto } from '../../src/ui/lib/photo';
 import { stopRest } from '../../src/ui/lib/rest';
 import { toISODate, todayISO } from '../../src/ui/lib/time';
 import { mkSession, mkSet } from '../helpers/factories';
+import { JPEG } from '../helpers/images';
 import { freshRepo, mount } from '../helpers/ui';
+
+// jsdom ne sait pas décoder une image : la vraie réduction est vérifiée dans les tests e2e
+vi.mock('../../src/ui/lib/photo', async (real) => ({ ...(await real<object>()), shrinkPhoto: vi.fn() }));
 
 const AT = '2026-01-01T00:00:00.000Z';
 const BENCH = 'lib-bench-press';
@@ -313,5 +319,97 @@ describe('langue et apparence', () => {
     mount(repo, '#/settings');
     expect(await screen.findByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('journal des repas', () => {
+  const photo = () => new File([JPEG.slice()], 'p.jpg', { type: 'image/jpeg' });
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(shrinkPhoto).mockResolvedValue(JPEG);
+  });
+
+  it('depuis l’accueil : une photo, deux cases, enregistré ; le bilan suit', async () => {
+    const repo = await setup();
+    mount(repo);
+    const card = await screen.findByRole('region', { name: 'Meals' });
+    expect(within(card).getByText('0 meals')).toBeInTheDocument();
+    await user.upload(screen.getByLabelText('Camera'), photo());
+    const sheet = await screen.findByRole('dialog', { name: 'New meal' });
+    expect(within(sheet).getByAltText('Photo of the meal')).toBeInTheDocument();
+    expect(within(sheet).queryByRole('textbox', { name: /name/i })).not.toHaveFocus(); // pas de clavier devant la photo
+    await user.click(within(sheet).getByRole('button', { name: 'Protein' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Vegetables' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Vegetables' })); // changé d'avis
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await within(card).findByText('1 meal')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: 'Protein: 1 of 1 meals this week' })).toBeInTheDocument();
+    const [m] = await repo.listMeals();
+    expect(m).toMatchObject({ date: todayISO(), tags: ['protein'], name: null });
+    expect([...(await repo.getImage(m!.imageId!))!.data]).toEqual([...JPEG]);
+  });
+
+  it('un repas nommé se rajoute d’un geste ; modifier, puis supprimer', async () => {
+    const repo = await setup();
+    mount(repo, '#/meals');
+    await user.click(await screen.findByRole('button', { name: /without a photo/i }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Add a photo or tick at least one box.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Protein' }));
+    await user.type(screen.getByLabelText(/usual meal name/i), 'Skyr');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Add Skyr now' }));
+    await waitFor(async () => expect((await repo.listMeals()).map((m) => [m.name, m.tags])).toEqual([['Skyr', ['protein']], ['Skyr', ['protein']]]));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /edit the .* meal, Skyr, Protein/i })).toHaveLength(2));
+    await user.click(screen.getAllByRole('button', { name: /edit the .* meal/i })[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Carbs' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: /edit the .* meal, Skyr, Protein · Carbs/i }));
+    await user.click(await screen.findByRole('button', { name: 'Delete this meal' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(async () => expect((await repo.listMeals()).map((m) => m.tags)).toEqual([['protein']]));
+  });
+
+  it('semaines passées : les repas à côté de la séance et du poids du jour', async () => {
+    const repo = await setup();
+    const day = addDays(weekStartOf(todayISO()), -7);
+    await repo.saveMeal({ id: 'm', date: day, time: '12:00', tags: ['veg'], name: null, imageId: null });
+    await repo.saveSession(mkSession('ses-x', day, [BENCH], { title: 'Push day', startedAt: `${day}T10:00:00.000Z`, endedAt: `${day}T11:00:00.000Z` }));
+    await repo.saveBody({ id: `body-${day}`, date: day, weightKg: 78.5, parts: {} });
+    mount(repo, '#/meals');
+    expect(await screen.findByText('No meal this week.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(await screen.findByRole('button', { name: /edit the 12:00 meal, Vegetables/i })).toBeInTheDocument();
+    expect(screen.getByText('Push day')).toBeInTheDocument();
+    expect(screen.getByText('78.5 kg')).toBeInTheDocument();
+  });
+
+  it('photo illisible ou téléphone plein : un message, rien de perdu à l’écran', async () => {
+    const repo = await setup();
+    mount(repo, '#/meals');
+    vi.mocked(shrinkPhoto).mockRejectedValueOnce(new Error('nope'));
+    await user.upload(await screen.findByLabelText('Gallery'), photo());
+    expect(await screen.findByText('This photo could not be read.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.upload(screen.getByLabelText('Gallery'), photo());
+    const sheet = await screen.findByRole('dialog', { name: 'New meal' });
+    vi.spyOn(repo, 'saveMeal').mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'));
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/out of space/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'New meal' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listMeals()).toHaveLength(1));
+  });
+
+  it('une photo de la galerie prise hier garde son jour et son heure', async () => {
+    const repo = await setup();
+    mount(repo, '#/meals');
+    const at = new Date(Date.now() - 86_400_000);
+    at.setHours(12, 34, 0, 0);
+    await user.upload(await screen.findByLabelText('Gallery'), new File([JPEG.slice()], 'p.jpg', { type: 'image/jpeg', lastModified: at.getTime() }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ date: toISODate(at), time: '12:34' }]));
   });
 });

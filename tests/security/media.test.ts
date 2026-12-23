@@ -3,7 +3,7 @@
  * c'est une entrée non fiable (SVG scripté, HTML déguisé, bombes de taille…).
  */
 import { describe, it, expect } from 'vitest';
-import { createBackup, parseBackup } from '../../src/data/backup';
+import { BACKUP_MAX_IMAGES, createBackup, parseBackup } from '../../src/data/backup';
 import { mkExercise } from '../helpers/factories';
 import { PNG, SVG, HTML, JPEG, b64 } from '../helpers/images';
 
@@ -55,7 +55,7 @@ describe('sauvegarde — images', () => {
   });
 
   it('refuse trop d’images', () => {
-    const many = Array.from({ length: 501 }, (_, i) => media(`im${i}`, 'image/png', b64(PNG)));
+    const many = Array.from({ length: BACKUP_MAX_IMAGES + 1 }, (_, i) => media(`im${i}`, 'image/png', b64(PNG)));
     rejects(withMedia(many));
   });
 

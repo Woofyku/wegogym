@@ -4,6 +4,7 @@ import { paintStatusBar } from './lib/settings';
 import { useRoute } from './router';
 import { useStore } from './store';
 import { Body } from './screens/Body';
+import { Meals } from './screens/Meals';
 import { Month } from './screens/Month';
 import { QuickStart } from './screens/QuickStart';
 import { ExerciseDetail } from './screens/ExerciseDetail';
@@ -15,7 +16,7 @@ import { ImportScreen, Settings } from './screens/Settings';
 import { Workout } from './screens/Workout';
 
 /** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'body', 'start', 'settings', 'import'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'body', 'meals', 'start', 'settings', 'import'];
 
 export function App() {
   const { path } = useRoute();
@@ -52,6 +53,10 @@ export function App() {
       break;
     case 'body':
       screen = <Body />;
+      nav = '';
+      break;
+    case 'meals':
+      screen = <Meals />;
       nav = '';
       break;
     case 'start':

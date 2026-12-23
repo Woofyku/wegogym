@@ -354,7 +354,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
       await look(page);
-      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/settings', '/#/import']) {
+      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
         await page.goto(hash);
         await expect(page.locator('.top')).toBeVisible();
         await page.waitForTimeout(300);
@@ -462,7 +462,7 @@ test.describe('téléphone en français', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     const white = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await white()).toBe('rgb(255, 255, 255)');
-    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/settings', '/#/import']) {
+    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
       await expect(page.locator('.top')).toBeVisible();
       await page.waitForTimeout(300);
@@ -505,5 +505,92 @@ test.describe('téléphone en français', () => {
     expect(await bg()).toBe('rgb(255, 255, 255)');
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  });
+});
+
+/** Une vraie photo de téléphone : 1600 × 1200 rangée couchée, à tourner d'un quart de tour, avec un lieu caché dans le fichier. */
+async function phonePhoto(page: Page): Promise<Buffer> {
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [1600, 1200];
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#c33';
+    g.fillRect(0, 0, 800, 1200); // moitié gauche rouge : en haut une fois la photo redressée
+    g.fillStyle = '#3a5';
+    g.fillRect(800, 0, 800, 1200);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+  });
+  const jpeg = Buffer.from(b64, 'base64');
+  const tiff = Buffer.from('4d4d002a00000008' + '0001' + '011200030000000100060000' + '00000000', 'hex'); // orientation = 6
+  const exif = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff, Buffer.from('SECRET-PLACE', 'latin1')]);
+  const size = Buffer.alloc(2);
+  size.writeUInt16BE(exif.length + 2);
+  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), size, exif, jpeg.subarray(2)]);
+}
+
+test.describe('journal des repas', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('photo réduite, redressée et sans lieu caché ; gardée après rechargement ; sauvegarde et restauration ; rien ne sort du téléphone', async ({ page }) => {
+    const net = watchNetwork(page);
+    await importNotebooks(page);
+    const file = { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: await phonePhoto(page) };
+    await page.getByLabel('Camera').setInputFiles(file);
+    const sheet = page.getByRole('dialog', { name: 'New meal' });
+    await sheet.getByRole('button', { name: 'Protein' }).click();
+    await sheet.getByRole('button', { name: 'Vegetables' }).click();
+    await sheet.getByLabel('Usual meal name (optional)').fill('Poke bowl');
+    await noViolation(page, 'nouveau repas');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('img', { name: 'Protein: 1 of 1 meals this week' })).toBeVisible();
+
+    const check = async () => {
+      await page.goto('/#/meals');
+      const img = page.getByRole('button', { name: /edit the .* meal, Poke bowl, Protein · Vegetables/i }).locator('img');
+      await expect(img).toBeVisible();
+      const got = await img.evaluate(async (el: HTMLImageElement) => {
+        await el.decode();
+        const c = document.createElement('canvas');
+        [c.width, c.height] = [el.naturalWidth, el.naturalHeight];
+        const g = c.getContext('2d')!;
+        g.drawImage(el, 0, 0);
+        const at = (y: number) => [...g.getImageData(c.width / 2, y, 1, 1).data];
+        const db = await new Promise<IDBDatabase>((res) => { const q = indexedDB.open('wegogym'); q.onsuccess = () => res(q.result); });
+        const rows = await new Promise<{ mime: string; data: Uint8Array }[]>((res) => { const q = db.transaction('media').objectStore('media').getAll(); q.onsuccess = () => res(q.result); });
+        db.close();
+        return { w: c.width, h: c.height, top: at(60), bottom: at(c.height - 60), rows: rows.map((r) => ({ mime: r.mime, size: r.data.length, text: new TextDecoder('latin1').decode(r.data) })) };
+      });
+      expect([got.w, got.h]).toEqual([675, 900]);
+      expect(got.top[0]).toBeGreaterThan(got.top[1]! + 60); // rouge en haut
+      expect(got.bottom[1]).toBeGreaterThan(got.bottom[0]! + 60); // vert en bas
+      expect(got.rows).toHaveLength(1);
+      expect(got.rows[0]!.mime).toBe('image/webp');
+      expect(got.rows[0]!.size).toBeLessThan(200_000);
+      expect(got.rows[0]!.text).not.toMatch(/SECRET-PLACE|Exif/);
+    };
+    await page.reload();
+    await check();
+    await noViolation(page, 'journal');
+
+    await page.goto('/#/settings');
+    const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /export a backup/i }).click()]);
+    const saved = await backup.path();
+    await page.getByRole('button', { name: 'Delete all my data' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete all my data' }).click();
+    await expect(page.getByText('Ready when you are')).toBeVisible(); // l'effacement ramène à l'accueil
+    await page.goto('/#/meals');
+    await expect(page.getByText('No meal this week.')).toBeVisible();
+    await page.goto('/#/settings');
+    await page.getByLabel('Backup file').setInputFiles(saved);
+    await page.getByRole('button', { name: 'Replace my data' }).click();
+    await expect(page.getByText(/restored/i)).toBeVisible();
+    await check();
+    expect(net.external).toEqual([]);
+    expect(net.errors).toEqual([]);
+  });
+  test('un fichier qui n’est pas une image est refusé', async ({ page }) => {
+    await page.goto('/#/meals');
+    await page.getByLabel('Gallery').setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<svg onload=alert(1)>') });
+    await expect(page.getByText('This photo could not be read.')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });

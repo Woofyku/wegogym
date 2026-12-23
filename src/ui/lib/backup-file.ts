@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { t, tn } from '../../i18n';
 import { useStore } from '../store';
 import { nowISO, todayISO } from './time';
 
@@ -16,9 +16,10 @@ export function useBackup(): () => Promise<void> {
   const { repo, saveSettings, toast } = useStore();
   return async () => {
     const at = nowISO();
-    download(new Blob([await repo.exportBackup()], { type: 'application/json' }), `wegogym-backup-${todayISO()}.json`);
+    const { json, skippedPhotos } = await repo.exportAll();
+    download(new Blob([json], { type: 'application/json' }), `wegogym-backup-${todayISO()}.json`);
     await saveSettings({ backup: { lastAt: at, snoozedAt: null } });
-    toast(t('Backup downloaded'));
+    toast(skippedPhotos > 0 ? tn(skippedPhotos, 'Backup downloaded, without the oldest meal photo', 'Backup downloaded, without the {0} oldest meal photos') : t('Backup downloaded'));
   };
 }
 

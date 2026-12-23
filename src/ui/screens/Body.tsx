@@ -93,7 +93,7 @@ export function Body() {
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className="eyebrow">{longDay(e.date)}</span><br />
                   {e.weightKg !== null && <span style={{ marginRight: 12 }}><span className="wt">{dec(e.weightKg)}</span> <span className="muted small">{t('kg')}</span></span>}
-                  <span className="muted small">{BODY_PARTS.filter((p) => e.parts[p] !== undefined).map((p) => `${t(`${BODY_PART_LABEL[p]}|body`)} ${e.parts[p]}`).join(' · ')}</span>
+                  <span className="muted small">{BODY_PARTS.filter((p) => e.parts[p] !== undefined).map((p) => `${t(`${BODY_PART_LABEL[p]}|body`)} ${dec(e.parts[p]!)}`).join(' · ')}</span>
                 </span>
                 <button type="button" className="icon-btn plain" aria-label={t('Edit {0}', dayMonth(e.date))} onClick={() => setSheet({ entry: e })}><Icon name="pencil" size={18} /></button>
                 <button type="button" className="icon-btn plain" aria-label={t('Delete {0}', dayMonth(e.date))} onClick={() => setDel(e)}><Icon name="trash" size={18} /></button>

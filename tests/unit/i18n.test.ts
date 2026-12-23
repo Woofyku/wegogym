@@ -66,7 +66,7 @@ describe('aucun texte oublié', () => {
     };
     const walk = (n: ts.Node): void => {
       if (ts.isJsxText(n) && /[A-Za-z]{3}/.test(n.text)) jsx.push(n.text.trim());
-      if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer) && ['aria-label', 'placeholder', 'title', 'alt', 'text', 'confirm'].includes(n.name.getText())) jsx.push(n.initializer.text);
+      if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer) && n.initializer.text /* alt="" : image décorative */ && ['aria-label', 'placeholder', 'title', 'alt', 'text', 'confirm'].includes(n.name.getText())) jsx.push(n.initializer.text);
       if (ts.isPropertyAssignment(n) && n.name.getText() === 'error') errors.push(read(n.initializer) ?? '');
       if (ts.isCallExpression(n) && n.expression.getText() === 'fail' && n.arguments[0]) errors.push(read(n.arguments[0]) ?? '');
       ts.forEachChild(n, walk);

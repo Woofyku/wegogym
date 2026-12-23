@@ -4,6 +4,8 @@ import { dec, lang } from '../../i18n';
 const p2 = (n: number): string => String(n).padStart(2, '0');
 
 export const toISODate = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+/** HH:MM, heure du téléphone. */
+export const timeOf = (d: Date): string => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 export const todayISO = (): string => toISODate(new Date());
 export const nowISO = (): string => new Date().toISOString();
 

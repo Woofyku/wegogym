@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
 import { emptyPlan } from '../domain/planning';
-import type { BodyEntry, Exercise, Plan, Playlist, Run, Session } from '../domain/types';
+import type { BodyEntry, Exercise, Meal, Plan, Playlist, Run, Session } from '../domain/types';
 
 export interface AppData {
   exercises: Exercise[];
@@ -18,6 +18,8 @@ export interface AppData {
   runs: Run[];
   /** Poids du corps et mensurations, du plus récent au plus ancien. */
   body: BodyEntry[];
+  /** Du plus récent au plus ancien ; les photos se lisent une par une avec `repo.getImage`. */
+  meals: Meal[];
   settings: Settings;
 }
 
@@ -67,10 +69,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const current = useRef<Settings | null>(null);
 
   const load = useCallback(async (): Promise<AppData> => {
-    const [exercises, playlists, sessions, plan, runs, body, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), loadSettings(repo)]);
+    const [exercises, playlists, sessions, plan, runs, body, meals, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), loadSettings(repo)]);
     current.current = settings;
     applyLook(settings);
-    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, settings };
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, settings };
   }, [repo]);
 
   const reload = useCallback(async () => {
@@ -117,7 +119,7 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo, toast],
   );
 
-  const hasWork = !!data?.sessions.some((s) => s.source === 'app');
+  const hasWork = !!data && (data.meals.length > 0 || data.sessions.some((s) => s.source === 'app'));
   useEffect(() => {
     if (hasWork) void protectStorage();
   }, [hasWork]);

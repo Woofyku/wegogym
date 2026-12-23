@@ -196,3 +196,24 @@ describe('mensurations hostiles', () => {
     expect(parseBackup(JSON.stringify({ ...base(), body: [ok] })).ok).toBe(true);
   });
 });
+
+describe('repas hostiles', () => {
+  const base = () => JSON.parse(JSON.stringify(createBackup({ exercises: [], playlists: [], sessions: [] })));
+  const ok = { id: 'meal-1', date: '2026-03-01', time: '12:30', tags: ['protein'], name: 'Skyr', imageId: null };
+  it.each([
+    ['photo absente du fichier', [{ ...ok, imageId: 'im-fantome' }]],
+    ['deux fois le même id', [ok, ok]],
+    ['id qui sort du dossier', [{ ...ok, id: '../x' }]],
+    ['case inconnue', [{ ...ok, tags: ['poison'] }]],
+    ['case en double', [{ ...ok, tags: ['veg', 'veg'] }]],
+    ['heure impossible', [{ ...ok, time: '25:00' }]],
+    ['nom trop long', [{ ...ok, name: 'x'.repeat(61) }]],
+    ['nom avec un caractère qui retourne le texte', [{ ...ok, name: 'a\u202Eb' }]],
+    ['champ en trop', [{ ...ok, url: 'http://evil' }]],
+  ])('refuse : %s', (_, meals) => {
+    expect(parseBackup(JSON.stringify({ ...base(), meals })).ok).toBe(false);
+  });
+  it('accepte un repas normal', () => {
+    expect(parseBackup(JSON.stringify({ ...base(), meals: [ok] })).ok).toBe(true);
+  });
+});

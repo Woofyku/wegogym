@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import type { Meal } from '../../src/domain/types';
 import Dexie from 'dexie';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { WegogymDB } from '../../src/data/db';
@@ -180,7 +181,7 @@ function createRepoBackup(exercises: ReturnType<typeof mkExercise>[]): string {
   return JSON.stringify(createBackup({ exercises, playlists: [], sessions: [] }));
 }
 
-import { GIF, PNG, SVG, JPEG } from '../helpers/images';
+import { GIF, HTML, JPEG, PNG, SVG, WEBP } from '../helpers/images';
 
 describe('images d’exercices (ajout manuel)', () => {
   it('enregistre une image valide et la relit', async () => {
@@ -432,7 +433,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(5);
+    expect(raw.version).toBe(6);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');
@@ -475,5 +476,76 @@ describe('poids du corps et mensurations', () => {
     expect(await repo.listRuns()).toHaveLength(1);
     await repo.saveBody(entry);
     expect(await repo.listBody()).toEqual([entry]);
+  });
+});
+
+describe('repas', () => {
+  const meal = (id: string, date = '2026-03-02', o: Partial<Meal> = {}): Meal => ({ id, date, time: '12:30', tags: ['protein'], name: null, imageId: null, ...o });
+  const setup = () => {
+    const db = new WegogymDB(freshDbName());
+    return { db, repo: createRepo(db) };
+  };
+  it('la photo suit le repas : remplacée ou supprimée, l’ancienne ne reste pas', async () => {
+    const { db, repo } = setup();
+    expect(await repo.saveMeal(meal('a'), PNG)).toEqual({ ok: true });
+    const first = (await repo.listMeals())[0]!;
+    expect((await repo.getImage(first.imageId!))!.mime).toBe('image/png');
+    await repo.saveMeal({ ...first, tags: ['veg'] }); // sans nouvelle photo : elle reste
+    expect((await repo.listMeals())[0]).toMatchObject({ tags: ['veg'], imageId: first.imageId });
+    await repo.saveMeal(first, WEBP);
+    expect((await db.media.toArray()).map((m) => m.mime)).toEqual(['image/webp']);
+    await repo.deleteMeal('a');
+    expect([await db.media.count(), await db.meals.count()]).toEqual([0, 0]);
+  });
+  it('rien n’est écrit si la photo ou le repas est invalide', async () => {
+    const { db, repo } = setup();
+    expect((await repo.saveMeal(meal('a'), HTML)).ok).toBe(false);
+    expect((await repo.saveMeal(meal('a', '2026-03-02', { imageId: 'im-nope' }))).ok).toBe(false);
+    await expect(repo.saveMeal(meal('a', '2026-02-30'), PNG)).rejects.toThrow();
+    expect([await db.media.count(), await db.meals.count()]).toEqual([0, 0]);
+  });
+  it('liste du plus récent au plus ancien, le même jour aussi', async () => {
+    const { repo } = setup();
+    for (const m of [meal('a'), meal('b', '2026-03-03'), meal('c', '2026-03-02', { time: '20:00' })]) await repo.saveMeal(m);
+    expect((await repo.listMeals()).map((m) => m.id)).toEqual(['b', 'c', 'a']);
+  });
+  it('sauvegarde et restauration avec les photos ; un fichier v5 reste lisible', async () => {
+    const { repo } = setup();
+    await repo.ensureLibrary();
+    await repo.saveMeal(meal('a'), JPEG);
+    const before = await repo.listMeals();
+    const raw = JSON.parse(await repo.exportBackup());
+    await repo.wipeAll();
+    expect(await repo.listMeals()).toEqual([]);
+    expect((await repo.importBackup(JSON.stringify(raw), 'replace')).ok).toBe(true);
+    expect(await repo.listMeals()).toEqual(before);
+    expect((await repo.getImage(before[0]!.imageId!))!.data).toEqual(JPEG);
+    const { meals: _, ...v5 } = raw;
+    expect((await repo.importBackup(JSON.stringify({ ...v5, version: 5 }), 'merge')).ok).toBe(true);
+    expect(await repo.listMeals()).toEqual(before); // la fusion ne retire rien
+  });
+  it('trop de photos pour le fichier : les plus anciennes restent sur le téléphone, et la fusion ne les perd pas', async () => {
+    const { repo } = setup();
+    await repo.ensureLibrary();
+    for (const [i, d] of ['2026-03-01', '2026-03-02', '2026-03-03'].entries()) await repo.saveMeal(meal(`m${i}`, d), JPEG);
+    const before = await repo.listMeals();
+    const { json, skippedPhotos } = await repo.exportAll(Math.ceil(JPEG.length / 3) * 4 * 2);
+    expect(skippedPhotos).toBe(1);
+    expect(JSON.parse(json).meals.map((m: Meal) => [m.id, m.imageId !== null])).toEqual([['m2', true], ['m1', true], ['m0', false]]);
+    expect((await repo.importBackup(json, 'merge')).ok).toBe(true);
+    expect(await repo.listMeals()).toEqual(before);
+    expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
+    expect((await repo.listMeals()).at(-1)).toMatchObject({ id: 'm0', imageId: null });
+  });
+  it('un téléphone en base v4 passe en v5 sans rien perdre', async () => {
+    const name = freshDbName();
+    const old = new Dexie(name);
+    old.version(4).stores({ exercises: 'id, name, muscle, libraryId', playlists: 'id, name, updatedAt', sessions: 'id, date, playlistId, importIndex', media: 'id', runs: 'id, date', body: 'id, date', meta: 'key' });
+    await old.table('body').add({ id: 'body-2026-01-01', date: '2026-01-01', weightKg: 80, parts: {} });
+    old.close();
+    const repo = createRepo(new WegogymDB(name));
+    expect(await repo.listBody()).toHaveLength(1);
+    await repo.saveMeal(meal('a'));
+    expect(await repo.listMeals()).toHaveLength(1);
   });
 });

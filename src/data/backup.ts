@@ -3,14 +3,18 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Plan, type Playlist, type Run, type Session } from '../domain/types';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Meal, type MealTag, type Plan, type Playlist, type Run, type Session } from '../domain/types';
+import { MEAL_NAME_MAX, MEAL_TAGS } from '../domain/meals';
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers v3 et v4 restent lisibles. */
-export const BACKUP_VERSION = 5 as const;
-const READABLE_VERSIONS = [3, 4, 5] as const;
-export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
+/** v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 6 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6] as const;
+export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
+/** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
+export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
+export const BACKUP_MAX_IMAGES = 2000;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
 // eslint-disable-next-line no-control-regex
@@ -186,6 +190,20 @@ export const BodySchema = z
   .strict()
   .refine((b) => b.id === `body-${b.date}`, 'one measurement per day');
 
+export const MealSchema = z
+  .object({
+    id,
+    date: isoDate,
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    tags: z
+      .array(z.enum(MEAL_TAGS as [MealTag, ...MealTag[]]))
+      .max(4)
+      .refine((a) => new Set(a).size === a.length, 'duplicate box'),
+    name: text(MEAL_NAME_MAX, 1).nullable(),
+    imageId: id.nullable(),
+  })
+  .strict();
+
 export const PlanSchema = z
   .object({
     /** 7 jours (lundi → dimanche), chacun avec les playlists prévues. */
@@ -213,11 +231,13 @@ const BackupSchema = z
     exercises: z.array(ExerciseSchema).max(5000),
     playlists: z.array(PlaylistSchema).max(1000),
     sessions: z.array(SessionSchema).max(20000),
-    media: z.array(MediaSchema).max(500),
+    media: z.array(MediaSchema).max(BACKUP_MAX_IMAGES),
     plan: PlanSchema,
     runs: z.array(RunSchema).max(10000),
     /** Absent des fichiers v3 et v4. */
     body: z.array(BodySchema).max(20000).default([]),
+    /** Absent avant la v6. */
+    meals: z.array(MealSchema).max(50000).default([]),
   })
   .strict();
 
@@ -232,6 +252,7 @@ export interface Backup {
   plan: Plan;
   runs: Run[];
   body: BodyEntry[];
+  meals: Meal[];
 }
 
 export interface BackupMedia {
@@ -241,7 +262,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -255,6 +276,7 @@ export function createBackup(
     plan: data.plan ?? emptyPlan(),
     runs: data.runs ?? [],
     body: data.body ?? [],
+    meals: data.meals ?? [],
   };
 }
 
@@ -275,7 +297,7 @@ function dupes(ids: string[]): string | null {
 export function parseBackup(raw: string): ParseResult {
   if (typeof raw !== 'string' || raw.length === 0) return { ok: false, error: 'Empty file.' };
   if (byteLength(raw) > BACKUP_MAX_BYTES) {
-    return { ok: false, error: 'File too large (25 MB maximum).' };
+    return { ok: false, error: 'File too large (60 MB maximum).' };
   }
   let json: unknown;
   try {
@@ -297,6 +319,7 @@ export function parseBackup(raw: string): ParseResult {
     ['workouts', data.sessions],
     ['runs', data.runs],
     ['measurements', data.body],
+    ['meals', data.meals],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
@@ -319,6 +342,10 @@ export function parseBackup(raw: string): ParseResult {
     if (e.imageId !== null && !mediaIds.has(e.imageId)) {
       return { ok: false, error: `Exercise “${e.id}” references an unknown image: ${e.imageId}.` };
     }
+  }
+
+  for (const m of data.meals) {
+    if (m.imageId !== null && !mediaIds.has(m.imageId)) return { ok: false, error: `Meal “${m.id}” references an unknown image: ${m.imageId}.` };
   }
 
   const known = new Set(data.exercises.map((e) => e.id));

@@ -23,7 +23,7 @@ export function exerciseImageUrl(ex: Pick<Exercise, 'libraryId'>): string | null
 }
 
 /** Image ajoutée à la main par l'utilisateur (table `media`), sous forme d'URL locale. */
-function useUserImage(imageId: string | null): string | null {
+export function useUserImage(imageId: string | null): string | null {
   const { repo } = useStore();
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -87,12 +87,13 @@ export function Segments({ total, on, label, thick = false }: { total: number; o
 
 /* ----------------------------------------------------------------- feuille */
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** `focusField` : false quand ouvrir le clavier tout de suite gênerait. */
+export function Sheet({ title, onClose, children, focusField = true }: { title: string; onClose: () => void; children: ReactNode; focusField?: boolean }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, textarea, select:not(.kind)')?.focus();
+    (focusField ? ref.current?.querySelector<HTMLElement>('input, textarea, select:not(.kind)') : ref.current)?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', key);
     return () => {
@@ -104,7 +105,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={id} ref={ref}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={id} ref={ref} tabIndex={-1}>
         <div className="grip" aria-hidden="true" />
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>
