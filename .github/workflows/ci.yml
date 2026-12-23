@@ -68,6 +68,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env: { CI: 'true' }
+      - name: État de la page au moment de l'échec
+        if: failure()
+        run: find test-results -name error-context.md -exec cat {} +
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -62,8 +62,12 @@ test.describe('partager vers l’appli', () => {
     await expect(sheet.getByText('New runs')).toBeVisible();
     await expect(page.getByText('No run yet.')).toBeVisible();
     await sheet.getByRole('button', { name: 'Import' }).click();
+    await expect(sheet).toHaveCount(0); // la fiche se ferme une fois la course enregistrée
+    const run = page.getByRole('button', { name: /course du matin/i });
+    await expect(run).toBeVisible();
     await page.reload();
-    await page.getByRole('button', { name: /course du matin/i }).click();
+    await expect(run, 'gardée au rechargement').toBeVisible();
+    await run.click();
     await expect(page.getByRole('region', { name: 'Time of each kilometre' })).toContainText('5:33');
   });
 });
