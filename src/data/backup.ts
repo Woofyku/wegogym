@@ -3,13 +3,13 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type Exercise, type Plan, type Playlist, type Run, type Session } from '../domain/types';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Plan, type Playlist, type Run, type Session } from '../domain/types';
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v4 : séries de référence des créneaux et position de la séance en cours. Les fichiers v3 restent lisibles. */
-export const BACKUP_VERSION = 4 as const;
-const READABLE_VERSIONS = [3, 4] as const;
+/** v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers v3 et v4 restent lisibles. */
+export const BACKUP_VERSION = 5 as const;
+const READABLE_VERSIONS = [3, 4, 5] as const;
 export const BACKUP_MAX_BYTES = 25 * 1024 * 1024;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
@@ -175,6 +175,17 @@ export const RunSchema = z
   })
   .strict();
 
+const cm = z.number().finite().min(5).max(300).optional();
+export const BodySchema = z
+  .object({
+    id,
+    date: isoDate,
+    weightKg: z.number().finite().min(20).max(400).nullable(),
+    parts: z.object({ waist: cm, hips: cm, chest: cm, arm: cm, thigh: cm, calf: cm }).strict(),
+  })
+  .strict()
+  .refine((b) => b.id === `body-${b.date}`, 'one measurement per day');
+
 export const PlanSchema = z
   .object({
     /** 7 jours (lundi → dimanche), chacun avec les playlists prévues. */
@@ -205,6 +216,8 @@ const BackupSchema = z
     media: z.array(MediaSchema).max(500),
     plan: PlanSchema,
     runs: z.array(RunSchema).max(10000),
+    /** Absent des fichiers v3 et v4. */
+    body: z.array(BodySchema).max(20000).default([]),
   })
   .strict();
 
@@ -218,6 +231,7 @@ export interface Backup {
   media: BackupMedia[];
   plan: Plan;
   runs: Run[];
+  body: BodyEntry[];
 }
 
 export interface BackupMedia {
@@ -227,7 +241,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -240,6 +254,7 @@ export function createBackup(
     media: data.media ?? [],
     plan: data.plan ?? emptyPlan(),
     runs: data.runs ?? [],
+    body: data.body ?? [],
   };
 }
 
@@ -281,6 +296,7 @@ export function parseBackup(raw: string): ParseResult {
     ['playlists', data.playlists],
     ['workouts', data.sessions],
     ['runs', data.runs],
+    ['measurements', data.body],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));

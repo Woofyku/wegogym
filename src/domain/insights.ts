@@ -54,6 +54,9 @@ function totals(s: Session): { workSets: number; volume: number } {
   return { workSets, volume: r2(volume) };
 }
 
+/** Tout ce qui a été fait avant une séance datée, carnets sans date compris : les vrais meilleurs poids y sont. */
+const everBefore = (s: Session, history: readonly Session[]): Session[] => (s.date === null ? [] : history.filter((h) => h.id !== s.id && compareSessions(h, s) < 0));
+
 /** Séances datées strictement antérieures à `s`. */
 function priorTo(s: Session, history: readonly Session[]): Session[] {
   if (s.date === null) return [];
@@ -114,7 +117,7 @@ export function sessionRecap(s: Session, exercises: readonly Exercise[], history
     workSets,
     volume,
     muscles,
-    records: recordsOf(s, prior),
+    records: recordsOf(s, everBefore(s, history)),
     vsPrevious,
   };
 }

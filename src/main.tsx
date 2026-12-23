@@ -1,5 +1,4 @@
-import '@fontsource-variable/inter';
-import '@fontsource/newsreader/600.css';
+import '@fontsource-variable/archivo/wdth.css';
 import './ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

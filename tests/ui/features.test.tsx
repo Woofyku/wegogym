@@ -1,0 +1,254 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { addSlot, newPlaylist } from '../../src/domain/playlist-editor';
+import { setTemplateDay } from '../../src/domain/planning';
+import type { Repo } from '../../src/data/repo';
+import { stopRest } from '../../src/ui/lib/rest';
+import { toISODate, todayISO } from '../../src/ui/lib/time';
+import { mkSession, mkSet } from '../helpers/factories';
+import { freshRepo, mount } from '../helpers/ui';
+
+const AT = '2026-01-01T00:00:00.000Z';
+const BENCH = 'lib-bench-press';
+const ROW = 'lib-seated-row';
+
+/** Un programme prévu tous les jours (développé couché à la barre, tirage) et `past` séances déjà faites. */
+async function setup(past = 1): Promise<Repo> {
+  const repo = freshRepo();
+  await repo.ensureLibrary();
+  const ex = await repo.listExercises();
+  let p = newPlaylist('pl-1', 'Push', AT);
+  for (const id of [BENCH, ROW]) {
+    const r = addSlot(p, ex, id, {}, AT);
+    if (!r.ok) throw new Error(r.error);
+    p = r.playlist;
+  }
+  await repo.savePlaylist(p);
+  let plan = await repo.getPlan();
+  for (let d = 0; d < 7; d++) plan = setTemplateDay(plan, d, ['pl-1']);
+  await repo.savePlan(plan);
+  for (let i = 0; i < past; i++) {
+    const s = mkSession(`ses-${i}`, `2026-03-0${i + 1}`, [BENCH], { playlistId: 'pl-1', title: 'Push', startedAt: `2026-03-0${i + 1}T10:00:00.000Z`, endedAt: `2026-03-0${i + 1}T11:00:00.000Z` });
+    await repo.saveSession({ ...s, exercises: s.exercises.map((e) => ({ ...e, sets: [mkSet({ reps: 8, weight: 60 }), mkSet({ reps: 6, weight: 70 })] })) });
+  }
+  return repo;
+}
+const user = userEvent.setup();
+async function addWorkSet() {
+  await user.click(screen.getByRole('button', { name: /add set/i }));
+  await user.click(await screen.findByRole('button', { name: /work set/i }));
+}
+async function openWorkout(repo: Repo) {
+  mount(repo);
+  await user.click(await screen.findByRole('button', { name: /start workout/i }));
+  await screen.findByRole('heading', { name: 'Bench press' });
+}
+
+beforeEach(() => stopRest());
+afterEach(() => vi.restoreAllMocks());
+
+describe('« Same as last »', () => {
+  it('un seul toucher remplit et valide chaque série avec la même série de la dernière fois', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    await addWorkSet();
+    await user.click(await screen.findByRole('button', { name: /same as last time: 8 reps, 60 kilograms/i }));
+    await addWorkSet();
+    await user.click(await screen.findByRole('button', { name: /same as last time: 6 reps, 70 kilograms/i }));
+    await waitFor(async () => {
+      const s = (await repo.listSessions()).find((x) => x.endedAt === null)!;
+      expect(s.exercises[0]!.sets.map((x) => [x.reps, x.weight])).toEqual([[8, 60], [6, 70]]);
+    });
+    expect(screen.queryByText(/new best/i)).toBeNull(); // refaire pareil n'est pas un record
+  });
+  it('absent dès qu’on commence à taper, et pour un exo jamais fait', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    await addWorkSet();
+    await user.type(await screen.findByRole('textbox', { name: /set 1 reps/i }), '5');
+    expect(screen.queryByRole('button', { name: /same as last/i })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /next exercise/i }));
+    await screen.findByRole('heading', { name: 'Seated row' });
+    await addWorkSet();
+    expect(screen.queryByRole('button', { name: /same as last/i })).toBeNull();
+  });
+});
+
+describe('disques', () => {
+  it('80 kg à la barre : 20 + 10 par côté, en direct sous la ligne et sur le dessin ; la barre choisie est retenue', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    await addWorkSet();
+    await user.type(await screen.findByLabelText(/set 1 weight/i), '80');
+    await user.click(screen.getByRole('button', { name: '20 + 10 per side' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Plates' });
+    expect(within(sheet).getByRole('img', { name: 'Each side: 20, 10 kilograms' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: '15 kg' }));
+    expect(await within(sheet).findByText('20 + 10 + 2.5 per side')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Use 80 kg' }));
+    expect(screen.getByLabelText(/set 1 weight/i)).toHaveValue('80');
+    await waitFor(async () => expect(await repo.getSetting('bars', {})).toEqual({ barbell: 15 }));
+  });
+  it('pas de disques sur une poulie', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    await user.click(screen.getByRole('button', { name: /next exercise/i }));
+    await screen.findByRole('heading', { name: 'Seated row' });
+    await addWorkSet();
+    expect(screen.queryByRole('button', { name: /plates|per side/i })).toBeNull();
+  });
+});
+
+describe('records et 1RM', () => {
+  it('une série plus lourde que jamais est fêtée, puis visible sur la fiche de l’exo', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    await addWorkSet();
+    await user.type(await screen.findByRole('textbox', { name: /set 1 reps/i }), '5');
+    await user.type(screen.getByLabelText(/set 1 weight/i), '75');
+    await user.click(screen.getByRole('button', { name: /save set 1/i }));
+    const banner = await screen.findByText(/new best weight/i);
+    expect(banner.closest('button')).toHaveTextContent('75 kgBefore: 70 kg · Estimated 1RM 87.5 kg');
+    await user.click(banner);
+    expect(screen.queryByText(/new best weight/i)).toBeNull();
+    await act(async () => { window.location.hash = `#/exercises/${BENCH}`; });
+    const records = await screen.findByRole('region', { name: 'Records' });
+    expect(records).toHaveTextContent('Best weight70 kg'); // la séance en cours compte une fois terminée
+    expect(records).toHaveTextContent('Estimated 1RM84 kg');
+  });
+});
+
+describe('chrono de repos', () => {
+  const doSet = async () => {
+    await addWorkSet();
+    await user.click(await screen.findByRole('button', { name: /same as last/i }));
+  };
+  it('coupé par défaut', async () => {
+    await openWorkout(await setup());
+    await doSet();
+    await screen.findByRole('button', { name: /edit set 1/i });
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
+  it('réglé à 1:30 : démarre à la série validée, se prolonge, survit au changement d’exo et se coupe', async () => {
+    const repo = await setup();
+    const view = mount(repo, '#/settings');
+    await user.click(await screen.findByRole('button', { name: '1:30' }));
+    await waitFor(async () => expect(await repo.getSetting('restSeconds', null)).toBe(90));
+    view.unmount();
+    await openWorkout2(repo);
+    await doSet();
+    expect(await screen.findByRole('timer')).toHaveTextContent('1:30');
+    await user.click(screen.getByRole('button', { name: /add 15 seconds/i }));
+    expect(screen.getByRole('timer')).toHaveTextContent(/1:4[45]/);
+    await user.click(screen.getByRole('button', { name: /next exercise/i }));
+    await screen.findByRole('heading', { name: 'Seated row' });
+    await user.click(within(screen.getByRole('timer')).getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
+  const openWorkout2 = async (repo: Repo) => {
+    mount(repo, '#/');
+    await user.click(await screen.findByRole('button', { name: /start workout/i }));
+    await screen.findByRole('heading', { name: 'Bench press' });
+  };
+});
+
+describe('sauvegarde', () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  });
+  it('3 séances non sauvegardées : rappel, qui disparaît une fois le fichier téléchargé', async () => {
+    const repo = await setup(3);
+    mount(repo);
+    const card = await screen.findByRole('region', { name: 'Backup reminder' });
+    expect(card).toHaveTextContent('3 workouts not backed up yet');
+    await user.click(within(card).getByRole('button', { name: /save a backup/i }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Backup reminder' })).toBeNull());
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
+    expect((await repo.getSetting<{ lastAt: string | null }>('backup', { lastAt: null })).lastAt).not.toBeNull();
+  });
+  it('« Later » le range ; pas de rappel sous 3 séances', async () => {
+    const view = mount(await setup(3));
+    await user.click(await screen.findByRole('button', { name: 'Later' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Backup reminder' })).toBeNull());
+    view.unmount();
+    mount(await setup(2));
+    await screen.findByRole('button', { name: /start workout/i });
+    expect(screen.queryByRole('region', { name: 'Backup reminder' })).toBeNull();
+  });
+  it('demande au téléphone de protéger les données dès qu’une séance existe', async () => {
+    const persist = vi.fn(async () => true);
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persisted: async () => false, persist } });
+    mount(await setup(1));
+    await waitFor(() => expect(persist).toHaveBeenCalled());
+    Reflect.deleteProperty(navigator, 'storage');
+  });
+});
+
+describe('poids du corps', () => {
+  it('ajoute une mesure, la retrouve à l’accueil, la complète le même jour, la supprime', async () => {
+    const repo = await setup();
+    mount(repo);
+    await user.click(await screen.findByRole('link', { name: /add my weight/i }));
+    await user.click(await screen.findByRole('button', { name: /add my weight/i }));
+    await user.type(await screen.findByLabelText('Body weight in kilograms'), '78,5');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listBody()).toMatchObject([{ date: todayISO(), weightKg: 78.5 }]));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Waist' }), '82');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listBody()).toMatchObject([{ weightKg: 78.5, parts: { waist: 82 } }]));
+    await act(async () => { window.location.hash = '#/'; });
+    expect(await screen.findByRole('link', { name: /body weight/i })).toHaveTextContent('78.5');
+    await act(async () => { window.location.hash = '#/body'; });
+    await user.click(await screen.findByRole('button', { name: /^delete /i }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(async () => expect(await repo.listBody()).toEqual([]));
+  });
+  it('refuse une valeur absurde', async () => {
+    mount(await setup(), '#/body');
+    await user.click(await screen.findByRole('button', { name: /add my weight/i }));
+    await user.type(await screen.findByLabelText('Body weight in kilograms'), '7850');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/between 20 and 400/);
+  });
+});
+
+describe('bilan du mois', () => {
+  it('totaux, muscles, muscles oubliés et navigation', async () => {
+    mount(await setup(3), '#/month/2026-03');
+    expect(await screen.findByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Totals' })).toHaveTextContent('3workouts6sets2.7 tvolume');
+    expect(screen.getByRole('region', { name: 'Not trained this month' })).toHaveTextContent(/upper back|lats/i);
+    expect(screen.queryByRole('link', { name: 'Previous month' })).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Next month' }));
+    expect(await screen.findByRole('heading', { name: 'April 2026' })).toBeInTheDocument();
+    expect(screen.getByText(/no workout this month/i)).toBeInTheDocument();
+  });
+  it('adresse bricolée : retombe sur le dernier mois actif', async () => {
+    mount(await setup(1), '#/month/%3Cscript%3E');
+    expect(await screen.findByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
+  });
+});
+
+describe('raccourci « Start workout »', () => {
+  it('lance la séance prévue, puis reprend celle en cours au lieu d’en créer une autre', async () => {
+    const repo = await setup();
+    const view = mount(repo, '#/start');
+    await screen.findByRole('heading', { name: 'Bench press' });
+    view.unmount();
+    await waitFor(async () => expect(await repo.listSessions()).toHaveLength(2));
+    mount(repo, '#/start');
+    await screen.findByRole('heading', { name: 'Bench press' });
+    expect((await repo.listSessions()).filter((s) => s.date === toISODate(new Date()))).toHaveLength(1);
+  });
+  it('rien de prévu : ouvre les playlists', async () => {
+    const repo = freshRepo();
+    await repo.ensureLibrary();
+    mount(repo, '#/start');
+    expect(await screen.findByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+  });
+});

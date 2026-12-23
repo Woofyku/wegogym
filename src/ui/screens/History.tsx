@@ -33,7 +33,7 @@ export function History() {
 
   return (
     <div className="screen">
-      <div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>History</h1></div>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>History</h1>{history.length > 0 && <a className="btn sm" href={href('month')}>Month in review</a>}</div></header>
       {history.length === 0 ? (
         <Empty>No workout yet. Finish a workout or <a className="link" href={href('import')}>import your notebooks</a>.</Empty>
       ) : (
@@ -66,11 +66,11 @@ export function History() {
                 <a key={s.id} className="list-row" href={href('history', s.id)}>
                   <span className="meta">
                     <span className="eyebrow">{s.date ? longDay(s.date) : 'Notebook · no date'}</span><br />
-                    <span className="name" style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{s.title}</span>
+                    <span className="name" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{s.title}</span>
                   </span>
                   <span style={{ textAlign: 'right' }}>
                     {r.records.length > 0 && <span className="trophy" aria-label={`${r.records.length} record${r.records.length === 1 ? '' : 's'}`}><Icon name="trophy" size={16} /> </span>}
-                    <b>{tons(r.volume)}</b>
+                    {r.volume > 0 && <b>{tons(r.volume)}</b>}
                     {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{r.vsPrevious.volumePct}%</div>}
                   </span>
                   <Icon name="chevron" size={18} />
@@ -98,9 +98,9 @@ function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessio
       {d.sessions.map(({ session, recap }) => (
         <a key={session.id} href={href('history', session.id)} className="card stack" style={{ textDecoration: 'none', color: 'inherit', gap: 6 }}>
           <span className="eyebrow">{session.date ? dayLabel(session.date) : ''}</span>
-          <b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{session.title}</b>
+          <b style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{session.title}</b>
           <span className="muted small">{recap.exerciseCount} exercises · {recap.workSets} sets · {tons(recap.volume)}</span>
-          {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} units={false} /></span>)}</span></span>)}
+          {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} /></span>)}</span></span>)}
         </a>
       ))}
     </Sheet>
@@ -116,13 +116,16 @@ export function SessionDetail({ id }: { id: string }) {
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   return (
     <div className="screen">
-      <div className="topbar"><BackButton to={href('history')} /><h1>{s.date ? dayLabel(s.date) : 'Notebook'}</h1><button type="button" className="icon-btn" aria-label="Delete workout" onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
-      <h2 className="page-title">{s.title}</h2>
-      <section className="card stat3" aria-label="Recap">
+      <header className="top">
+      <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label="Delete workout" onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
+      <h1 className="page-title">{s.title}</h1>
+      <span className="muted" style={{ marginTop: -6 }}>{s.date ? longDay(s.date) : 'Notebook'}</span>
+      <section className="stat3" style={{ textAlign: 'left' }} aria-label="Recap">
         <div><b>{r.durationMin ?? '–'}</b><span>min</span></div>
         <div><b>{r.workSets}</b><span>sets</span></div>
         <div><b>{tons(r.volume)}</b><span>volume</span></div>
       </section>
+      </header>
       {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% volume vs {dayMonth(r.vsPrevious.date)}</p>}
       {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
       {r.records.length > 0 && (
@@ -133,7 +136,7 @@ export function SessionDetail({ id }: { id: string }) {
       )}
       {s.exercises.map((e, i) => (
         <section key={i} className="card stack" style={{ gap: 6 }}>
-          <a href={href('exercises', e.exerciseId)} style={{ color: 'inherit', textDecoration: 'none', fontFamily: 'var(--serif)', fontWeight: 600, fontSize: 20 }}>{byId.get(e.exerciseId)?.name}</a>
+          <a href={href('exercises', e.exerciseId)} style={{ color: 'inherit', textDecoration: 'none', fontStretch: '116%', fontWeight: 800, fontSize: 20 }}>{byId.get(e.exerciseId)?.name}</a>
           {e.setup && <span className="chip outline" style={{ alignSelf: 'flex-start' }}>{e.setup}</span>}
           {e.sets.map((x, k) => (
             <div key={k} className="row" style={{ fontSize: 18 }}>

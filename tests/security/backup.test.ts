@@ -178,3 +178,21 @@ describe('contenu actif : stocké tel quel, jamais interprété', () => {
     if (r.ok) expect(r.data.exercises[0]?.name).toBe(xss);
   });
 });
+
+describe('mensurations hostiles', () => {
+  const base = () => JSON.parse(JSON.stringify(createBackup({ exercises: [], playlists: [], sessions: [] })));
+  const ok = { id: 'body-2026-03-01', date: '2026-03-01', weightKg: 80, parts: {} };
+  it.each([
+    ['id sans rapport avec la date', [{ ...ok, id: 'body-x' }]],
+    ['deux mesures le même jour', [ok, ok]],
+    ['partie du corps inconnue', [{ ...ok, parts: { nose: 12 } }]],
+    ['valeur hors bornes', [{ ...ok, weightKg: 1e9 }]],
+    ['texte à la place d’un nombre', [{ ...ok, weightKg: '80' }]],
+    ['champ en trop', [{ ...ok, evil: 1 }]],
+  ])('refuse : %s', (_, body) => {
+    expect(parseBackup(JSON.stringify({ ...base(), body })).ok).toBe(false);
+  });
+  it('accepte une mesure normale', () => {
+    expect(parseBackup(JSON.stringify({ ...base(), body: [ok] })).ok).toBe(true);
+  });
+});

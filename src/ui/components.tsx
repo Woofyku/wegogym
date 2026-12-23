@@ -47,11 +47,11 @@ function useUserImage(imageId: string | null): string | null {
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
-export function ExerciseImage({ ex, hero = false }: { ex: Exercise; hero?: boolean }) {
+export function ExerciseImage({ ex, hero = false, className }: { ex: Exercise; hero?: boolean; className?: string }) {
   const own = useUserImage(ex.imageId);
   const src = own ?? exerciseImageUrl(ex);
-  const cls = hero ? 'hero-img' : 'thumb';
-  if (!src) return hero ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
+  const cls = className ?? (hero ? 'hero-img' : 'thumb');
+  if (!src) return hero || className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
   return <img className={cls} src={src} alt={hero ? `${ex.name} illustration` : ''} loading="lazy" decoding="async" />;
 }
 
@@ -60,24 +60,15 @@ export function ExerciseImage({ ex, hero = false }: { ex: Exercise; hero?: boole
 /** Un « + » seul vient des carnets (ancien poids poulie) : il est gardé dans les données mais jamais affiché. */
 export const visibleNote = (note: string | null): string | null => (note && !/^[+\s]+$/.test(note) ? note : null);
 
-/** « 12 reps  45 kg » : reps en Inter gras (encre), poids en Newsreader (brique). */
-export function RepsWeight({ s, units = true }: { s: Pick<SetEntry, 'reps' | 'repsMax' | 'approx' | 'weight' | 'kind' | 'drop' | 'tags' | 'note'>; units?: boolean }) {
+/** « 12 × 45 » : reps en encre, poids large et violet. Seule, une valeur garde son unité. */
+export function RepsWeight({ s }: { s: Pick<SetEntry, 'reps' | 'repsMax' | 'approx' | 'weight' | 'kind' | 'drop' | 'tags' | 'note'> }) {
   const p = formatSetParts(s as SetEntry);
   return (
-    <>
-      {p.reps && (
-        <span className="reps">
-          {p.reps}
-          {units && <small> reps</small>}
-        </span>
-      )}{' '}
-      {p.weight && (
-        <span className="wt">
-          {p.weight}
-          {units && <small> kg</small>}
-        </span>
-      )}
-    </>
+    <span className="ref-set">
+      {p.reps && <span className="reps">{p.reps}{!p.weight && <small> reps</small>}</span>}
+      {p.reps && p.weight && <small>×</small>}
+      {p.weight && <span className="wt">{p.weight}{!p.reps && <small> kg</small>}</span>}
+    </span>
   );
 }
 

@@ -15,8 +15,16 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | V1 | Dictionnaire (image, description, muscles, machine / poulie / poids), playlists modulables, **planning hebdomadaire**, saisie rapide (séries, dégressives, notes), rappel de la dernière perf, suggestions de progression, accueil avec récap, historique filtrable et graphiques |
 | Vocabulaire | **Warm-up** (pas « chauffe »), noms d'exos et de muscles **en anglais usuel de musculation** (Bench press, Lats, Rear delts…) ; les noms du carnet qui ne décrivent aucun exo connu sont retirés du dictionnaire |
 | Retiré | « Kiff », « douleur » et « ressenti » : supprimés du modèle, de la sauvegarde, de la progression et des écrans |
-| Hors V1 | Chrono de repos, nutrition |
-| Notation des séries | **Affichage** : un tableau à deux colonnes **REPS** et **WEIGHT** (reps en Inter gras encre, poids en Newsreader brique), repère à gauche (**W** warm-up, **D** drop set, numéro = série de travail), icônes modifier / supprimer à droite ; en texte, `12 reps · 45 kg` (`formatSet`). **Lecture** des carnets : le parseur lit toujours `reps xpoids` (`12 x45`). Jamais de « × » ni de `*` |
+| Hors V1 | Nutrition. Écran toujours allumé : proposé, refusé par l'utilisateur |
+| « Same as last » | Sous une série vide, un bouton reprend **la même série** (même rang, même type) de la dernière séance et la valide (`sameAsLast`). Rien n'est rempli sans ce geste |
+| Disques | Exos à barre (barre, EZ, Smith) : disques **par côté** en direct sous la ligne, dessin et choix de la barre (20 / 15 / 10 / 7,5 kg ou sans) en touchant ; disques 20 · 15 · 10 · 5 · 2,5 · 1,25 (`plateLoad`) |
+| Records | À la validation d'une série : plus lourd que tout l'historique (carnets sans date compris), sinon meilleur **1RM estimé** (Epley, 12 reps au plus) ; jamais la première fois. Meilleur poids et 1RM estimé sur la fiche de l'exo |
+| Chrono de repos | **Coupé par défaut** ; durée dans Settings (1:00 à 4:00). Démarre à la validation d'une série vide, continue d'un exo à l'autre, vibre à la fin si l'appli est ouverte (Android) |
+| Bilan du mois | `#/month/AAAA-MM` : séances, séries, volume, muscles, muscles non travaillés, poids battus, 1RM, courses. **Image PNG** dessinée sur le téléphone, partagée par le menu du téléphone. Proposé sur l'accueil les 7 premiers jours du mois suivant |
+| Corps | Poids et tours (taille, hanches, poitrine, bras, cuisse, mollet), une mesure par jour, courbe et évolution sur un mois environ ; prépare la nutrition |
+| Protection des données | L'appli demande au navigateur un stockage **persistant** dès la première séance ; rappel sur l'accueil à partir de 3 séances non sauvegardées (et 14 jours après la dernière sauvegarde), « Later » = 7 jours |
+| Raccourcis | Appui long sur l'icône (Android) : **Start workout** (`#/start` : reprend, sinon lance la séance prévue, sinon ouvre les playlists) et **Log body weight** |
+| Notation des séries | **Affichage** : un tableau à deux colonnes **Reps** et **Weight kg** (poids en large, violet), repère à gauche (**W** warm-up, **D** drop set, numéro = série de travail), icônes modifier / supprimer à droite ; sur une ligne, `12 × 45`. **Lecture** des carnets : le parseur lit toujours `reps xpoids` (`12 x45`). Jamais de `*` |
 | Alternative `OR` | **Référence seulement** : elle ne fait jamais partie de la séance ni du nombre d'exos, on peut juste y basculer. Chaque exo d'un créneau peut porter des **séries de référence** (type, reps, poids, nom facultatif), reprises du carnet à l'import. Choisie parmi les exos existants ; la première est l'alternative par défaut |
 | Séries | Supprimer, modifier, ajouter. L'ajout propose **Warm-up**, **Drop set**, **Eccentric focus** (repère **E**) ou **Work set**, ajoutés **vides** : aucune charge n'est suggérée ; une série pas encore validée se supprime tout de suite ; une série laissée vide est retirée à la fin de la séance. Modifier / supprimer par deux icônes en fin de ligne (pas de glisser) |
 | Objectif de charge | Un objectif en kg **par exo**, **toujours sur un échelon** de la machine ; dessiné en **petites barres** (une par échelon, `goalSteps`) sur la fiche et l'accueil, barre continue pour un exo en poids libre |
@@ -28,7 +36,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Interface | **Entièrement en anglais** ; sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Cliquables : une barre de semaine ouvre le récap des séances de la semaine ; un point de courbe d'exo ouvre la séance correspondante |
 | Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. Embarqués, aucun appel à un autre site |
-| Design | Première charte (sombre bleu/violet) **rejetée** : trop « IA ». Directions A (Carnet), B, C proposées, puis D « Carnet clair » (papier crème) puis **E « Brick & Stone »** : accent brique conservé, fond neutre `#F3F3F1` — **palette gardée** ; interface **plate** (sans cartes arrondies) à valider |
+| Design | Charte **G « Midnight »** : bleu nuit + violet, aplats sans dégradé, mode nuit automatique, cartes arrondies (voir `design/CHARTE.md`) |
 | Hébergement | GitHub + GitHub Pages, CI |
 
 ## 2. Grammaire du carnet
@@ -71,8 +79,10 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 - **Plan** : gabarit de semaine (lundi → dimanche → playlists) + ajustements par date qui ne modifient jamais le gabarit + **jours d'entraînement** (`defaultDays`, `weekDays` par lundi de semaine) + **objectif de courses** (`weeklyRuns`). Enregistré localement, validé (7 jours, dates réelles, lundis réels, jours 0-6 triés sans doublon, playlists existantes), purgé de lui-même (playlists disparues, semaines passées).
 - **Session** : copie modulable d'une playlist (alternative choisie, exos ajoutés/retirés, superset), date (ou `null` = historique sans date), heures de début/fin, notes, **note pour la prochaine séance** (séance et exo), `position` = exo affiché tant que la séance est en cours.
 - **SetEntry** : warm-up/travail, poids, reps (ou fourchette), approx, dégressive, tags, note.
+- **BodyEntry** : une mesure par jour (`body-AAAA-MM-JJ`), poids facultatif et tours en cm.
+- **Réglages de l'appareil** (chrono, barres, dates de sauvegarde) : table `meta`, hors sauvegarde.
 - **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG). Conservé pour d'éventuelles images personnelles, mais non mis en avant : les illustrations viennent de l'appli.
-- **Sauvegarde** : JSON **version 4** (les fichiers v3 restent lisibles et passent par le nettoyage des noms) (exos, playlists, séances, images, planning, courses), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
+- **Sauvegarde** : JSON **version 5** (exos, playlists, séances, images, planning, courses, mensurations ; les fichiers v3 et v4 restent lisibles, les v3 passent par le nettoyage des noms), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
 - Charge = le poids saisi (plus de calcul de poids poulie).
 
 ### Descriptions et images d'exercices
@@ -109,11 +119,12 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 
 1. ✅ Cadrage
 2. ✅ Domaine : parseur, importeur, bibliothèque (descriptions, muscles secondaires), stats, progression, persistance, sauvegarde (images), planning, séance modulable, récap, résumé d'accueil, séries de graphiques
-3. ✅ Charte **E « Brick & Stone »** en **cartes arrondies** (la version plate a été rejetée) ; ✅ modèles 3D des exos
+3. ✅ Charte **G « Midnight »** en **cartes arrondies**, jour et nuit ; ✅ modèles 3D des exos
 3b. ✅ Domaine : échelons de poids (stack Basic-Fit, haltères), objectifs par échelon, plus de `+` poids poulie, aperçu de la prochaine séance, réglage machine éditable
 4. ✅ UI de la V1 (React, 6 écrans + import + réglages, composants testés)
 5. ✅ E2E mobile (Playwright : parcours, hors-ligne, aucune requête externe, accessibilité axe) ; CI ; publication GitHub Pages (workflow prêt, à activer dans les réglages du dépôt) ; Lighthouse et tests visuels : plus tard
-6. Phase 2 : nutrition
+6. ✅ Same as last, disques, records, chrono, bilan du mois, corps, rappel de sauvegarde, raccourcis
+7. Phase 2 : nutrition
 
 ## 8. Questions ouvertes
 

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { WegogymDB } from '../../src/data/db';
 import { createRepo, type Repo } from '../../src/data/repo';
@@ -431,10 +432,48 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeDefined();
+  });
+});
+
+describe('poids du corps et mensurations', () => {
+  const entry = { id: 'body-2026-03-01', date: '2026-03-01', weightKg: 78.5, parts: { waist: 82 } };
+  it('enregistre, remplace le même jour, liste du plus récent au plus ancien, supprime', async () => {
+    const repo = createRepo(new WegogymDB(freshDbName()));
+    await repo.saveBody(entry);
+    await repo.saveBody({ ...entry, weightKg: 78 });
+    await repo.saveBody({ id: 'body-2026-03-08', date: '2026-03-08', weightKg: 77, parts: {} });
+    expect((await repo.listBody()).map((b) => b.weightKg)).toEqual([77, 78]);
+    await repo.deleteBody('body-2026-03-08');
+    expect(await repo.listBody()).toHaveLength(1);
+    await expect(repo.saveBody({ ...entry, weightKg: 9999 })).rejects.toThrow();
+  });
+  it('fait partie de la sauvegarde ; un fichier v4 sans mensurations reste lisible', async () => {
+    const repo = createRepo(new WegogymDB(freshDbName()));
+    await repo.ensureLibrary();
+    await repo.saveBody(entry);
+    const raw = JSON.parse(await repo.exportBackup());
+    await repo.wipeAll();
+    expect(await repo.listBody()).toEqual([]);
+    expect((await repo.importBackup(JSON.stringify(raw), 'replace')).ok).toBe(true);
+    expect(await repo.listBody()).toEqual([entry]);
+    const { body: _, ...v4 } = raw;
+    expect((await repo.importBackup(JSON.stringify({ ...v4, version: 4 }), 'replace')).ok).toBe(true);
+    expect(await repo.listBody()).toEqual([]);
+  });
+  it('un téléphone en base v3 passe en v4 sans rien perdre', async () => {
+    const name = freshDbName();
+    const old = new Dexie(name);
+    old.version(3).stores({ exercises: 'id, name, muscle, libraryId', playlists: 'id, name, updatedAt', sessions: 'id, date, playlistId, importIndex', media: 'id', runs: 'id, date', meta: 'key' });
+    await old.table('runs').add({ id: 'r', date: '2026-01-01', distanceKm: 5, durationMin: null, note: null });
+    old.close();
+    const repo = createRepo(new WegogymDB(name));
+    expect(await repo.listRuns()).toHaveLength(1);
+    await repo.saveBody(entry);
+    expect(await repo.listBody()).toEqual([entry]);
   });
 });

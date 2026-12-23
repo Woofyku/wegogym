@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { BottomNav, Toasts } from './components';
 import { useRoute } from './router';
+import { Body } from './screens/Body';
+import { Month } from './screens/Month';
+import { QuickStart } from './screens/QuickStart';
 import { ExerciseDetail } from './screens/ExerciseDetail';
 import { Exercises } from './screens/Exercises';
 import { History, SessionDetail } from './screens/History';
@@ -33,6 +36,18 @@ export function App() {
       break;
     case 'workout':
       screen = b ? <Workout id={b} /> : <Home />;
+      nav = null;
+      break;
+    case 'month':
+      screen = <Month month={b} />;
+      nav = 'history';
+      break;
+    case 'body':
+      screen = <Body />;
+      nav = '';
+      break;
+    case 'start':
+      screen = <QuickStart />;
       nav = null;
       break;
     case 'settings':

@@ -179,6 +179,19 @@ export interface Run {
   note: string | null;
 }
 
+export type BodyPart = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh' | 'calf';
+
+/** Poids du corps et mensurations d'un jour (une seule mesure par jour). */
+export interface BodyEntry {
+  /** « body-YYYY-MM-DD » */
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  weightKg: number | null;
+  /** Tours en cm, seulement ceux qui ont été mesurés. */
+  parts: Partial<Record<BodyPart, number>>;
+}
+
 /** Planning : quelles playlists, quels jours. */
 export interface Plan {
   /** Gabarit de semaine : index 0 = lundi … 6 = dimanche, ids de playlists prévues ce jour-là. */

@@ -34,3 +34,10 @@ export function longDay(iso: string, now: string = todayISO()): string {
   const base = `${weekdayShort(iso).toUpperCase()} ${parts(iso).d} ${MON[parts(iso).m - 1]!.toUpperCase()}`;
   return parts(iso).y === parts(now).y ? base : `${base} ${parts(iso).y}`;
 }
+
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** « November 2026 » pour « 2026-11 » */
+export const monthName = (key: string): string => `${MONTH[Number(key.slice(5, 7)) - 1] ?? ''} ${key.slice(0, 4)}`;
+
+/** « +2 », « −1.3 » (vrai signe moins) */
+export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');

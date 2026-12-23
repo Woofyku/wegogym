@@ -4,18 +4,23 @@ import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
 import { addDays, setTemplateDay, setWeekDays, setWeeklyRuns, trainingDays } from '../../domain/planning';
 import { newRun } from '../../domain/runs';
-import { startSession, carryOverNotes } from '../../domain/session-builder';
+import { backupDue } from '../../domain/backup-reminder';
+import { bodyStat } from '../../domain/body';
+import { monthOf, shiftMonth } from '../../domain/month';
+import { currentExercise } from '../../domain/session-builder';
 import { playlistMuscles } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
-import { Icon } from '../icons';
+import { Icon, Mark } from '../icons';
+import { useBackup } from '../lib/backup-file';
+import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
 import { useStore } from '../store';
-import { WEEKDAY_INITIAL, dayLabel, dayOfMonth, nowISO, todayISO, uid, weekRange } from '../lib/time';
+import { WEEKDAY_INITIAL, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, uid, weekRange, weekdayShort } from '../lib/time';
 
 export function Home() {
   const store = useStore();
-  const { data, history, active, repo, reload, toast } = store;
+  const { data, history, active, repo, reload, saveSettings } = store;
   const today = todayISO();
   const [sheet, setSheet] = useState<'days' | 'run' | 'start' | null>(null);
 
@@ -25,24 +30,13 @@ export function Home() {
   );
   const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
 
-  const start = async (playlistId: string) => {
-    const playlist = data.playlists.find((p) => p.id === playlistId);
-    if (!playlist) return;
-    if (active) {
-      go('workout', active.id);
-      return;
-    }
-    let s = startSession({ playlist, exercises: data.exercises, history, date: today, id: uid('ses'), now: nowISO() });
-    // la note « à revoir » de la dernière fois est reprise sur l'exo concerné
-    const carry = carryOverNotes(history, playlist.id, s.exercises.map((e) => e.exerciseId));
-    s = { ...s, exercises: s.exercises.map((e) => ({ ...e, nextTime: carry.exercises[e.exerciseId] ?? null })) };
-    if (s.exercises.length === 0) {
-      toast('This playlist has no exercises yet.', true);
-      return;
-    }
-    await store.commitSession(s);
-    go('workout', s.id);
-  };
+  const start = useStartWorkout();
+  const backup = useBackup();
+  const unsaved = backupDue(data.sessions, data.settings.backup, nowISO());
+  const weight = bodyStat(data.body, 'weight');
+  // les premiers jours du mois : le bilan du mois d'avant
+  const lastMonth = shiftMonth(monthOf(today), -1);
+  const review = dayOfMonth(today) <= 7 && history.some((x) => x.date?.startsWith(lastMonth));
 
   const goals = data.exercises.filter((e) => e.goalKg !== null);
   const worked = summary.muscleFrequency;
@@ -58,7 +52,7 @@ export function Home() {
     ? { eyebrow: 'In progress', title: active.title, sub: `${active.exercises.length} exercises`, cta: 'Resume workout', playlistId: active.playlistId }
     : summary.next
       ? {
-          eyebrow: summary.next.isToday ? `Today · ${dayLabel(today)}` : `Next · ${dayLabel(summary.next.date)}`,
+          eyebrow: summary.next.isToday ? `Today, ${weekdayShort(today)} ${dayOfMonth(today)}` : `${weekdayShort(summary.next.date)} ${dayOfMonth(summary.next.date)}`,
           title: summary.next.playlistName,
           sub: `${data.playlists.find((p) => p.id === summary.next!.playlistId)?.slots.length ?? 0} exercises`,
           cta: 'Start workout',
@@ -66,42 +60,64 @@ export function Home() {
         }
       : null;
 
+  // le modèle 3D du premier exo (ou de celui en cours) habille l'en-tête
+  const heroId = active ? active.exercises[currentExercise(active)]?.exerciseId : (summary.nextPreview[0]?.exerciseId ?? data.playlists[0]?.slots[0]?.exerciseIds[0]);
+  const heroEx = heroId ? byId.get(heroId) : undefined;
+
   const week = summary.week;
   const quota = summary.quota;
 
   return (
     <div className="screen">
-      <div className="topbar">
-        <div className="brand"><i /> WE GO GYM</div>
-        <a className="icon-btn" href={href('settings')} aria-label="Settings"><Icon name="sliders" /></a>
-      </div>
+      <header className="top">
+        <div className="topbar">
+          <div className="brand"><Mark /> WE GO GYM</div>
+          <a className="icon-btn" href={href('settings')} aria-label="Settings"><Icon name="sliders" /></a>
+        </div>
+        <section className="next-up" aria-label="Next workout">
+          {heroEx && <ExerciseImage ex={heroEx} className="model3d" />}
+          {hero ? (
+            <>
+              <span className="day">{hero.eyebrow}</span>
+              <h2 className={hero.title.length > 9 ? 'long' : ''}>{hero.title}</h2>
+              <span className="muted">{hero.sub}</span>
+              <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
+                <Icon name="play" size={18} /> {hero.cta}
+              </button>
+              {!active && data.playlists.length > 1 && (
+                <button type="button" className="link" onClick={() => setSheet('start')}>Choose another workout</button>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="day">{weekdayShort(today)} {dayOfMonth(today)}</span>
+              <h2 className="long">Ready when you are</h2>
+              <span className="muted">{data.playlists.length === 0 ? 'Import your notebooks or create a playlist to begin.' : 'Nothing planned.'}</span>
+              {data.playlists.length > 0 ? (
+                <button type="button" className="btn primary big" onClick={() => setSheet('start')}><Icon name="play" size={18} /> Start a workout</button>
+              ) : (
+                <a className="btn primary big" href={href('import')}><Icon name="upload" size={18} /> Import my notebooks</a>
+              )}
+            </>
+          )}
+        </section>
+      </header>
 
-      <section className="card hero" aria-label="Next workout">
-        {hero ? (
-          <>
-            <span className="eyebrow">{hero.eyebrow}</span>
-            <h2>{hero.title}</h2>
-            <span className="muted small">{hero.sub}</span>
-            <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
-              <Icon name="play" size={18} /> {hero.cta}
-            </button>
-            {!active && data.playlists.length > 1 && (
-              <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => setSheet('start')}>Choose another workout</button>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="eyebrow">{dayLabel(today)}</span>
-            <h2>Ready when you are</h2>
-            <span className="muted small">{data.playlists.length === 0 ? 'Import your notebooks or create a playlist to begin.' : 'Nothing planned. Pick a workout.'}</span>
-            {data.playlists.length > 0 ? (
-              <button type="button" className="btn primary big" onClick={() => setSheet('start')}><Icon name="play" size={18} /> Start a workout</button>
-            ) : (
-              <a className="btn primary big" href={href('import')}><Icon name="upload" size={18} /> Import my notebooks</a>
-            )}
-          </>
-        )}
-      </section>
+      {unsaved > 0 && (
+        <section className="card reminder" aria-label="Backup reminder">
+          <span className="row"><span style={{ color: 'var(--ac)', display: 'flex' }}><Icon name="shield" size={24} /></span><b>{unsaved} workouts not backed up yet</b></span>
+          <div className="row">
+            <button type="button" className="btn primary" onClick={() => void backup()}>Save a backup</button>
+            <button type="button" className="btn" onClick={() => void saveSettings({ backup: { ...data.settings.backup, snoozedAt: nowISO() } })}>Later</button>
+          </div>
+        </section>
+      )}
+      {review && (
+        <a className="card row between" href={href('month', lastMonth)} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span><span className="eyebrow">Month in review</span><br /><b>{monthName(lastMonth)}</b></span>
+          <Icon name="chevron" />
+        </a>
+      )}
 
       {summary.nextPreview.length > 0 && (
         <>
@@ -119,11 +135,11 @@ export function Home() {
                   <div className="meta">
                     <div className="name">{it.name}</div>
                     <div className="last">
-                      {it.lastSets.length === 0 ? <span className="muted">New exercise</span> : (<><span className="eyebrow" style={{ alignSelf: 'center' }}>Last</span>{it.lastSets.map((s, i) => <span key={i}><RepsWeight s={s} /></span>)}</>)}
+                      {it.lastSets.length === 0 ? <span className="muted">New exercise</span> : it.lastSets.map((s, i) => <RepsWeight key={i} s={s} />)}
                     </div>
                   </div>
                   {it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
-                    <div className="up" aria-label={`Increase to ${it.suggestion.weight} kilograms`}>▲ INCREASE<b>{formatWeight(it.suggestion.weight)} <small style={{ fontSize: 12 }}>kg</small></b></div>
+                    <div className="up" aria-label={`Increase to ${it.suggestion.weight} kilograms`}><Icon name="up" size={14} stroke={2.5} /><b>{formatWeight(it.suggestion.weight)}</b> kg</div>
                   ) : it.suggestion?.action === 'add_reps' && it.suggestion.reps !== null ? (
                     <div className="muted small" style={{ textAlign: 'right' }}>Aim {it.suggestion.reps} reps</div>
                   ) : null}
@@ -134,7 +150,7 @@ export function Home() {
         </>
       )}
 
-      <h2 className="section-title">This week <span className="muted small" style={{ fontWeight: 500, fontFamily: 'var(--sans)' }}>{weekRange(summary.weekStart, addDays(summary.weekStart, 6))}</span></h2>
+      <h2 className="section-title">This week <span className="muted small" style={{ fontWeight: 500 }}>{weekRange(summary.weekStart, addDays(summary.weekStart, 6))}</span></h2>
       <section className="card" aria-label="This week">
         <div className="week">
           {week.days.map((d) => {
@@ -147,13 +163,8 @@ export function Home() {
             return (
               <div key={d.date} className={`d${d.date === today ? ' today' : ''}`}>
                 <span>{WEEKDAY_INITIAL[d.weekday]}</span>
-                <b>{dayOfMonth(d.date)}</b>
-                <span className={`dot-state ${state}`} role="img" aria-label={`${state}${name ? `, ${name}` : ''}`}>
-                  {state === 'done' && <Icon name="check" size={16} stroke={3} />}
-                  {state === 'today' && <i style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--brick)', display: 'block' }} />}
-                  {state === 'none' && '–'}
-                </span>
-                <span style={{ fontSize: 11, minHeight: 14, maxWidth: 46, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name ?? ''}</span>
+                <span className={`dot-state ${state}`} role="img" aria-label={`${dayOfMonth(d.date)}: ${state}${name ? `, ${name}` : ''}`}>{dayOfMonth(d.date)}</span>
+                {week.days.some((x) => x.planned.length > 0) && <span className="plan-name">{name ?? ''}</span>}
               </div>
             );
           })}
@@ -176,7 +187,7 @@ export function Home() {
         )}
       </section>
 
-      <h2 className="section-title">Muscles this week</h2>
+      <h2 className="section-title">Muscles</h2>
       <section className="card flush divided" aria-label="Muscles this week">
         <div className="freq">
           <span>Running</span>
@@ -184,7 +195,7 @@ export function Home() {
             <span className="pips" role="img" aria-label={`${summary.runs?.done ?? 0} of ${summary.runs?.target ?? 2} runs`}>
               {Array.from({ length: Math.max(summary.runs?.target ?? 2, summary.runs?.done ?? 0) }, (_, i) => <i key={i} className={i < (summary.runs?.done ?? 0) ? 'on' : ''} />)}
             </span>
-            <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--brick)', borderColor: 'var(--brick)' }} aria-label="Log a run" onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
+            <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label="Log a run" onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
           </span>
         </div>
         {worked.map((m) => (
@@ -210,9 +221,14 @@ export function Home() {
         </>
       )}
 
+      <a className="card row between" href={href('body')} style={{ textDecoration: 'none', color: 'inherit' }}>
+        <span><span className="eyebrow">Body weight</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{weight.value}</span> <span className="muted small">kg{weight.change !== null && ` · ${signed(weight.change)} since ${dayMonth(weight.since!)}`}</span></> : <b>Add my weight</b>}</span>
+        <Icon name="chevron" />
+      </a>
+
       {summary.lastSession && (
         <a className="card row between" href={href('history', summary.lastSession.id)} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span><span className="eyebrow">Last workout</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} sets · {summary.lastSession.recap.volume / 1000} t</span></span>
+          <span><span className="eyebrow">Last workout</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} sets · {(summary.lastSession.recap.volume / 1000).toFixed(1)} t</span></span>
           <Icon name="chevron" />
         </a>
       )}

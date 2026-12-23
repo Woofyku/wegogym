@@ -14,4 +14,6 @@ Premier lancement : les carnets de `fixtures/notes/` sont **embarqués** et impo
 
 Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.md`](docs/TESTING.md) (tests), [`docs/design/CHARTE.md`](docs/design/CHARTE.md) (charte graphique).
 
-Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Descriptions : free-exercise-db (domaine public).
+Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Descriptions : free-exercise-db (domaine public). Police : [Archivo](https://github.com/Omnibus-Type/Archivo), licence OFL.
+
+Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs` (Chromium requis, variable `CHROMIUM`).

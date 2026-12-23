@@ -19,8 +19,10 @@ export function Exercises() {
   const list = useMemo(() => searchExercises(data.exercises.filter((e) => muscle === 'all' || e.muscle === muscle), q), [data.exercises, q, muscle]);
   return (
     <div className="screen">
+      <header className="top">
       <div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>Exercises</h1><button type="button" className="btn primary sm" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> New</button></div>
       <div className="search"><Icon name="search" size={18} /><input className="input" type="search" placeholder="Search" aria-label="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      </header>
       <div className="chips scroll" role="group" aria-label="Filter by muscle">
         <button type="button" className={`chip${muscle === 'all' ? ' on' : ' outline'}`} aria-pressed={muscle === 'all'} onClick={() => setMuscle('all')}>All</button>
         {muscles.map((m) => <button key={m} type="button" className={`chip${muscle === m ? ' on' : ' outline'}`} aria-pressed={muscle === m} onClick={() => setMuscle(m)}>{MUSCLE_LABEL[m]}</button>)}

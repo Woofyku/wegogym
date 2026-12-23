@@ -32,8 +32,13 @@ export default defineConfig({
           scope: './',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#F3F3F1',
-          theme_color: '#F3F3F1',
+          background_color: '#141A45',
+          theme_color: '#141A45',
+          // appui long sur l'icône (Android)
+          shortcuts: [
+            { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          ],
           icons: [
             { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

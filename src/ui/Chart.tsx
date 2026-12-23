@@ -17,7 +17,7 @@ export function LadderChart({ series, steps, goalKg, selected, onSelect, model: 
   const desc = `Top weight per workout, ${model.points.length} workouts, from ${model.points[0]!.weight} to ${model.points.at(-1)!.weight} kilograms${goalKg ? `, goal ${goalKg} kilograms` : ''}.`;
   return (
     <figure style={{ margin: 0 }}>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={desc}>
         {model.levels.map((w, i) => (
           <g key={w}>
             <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(yOf(w))} y2={Y(yOf(w))} />
@@ -47,7 +47,7 @@ export function LadderChart({ series, steps, goalKg, selected, onSelect, model: 
         ))}
       </svg>
       <figcaption className="legend">
-        <span><i style={{ background: 'var(--brick)', borderRadius: 2 }} />new step</span>
+        <span><i style={{ background: 'var(--ac)', borderRadius: 2 }} />new step</span>
         <span><i style={{ background: 'var(--ink)', borderRadius: 5 }} />workout</span>
         {model.ladderTop !== null && <span>▲ steps go on to {model.ladderTop} kg</span>}
       </figcaption>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
+import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
@@ -24,7 +25,10 @@ import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { parseRepsInput, parseWeightInput } from '../lib/inputs';
+import { PlatesSheet, platesText, useBar } from '../Plates';
+import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
 import { dayMonth, nowISO } from '../lib/time';
 
 type Result = { ok: true; session: Session } | { ok: false; error: string };
@@ -34,6 +38,7 @@ export function Workout({ id }: { id: string }) {
   const { data, history, commitSession, toast, repo, reload } = store;
   const session = data.sessions.find((s) => s.id === id);
   const [sheet, setSheet] = useState<null | 'add' | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'discard'>(null);
+  const [record, setRecord] = useState<LiveRecord | null>(null);
   const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
 
   useEffect(() => {
@@ -68,10 +73,12 @@ export function Workout({ id }: { id: string }) {
     if (!r.ok) return toast(r.error, true);
     await commitSession(r.session);
     setSheet(null);
+    stopRest();
     go('history', session.id);
   };
 
   const discard = async () => {
+    stopRest();
     await repo.deleteSession(session.id);
     await reload();
     go();
@@ -80,7 +87,7 @@ export function Workout({ id }: { id: string }) {
   if (!se) {
     return (
       <div className="screen no-nav">
-        <div className="topbar"><button type="button" className="icon-btn" aria-label="Back" onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div>
+        <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label="Back" onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div></header>
         <p className="muted">This workout has no exercises.</p>
         <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>Add an exercise</button>
         {sheet === 'picker' && <ExercisePicker title="Add an exercise" onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: e.defaultSetup }))) setSheet(null); }} />}
@@ -101,39 +108,34 @@ export function Workout({ id }: { id: string }) {
 
   return (
     <div className="screen no-nav">
-      <div className="topbar">
-        <button type="button" className="icon-btn" aria-label="Back to home" onClick={() => back([''])}><Icon name="back" /></button>
-        <h1>{session.title}</h1>
-        <button type="button" className="btn sm" onClick={() => setSheet('finish')}>Finish</button>
-      </div>
-
-      <div className="progress" role="tablist" aria-label="Exercises">
-        {session.exercises.map((e, i) => (
-          <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Exercise ${i + 1}: ${byId.get(e.exerciseId)?.name ?? ''}`} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
-        ))}
-      </div>
-
-      <div className="row between" style={{ marginTop: -6 }}>
-        <button type="button" className="link" onClick={() => setSheet('list')}>Exercise {index + 1} of {n} · All</button>
-        <button type="button" className="link" onClick={() => setSheet('picker')}>+ Add exercise</button>
-      </div>
-
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <ExerciseImage ex={ex} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ex-title">
-            <h2><a href={href('exercises', ex.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{ex.name}</a></h2>
-            {ex.goalKg !== null && <a className="goal-pill" href={href('exercises', ex.id)} aria-label={`Goal ${ex.goalKg} kilograms`}><Icon name="target" size={18} />{formatWeight(ex.goalKg)}</a>}
-          </div>
-          <div style={{ marginTop: 6 }}>
+      <header className="top">
+        <div className="topbar">
+          <button type="button" className="icon-btn" aria-label="Back to home" onClick={() => back([''])}><Icon name="back" /></button>
+          <h1>{session.title}</h1>
+          <button type="button" className="btn sm" onClick={() => setSheet('finish')}>Finish</button>
+        </div>
+        <div className="progress" role="tablist" aria-label="Exercises">
+          {session.exercises.map((e, i) => (
+            <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Exercise ${i + 1}: ${byId.get(e.exerciseId)?.name ?? ''}`} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
+          ))}
+        </div>
+        <div className="row between" style={{ marginTop: -8, position: 'relative', zIndex: 1 }}>
+          <button type="button" className="link" onClick={() => setSheet('list')}>Exercise {index + 1} of {n}</button>
+          <button type="button" className="link" onClick={() => setSheet('picker')}>+ Add exercise</button>
+        </div>
+        <div className="ex-head">
+          <ExerciseImage ex={ex} />
+          <div className="ex-title"><h2><a href={href('exercises', ex.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{ex.name}</a></h2></div>
+          <div className="chips">
+            {ex.goalKg !== null && <a className="chip" href={href('exercises', ex.id)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`Goal ${ex.goalKg} kilograms`}><Icon name="target" size={16} />{formatWeight(ex.goalKg)} kg</a>}
             {se.setup ? (
-              <button type="button" className="chip outline" onClick={() => setSheet('setup')} aria-label={`Machine setup: ${se.setup}. Edit`}>{se.setup} <Icon name="pencil" size={14} /></button>
+              <button type="button" className="chip" onClick={() => setSheet('setup')} aria-label={`Machine setup: ${se.setup}. Edit`}>{se.setup} <Icon name="pencil" size={14} /></button>
             ) : (
               <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> Setup</button>
             )}
           </div>
         </div>
-      </div>
+      </header>
 
       {se.nextTime && (
         <div className="nudge" role="note">
@@ -146,7 +148,7 @@ export function Workout({ id }: { id: string }) {
       {last && last.sets.length > 0 && (
         <div className="last-box" aria-label="Last time">
           <div className="lbl">Last<small>{last.date ? dayMonth(last.date) : 'Notebook'}</small></div>
-          <div className="sets">{last.sets.map((s, i) => <span key={i}><RepsWeight s={s} /></span>)}</div>
+          <div className="sets">{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</div>
         </div>
       )}
 
@@ -157,7 +159,7 @@ export function Workout({ id }: { id: string }) {
         </div>
       )}
 
-      <SetsTable key={`${session.id}-${index}`} session={session} index={index} ex={ex} se={se} apply={apply} />
+      <SetsTable key={`${session.id}-${index}`} session={session} index={index} ex={ex} se={se} apply={apply} onRecord={setRecord} />
 
       <div className="actions3">
         <button type="button" className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={18} /> Add set</button>
@@ -166,6 +168,7 @@ export function Workout({ id }: { id: string }) {
       </div>
 
       <div className="sticky-cta">
+        <RestBar />
         {isLast ? (
           <button type="button" className="btn primary big" onClick={() => setSheet('finish')}>Finish workout</button>
         ) : (
@@ -173,6 +176,7 @@ export function Workout({ id }: { id: string }) {
         )}
       </div>
 
+      {record && <RecordBanner record={record} name={ex.name} onClose={() => setRecord(null)} />}
       {sheet === 'add' && <AddSetSheet onClose={() => setSheet(null)} onPick={(t) => { setSheet(null); void apply(addTypedSet(session, index, t)); }} />}
       {sheet === 'note' && <NoteSheet initial={se.nextTime ?? ''} onClose={() => setSheet(null)} onSave={async (t) => { if (await apply(setExerciseNextTime(session, index, t))) { setSheet(null); toast(t.trim() ? 'Note saved for next time' : 'Note removed'); } }} />}
       {sheet === 'setup' && (
@@ -235,20 +239,32 @@ export function Workout({ id }: { id: string }) {
 
 /* --------------------------------------------------------------- séries */
 
-function SetsTable({ session, index, ex, se, apply }: { session: Session; index: number; ex: Exercise; se: SessionExercise; apply: (r: Result) => Promise<boolean> }) {
+type SetPatch = { reps: number | null; repsMax: number | null; approx: boolean; weight: number | null };
+const isBlank = (s: SetEntry): boolean => s.weight === null && s.reps === null;
+
+function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Session; index: number; ex: Exercise; se: SessionExercise; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void }) {
   const [editing, setEditing] = useState<number | null>(null);
-  const { toast } = useStore();
+  const { toast, history, data } = useStore();
+  /** Valide une série : elle est enregistrée, le repos démarre si elle était vide, un record se fête. */
+  const save = async (i: number, patch: SetPatch): Promise<boolean> => {
+    const wasBlank = isBlank(se.sets[i]!);
+    const r = updateSet(session, index, i, patch);
+    if (!(await apply(r)) || !r.ok) return false;
+    if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null) startRest(data.settings.restSeconds);
+    const best = liveRecord(history, r.session, index, i);
+    if (best) onRecord(best);
+    return true;
+  };
   const keys = useStableKeys(se.sets);
   const listId = `steps-${ex.id}`;
   let workNo = 0;
   const labels = se.sets.map((s) => setPrefix(s) ?? String(++workNo));
-  const isBlank = (s: SetEntry): boolean => s.weight === null && s.reps === null;
   const firstBlank = se.sets.findIndex(isBlank);
 
   return (
     <div className="sets-table" aria-label="Sets">
       {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={w} />)}</datalist>}
-      <div className="sets-head" aria-hidden="true"><span /><span>REPS</span><span className="w">WEIGHT KG</span><span /></div>
+      <div className="sets-head" aria-hidden="true"><span /><span>Reps</span><span className="w">Weight kg</span><span /></div>
       {se.sets.length === 0 && <p className="muted small" style={{ margin: '14px 2px' }}>No sets yet. Tap “Add set”.</p>}
       {se.sets.map((s, i) => {
         const edit = editing === keys[i] || isBlank(s);
@@ -262,8 +278,10 @@ function SetsTable({ session, index, ex, se, apply }: { session: Session; index:
             listId={ex.weightSteps ? listId : undefined}
             onEdit={() => setEditing(keys[i]!)}
             onDelete={() => void apply(removeSet(session, index, i))}
+            ex={ex}
+            same={isBlank(s) ? sameAsLast(history, ex.id, se.sets, i) : null}
             onConfirm={async (patch) => {
-              if (await apply(updateSet(session, index, i, patch))) setEditing(null);
+              if (await save(i, patch)) setEditing(null);
               else toast('Check the numbers.', true);
             }}
           />
@@ -289,11 +307,13 @@ function useStableKeys(sets: readonly SetEntry[]): number[] {
   return m.keys;
 }
 
-function SetRow({ label, s, editing, autoFocus, listId, onEdit, onDelete, onConfirm }: { label: string; s: SetEntry; editing: boolean; autoFocus: boolean; listId: string | undefined; onEdit: () => void; onDelete: () => void; onConfirm: (p: { reps: number | null; repsMax: number | null; approx: boolean; weight: number | null }) => void }) {
+function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDelete, onConfirm }: { label: string; s: SetEntry; ex: Exercise; same: SetEntry | null; editing: boolean; autoFocus: boolean; listId: string | undefined; onEdit: () => void; onDelete: () => void; onConfirm: (p: SetPatch) => void }) {
   const p = formatSetParts(s);
   const [reps, setReps] = useState(p.reps);
   const [weight, setWeight] = useState(p.weight);
   const [err, setErr] = useState('');
+  const [plates, setPlates] = useState(false);
+  const bar = useBar(ex);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (editing && autoFocus) first.current?.focus();
@@ -311,15 +331,29 @@ function SetRow({ label, s, editing, autoFocus, listId, onEdit, onDelete, onConf
   const key = (e: React.KeyboardEvent) => e.key === 'Enter' && submit();
 
   if (editing) {
+    const typed = parseWeightInput(weight);
+    const again = same && reps === '' && weight === '' ? formatSetParts(same) : null;
+    const helped = again !== null || bar !== null;
     return (
       <>
-        <div className={`set-row editing${s.kind === 'warmup' ? ' warm' : ''}`}>
+        <div className={`set-row editing${helped ? ' helped' : ''}${s.kind === 'warmup' ? ' warm' : ''}`}>
           <span className={`mark${autoFocus ? ' cur' : ''}`} aria-label={mark}>{label}</span>
           <input ref={first} className="input num" inputMode="numeric" aria-label={`${mark} reps`} value={reps} onChange={(e) => setReps(e.target.value)} onKeyDown={key} />
           <input className="input num" inputMode="decimal" list={listId} aria-label={`${mark} weight in kilograms`} value={weight} onChange={(e) => setWeight(e.target.value)} onKeyDown={key} />
           <span className="acts"><button type="button" className="btn primary" aria-label={`Save ${mark}`} onClick={submit}><Icon name="check" size={20} /></button><button type="button" className="icon-btn plain" aria-label={`Delete ${mark}`} onClick={onDelete}><Icon name="trash" size={18} /></button></span>
         </div>
         {err && <p className="error" role="alert" style={{ margin: '0 0 6px 38px' }}>{err}</p>}
+        {helped && (
+          <div className="set-help">
+            {again && same && (
+              <button type="button" className="chip" aria-label={`Same as last time: ${[again.reps && `${again.reps} reps`, again.weight && `${again.weight} kilograms`].filter(Boolean).join(', ')}`} onClick={() => { setReps(again.reps); setWeight(again.weight); onConfirm({ reps: same.reps, repsMax: same.repsMax, approx: same.approx, weight: same.weight }); }}>
+                <Icon name="again" size={16} /> Same as last <b>{[again.reps, again.weight].filter(Boolean).join(' × ')}</b>
+              </button>
+            )}
+            {bar !== null && <button type="button" className="chip" onClick={() => setPlates(true)}><Icon name="dumbbell" size={16} /> {platesText(typed ?? null, bar) ?? 'Plates'}</button>}
+          </div>
+        )}
+        {plates && <PlatesSheet ex={ex} initial={weight || (same?.weight != null ? String(same.weight) : '')} onClose={() => setPlates(false)} onUse={(kg) => { setWeight(kg); setPlates(false); }} />}
       </>
     );
   }
@@ -336,6 +370,22 @@ function SetRow({ label, s, editing, autoFocus, listId, onEdit, onDelete, onConf
       </div>
       {visibleNote(s.note) && <p className="set-note">{visibleNote(s.note)}</p>}
     </>
+  );
+}
+
+/* --------------------------------------------------------------- repos */
+
+function RestBar() {
+  const rest = useRest();
+  if (!rest) return null;
+  const over = rest.left === 0;
+  return (
+    <div className={`rest${over ? ' over' : ''}`} role="timer" aria-label={over ? 'Rest is over' : 'Rest'}>
+      {!over && <span className="fill" style={{ width: `${(rest.left / rest.total) * 100}%` }} />}
+      <b>{over ? 'Go' : clock(rest.left)}</b>
+      {!over && <button type="button" onClick={() => addRest(15)} aria-label="Add 15 seconds">+15 s</button>}
+      <button type="button" onClick={stopRest}>{over ? 'OK' : 'Skip'}</button>
+    </div>
   );
 }
 

@@ -1,10 +1,10 @@
 <!doctype html>
 <meta charset="utf-8" />
-<style>html,body{margin:0;background:transparent}canvas{width:400px;height:400px;display:block}</style>
+<style>html,body{margin:0;background:transparent}canvas{width:600px;height:600px;display:block}</style>
 <canvas></canvas>
 <script type="module">
   import { ExercisePlayer } from '/src/player/index.ts';
-  const player = new ExercisePlayer(document.querySelector('canvas'), { data: '/models', accent: '#A33218' });
+  const player = new ExercisePlayer(document.querySelector('canvas'), { data: '/models', accent: '#5B2BFF' });
   player.pause();
   const frames = (n) => new Promise((r) => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
   window.show = async (clip, shares) => {

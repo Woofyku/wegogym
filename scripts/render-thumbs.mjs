@@ -20,7 +20,7 @@ mkdirSync(out, { recursive: true });
 const server = await createServer({ root, configFile: false, server: { port: 4199 }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-const page = await browser.newPage({ viewport: { width: 400, height: 400 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const page = await browser.newPage({ viewport: { width: 600, height: 600 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 page.on('pageerror', (e) => console.error(e.message));
 await page.goto('http://localhost:4199/scripts/thumbs.html');
 await page.waitForFunction(() => window.ready);
@@ -36,7 +36,7 @@ for (const [clip, shares] of clips) {
     c.width = img.width;
     c.height = img.height;
     c.getContext('2d').drawImage(img, 0, 0);
-    return c.toDataURL('image/webp', 0.82).split(',')[1];
+    return c.toDataURL('image/webp', 0.8).split(',')[1];
   }, png.toString('base64'));
   const bytes = Buffer.from(webp, 'base64');
   total += bytes.length;

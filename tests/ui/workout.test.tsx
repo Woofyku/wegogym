@@ -38,8 +38,8 @@ describe('séance : le tableau REPS / WEIGHT', () => {
     mount(repo);
     await user.click(await screen.findByRole('button', { name: /start workout/i }));
     expect(await screen.findByRole('heading', { name: 'Seated row' })).toBeInTheDocument();
-    expect(screen.getByText('REPS')).toBeInTheDocument();
-    expect(screen.getByText('WEIGHT KG')).toBeInTheDocument();
+    expect(screen.getByText('Reps')).toBeInTheDocument();
+    expect(screen.getByText('Weight kg')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('*');
 
     await user.click(screen.getByRole('button', { name: /add set/i }));

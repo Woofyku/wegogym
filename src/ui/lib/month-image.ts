@@ -1,0 +1,90 @@
+import { muscleLabel } from '../../domain/format';
+import type { MonthReview } from '../../domain/month';
+import { monthName } from './time';
+
+const W = 1080;
+const H = 1350;
+const C = { bg: '#141a45', panel: '#232a63', btn: '#5b3fe8', light: '#a996ff', soft: '#b9bde2', ink: '#ffffff' };
+
+/** Image du bilan (1080 × 1350 au plus), dessinée sur le téléphone : rien n'est envoyé nulle part. */
+export async function monthImage(r: MonthReview, nameOf: (id: string) => string): Promise<Blob | null> {
+  await document.fonts?.load("800 40px 'Archivo Variable'").catch(() => undefined);
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext('2d');
+  if (!c) return null;
+  const text = (t: string, x: number, y: number, size: number, o: { weight?: number; color?: string; wide?: boolean; align?: CanvasTextAlign; max?: number } = {}) => {
+    c.font = `${o.weight ?? 600} ${size}px 'Archivo Variable', system-ui, sans-serif`;
+    if ('fontStretch' in c) c.fontStretch = o.wide ? 'expanded' : 'normal';
+    c.fillStyle = o.color ?? C.ink;
+    c.textAlign = o.align ?? 'left';
+    let s = t;
+    while (o.max && s.length > 2 && c.measureText(s).width > o.max) s = `${s.slice(0, -2).trimEnd()}…`;
+    c.fillText(s, x, y);
+  };
+  const box = (x: number, y: number, w: number, h: number, rad: number, color: string) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(x, y, w, h, rad);
+    c.fill();
+  };
+  c.fillStyle = C.bg;
+  c.fillRect(0, 0, W, H);
+
+  // la barre en W
+  c.save();
+  c.translate(60, 44);
+  c.scale(0.2, 0.2);
+  c.lineWidth = 44;
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = C.ink;
+  c.stroke(new Path2D('M70 178H150L203 350L256 222L309 350L362 178H442'));
+  c.restore();
+  box(77.6, 62.4, 8.4, 34.4, 3.2, C.light);
+  box(136.4, 62.4, 8.4, 34.4, 3.2, C.light);
+  text('WE GO GYM', 172, 108, 32, { weight: 800, wide: true });
+
+  text(monthName(r.month), 72, 244, 84, { weight: 800, wide: true, max: W - 144 });
+  const tiles: [string, string][] = [[String(r.sessions), r.sessions === 1 ? 'workout' : 'workouts'], [String(r.sets), 'sets'], [(r.volume / 1000).toFixed(1), 'tonnes']];
+  if (r.runs > 0) tiles.push([r.km > 0 ? String(Math.round(r.km * 10) / 10) : String(r.runs), r.km > 0 ? 'km run' : 'runs']);
+  const tw = (W - 144 - 20 * (tiles.length - 1)) / tiles.length;
+  tiles.forEach(([n, l], i) => {
+    const x = 72 + i * (tw + 20);
+    box(x, 296, tw, 190, 32, i === 0 ? C.btn : C.panel);
+    text(n, x + 28, 396, 72, { weight: 800, wide: true, max: tw - 48 });
+    text(l, x + 28, 446, 30, { color: i === 0 ? C.ink : C.soft });
+  });
+
+  let y = 570;
+  if (r.progress.length > 0) {
+    text('Heavier than ever', 72, y, 40, { weight: 800, wide: true });
+    y += 66;
+    for (const p of r.progress.slice(0, 4)) {
+      text(nameOf(p.exerciseId), 72, y, 34, { max: 560 });
+      text(`${p.from}  →`, 850, y, 32, { color: C.soft, align: 'right' });
+      text(`${p.to} kg`, W - 72, y, 38, { weight: 800, color: C.light, wide: true, align: 'right' });
+      y += 62;
+    }
+    y += 34;
+  }
+  const muscles = r.muscles.slice(0, Math.max(3, Math.floor((H - y - 130) / 58)));
+  if (muscles.length > 0) {
+    text('Sets per muscle', 72, y, 40, { weight: 800, wide: true });
+    y += 58;
+    const max = muscles[0]!.sets;
+    for (const m of muscles) {
+      text(muscleLabel(m.muscle), 72, y, 32, { max: 260 });
+      box(350, y - 25, Math.max(10, (m.sets / max) * (W - 350 - 160)), 26, 8, C.btn);
+      text(String(m.sets), W - 72, y, 32, { weight: 700, align: 'right', color: C.soft });
+      y += 58;
+    }
+  }
+  // petit mois : on coupe le vide du bas (carré au minimum)
+  const h = Math.min(H, Math.max(W, y + 40));
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = h;
+  out.getContext('2d')?.drawImage(canvas, 0, 0);
+  return new Promise((res) => out.toBlob(res, 'image/png'));
+}

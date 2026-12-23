@@ -4,6 +4,7 @@ import { exerciseDescription } from '../../domain/library-info';
 import { equipmentLabel, formatWeight, muscleLabel } from '../../domain/format';
 import { setGoal, goalProgress, goalSteps } from '../../domain/goals';
 import { exerciseSeries } from '../../domain/insights';
+import { bests, roundHalf } from '../../domain/live';
 import { addSlot } from '../../domain/playlist-editor';
 import { nextStep, prevStep, nearestStep } from '../../domain/weights';
 import { ConfirmSheet, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
@@ -32,31 +33,32 @@ export function ExerciseDetail({ id }: { id: string }) {
   const pickSets = pickSession?.exercises.filter((e) => e.exerciseId === id).flatMap((e) => e.sets).filter((s) => s.kind === 'work') ?? [];
   const nextKg = prog && ex.weightSteps ? ex.weightSteps.find((w) => w > (prog.bestKg ?? 0) + 0.05 && w <= prog.goalKg + 0.05) : undefined;
   const description = exerciseDescription(ex);
+  const best = bests(history.flatMap((s) => s.exercises.filter((e) => e.exerciseId === id).flatMap((e) => e.sets)));
 
   return (
     <div className="screen">
-      <div className="topbar">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={() => back(['exercises'])}><Icon name="back" /></button>
-        <button type="button" className="btn sm" onClick={() => setSheet('edit')}><Icon name="pencil" size={16} /> Edit</button>
-      </div>
-      {ex.imageId === null ? <Model3D ex={ex} /> : <ExerciseImage ex={ex} hero />}
-      <h1 className="page-title">{ex.name}</h1>
-      <div className="chips">
-        <span className="chip">{equipmentLabel(ex.equipment)}</span>
-        {ex.muscle && <span className="chip on">{muscleLabel(ex.muscle)}</span>}
-        {ex.secondary.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
-      </div>
-      <div>
-        {ex.defaultSetup ? (
-          <button type="button" className="chip outline" onClick={() => setSheet('setup')}>{ex.defaultSetup} <Icon name="pencil" size={14} /></button>
-        ) : (
-          <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> Setup</button>
-        )}
-      </div>
+      <header className="top">
+        <div className="topbar">
+          <button type="button" className="icon-btn" aria-label="Back" onClick={() => back(['exercises'])}><Icon name="back" /></button>
+          <button type="button" className="icon-btn" aria-label="Edit" onClick={() => setSheet('edit')}><Icon name="pencil" size={18} /></button>
+        </div>
+        {ex.imageId === null ? <Model3D ex={ex} /> : <ExerciseImage ex={ex} hero />}
+        <h1 className="page-title">{ex.name}</h1>
+        <div className="chips">
+          {ex.muscle && <span className="chip on">{muscleLabel(ex.muscle)}</span>}
+          {ex.secondary.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
+          <span className="chip">{equipmentLabel(ex.equipment)}</span>
+          {ex.defaultSetup ? (
+            <button type="button" className="chip" onClick={() => setSheet('setup')}>{ex.defaultSetup} <Icon name="pencil" size={14} /></button>
+          ) : (
+            <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> Setup</button>
+          )}
+        </div>
+      </header>
 
       <section className="card" aria-label="Goal">
         <div className="row between" style={{ marginBottom: 10 }}>
-          <span className="row" style={{ gap: 8, fontWeight: 700 }}><span style={{ color: 'var(--brick)' }}><Icon name="target" size={20} /></span>Goal</span>
+          <h2 className="sep-title">Goal</h2>
           {prog ? (
             <span className="row" style={{ gap: 10 }}>
               <span><span className="wt" style={{ fontSize: 22 }}>{formatWeight(prog.bestKg ?? 0)}</span> <span className="muted">/ {formatWeight(prog.goalKg)} kg</span></span>
@@ -75,12 +77,20 @@ export function ExerciseDetail({ id }: { id: string }) {
         {!prog && <p className="muted small" style={{ margin: 0 }}>No goal yet.</p>}
       </section>
 
+      {best.weight > 0 && (
+        <section className="card grid2" aria-label="Records">
+          <div><span className="eyebrow">Best weight</span><div><span className="wt" style={{ fontSize: 26 }}>{formatWeight(best.weight)}</span> <span className="muted small">kg</span></div></div>
+          {best.oneRepMax > 0 && <div><span className="eyebrow">Estimated 1RM</span><div><span className="wt" style={{ fontSize: 26 }}>{formatWeight(roundHalf(best.oneRepMax))}</span> <span className="muted small">kg</span></div></div>}
+        </section>
+      )}
+
       <section className="card" aria-label="Progress chart">
+        <h2 className="sep-title" style={{ marginBottom: 10 }}>Heaviest set</h2>
         <LadderChart series={series} steps={ex.weightSteps} goalKg={ex.goalKg} selected={pick?.sessionId ?? null} onSelect={setSelected} />
         {pick && pickSession && (
-          <a className="row between" href={href('history', pickSession.id)} style={{ marginTop: 12, padding: '10px 12px', background: 'var(--brick-tint)', borderRadius: 12, textDecoration: 'none', color: 'inherit' }}>
+          <a className="row between" href={href('history', pickSession.id)} style={{ marginTop: 12, padding: '10px 12px', background: 'var(--tint)', borderRadius: 12, textDecoration: 'none', color: 'inherit' }}>
             <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
-              <b style={{ fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{pickSession.date ? dayMonth(pickSession.date) : 'Notebook'}</b>
+              <b style={{ fontSize: 13 }}>{pickSession.date ? dayMonth(pickSession.date) : 'Notebook'}</b>
               {pickSets.slice(0, 3).map((s, i) => <span key={i}><RepsWeight s={s} /></span>)}
             </span>
             <Icon name="chevron" size={18} />
@@ -178,7 +188,7 @@ function GoalSheet({ exId, onClose }: { exId: string; onClose: () => void }) {
         <div className="row" style={{ justifyContent: 'center', gap: 22 }}>
           <button type="button" className="icon-btn" aria-label="Previous step" disabled={lower === null} onClick={() => lower !== null && setKg(lower)}><Icon name="minus" /></button>
           <div style={{ textAlign: 'center' }}><span className="wt" style={{ fontSize: 56, lineHeight: 1 }} aria-live="polite">{formatWeight(kg)}</span> <span className="muted">kg</span></div>
-          <button type="button" className="icon-btn" style={{ background: 'var(--brick)', color: '#fff', borderColor: 'var(--brick)' }} aria-label="Next step" disabled={higher === null} onClick={() => higher !== null && setKg(higher)}><Icon name="plus" /></button>
+          <button type="button" className="icon-btn" style={{ background: 'var(--btn)', color: '#fff', borderColor: 'var(--btn)' }} aria-label="Next step" disabled={higher === null} onClick={() => higher !== null && setKg(higher)}><Icon name="plus" /></button>
         </div>
         <div className="chips" style={{ justifyContent: 'center' }}>{near.map((w) => <button key={w} type="button" className={`chip${w === kg ? ' on' : ' outline'}`} aria-pressed={w === kg} onClick={() => setKg(w)}>{w}</button>)}</div>
         <button type="button" className="btn primary big" onClick={() => void save(kg)}>Save</button>

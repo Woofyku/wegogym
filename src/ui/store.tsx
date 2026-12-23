@@ -1,10 +1,12 @@
 import { importNotebooks } from '../domain/import/cleanup';
+import { protectStorage } from './lib/backup-file';
+import { loadSettings, storeSettings, type Settings } from './lib/settings';
 import type { ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
 import { emptyPlan } from '../domain/planning';
-import type { Exercise, Plan, Playlist, Run, Session } from '../domain/types';
+import type { BodyEntry, Exercise, Plan, Playlist, Run, Session } from '../domain/types';
 
 export interface AppData {
   exercises: Exercise[];
@@ -13,6 +15,9 @@ export interface AppData {
   sessions: Session[];
   plan: Plan;
   runs: Run[];
+  /** Poids du corps et mensurations, du plus récent au plus ancien. */
+  body: BodyEntry[];
+  settings: Settings;
 }
 
 interface Toast {
@@ -31,6 +36,8 @@ export interface Store {
   reload: () => Promise<void>;
   /** Remplace une séance en mémoire tout de suite et l'enregistre (écriture en file, dans l'ordre). */
   commitSession: (s: Session) => Promise<void>;
+  /** Change un ou plusieurs réglages, tout de suite à l'écran puis en base. */
+  saveSettings: (patch: Partial<Settings>) => Promise<void>;
   toast: (text: string, error?: boolean) => void;
   toasts: Toast[];
 }
@@ -57,8 +64,8 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const seq = useRef(0);
 
   const load = useCallback(async (): Promise<AppData> => {
-    const [exercises, playlists, sessions, plan, runs] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns()]);
-    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs };
+    const [exercises, playlists, sessions, plan, runs, body, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), loadSettings(repo)]);
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, settings };
   }, [repo]);
 
   const reload = useCallback(async () => {
@@ -105,6 +112,19 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo, toast],
   );
 
+  const hasWork = !!data?.sessions.some((s) => s.source === 'app');
+  useEffect(() => {
+    if (hasWork) void protectStorage();
+  }, [hasWork]);
+
+  const saveSettings = useCallback(
+    async (patch: Partial<Settings>) => {
+      setData((d) => (d ? { ...d, settings: { ...d.settings, ...patch } } : d));
+      await storeSettings(repo, patch);
+    },
+    [repo],
+  );
+
   if (fatal) {
     return (
       <div className="app">
@@ -120,6 +140,6 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = data.sessions.filter(isFinished);
   const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, commitSession, toast, toasts };
+  const store: Store = { repo, data, history, active, reload, commitSession, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

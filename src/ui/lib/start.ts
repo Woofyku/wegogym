@@ -1,0 +1,29 @@
+import { carryOverNotes, startSession } from '../../domain/session-builder';
+import { go } from '../router';
+import { useStore } from '../store';
+import { nowISO, todayISO, uid } from './time';
+
+/** Démarre une séance à partir d'une playlist, ou revient à celle déjà en cours. false si la playlist est vide. */
+export function useStartWorkout(): (playlistId: string, replace?: boolean) => Promise<boolean> {
+  const { data, history, active, commitSession, toast } = useStore();
+  return async (playlistId, replace = false) => {
+    if (active) {
+      go('workout', active.id);
+      return true;
+    }
+    const playlist = data.playlists.find((p) => p.id === playlistId);
+    if (!playlist) return false;
+    const s = startSession({ playlist, exercises: data.exercises, history, date: todayISO(), id: uid('ses'), now: nowISO() });
+    if (s.exercises.length === 0) {
+      toast('This playlist has no exercises yet.', true);
+      return false;
+    }
+    // la note « à revoir » de la dernière fois est reprise sur l'exo concerné
+    const carry = carryOverNotes(history, playlist.id, s.exercises.map((e) => e.exerciseId));
+    const full = { ...s, exercises: s.exercises.map((e) => ({ ...e, nextTime: carry.exercises[e.exerciseId] ?? null })) };
+    await commitSession(full);
+    if (replace) window.location.replace(`#/workout/${encodeURIComponent(full.id)}`);
+    else go('workout', full.id);
+    return true;
+  };
+}

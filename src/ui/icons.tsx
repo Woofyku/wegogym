@@ -29,6 +29,11 @@ const PATHS: Record<string, ReactNode> = {
   download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   upload: <path d="M12 16V5M7 9l5-5 5 5M5 20h14" />,
   run: (<><circle cx="15" cy="5" r="1.8" /><path d="M5 20l4-5 3 2 2-5-3-2 2-3 4 2 2 3M9 8l-3 1" /></>),
+  share: (<><path d="M12 15V4M8 7.5L12 3.5l4 4" /><path d="M6 11H5v9h14v-9h-1" /></>),
+  shield: (<><path d="M12 3l7.5 3v5.5c0 4.4-3 7.8-7.5 9.5-4.5-1.7-7.5-5.1-7.5-9.5V6z" /><path d="M8.5 12l2.5 2.5 4.5-4.5" /></>),
+  again: (<><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" /><path d="M4 4v4.5h4.5" /></>),
+  timer: (<><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4M9.5 3h5" /></>),
+  body: (<><circle cx="12" cy="5" r="2.2" /><path d="M5 9.5h14M9.5 9.5v5L8 21M14.5 9.5v5L16 21M9.5 14.5h5" /></>),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
 };
 
@@ -36,6 +41,17 @@ export function Icon({ name, size = 22, stroke = 2 }: { name: keyof typeof PATHS
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {PATHS[name]}
+    </svg>
+  );
+}
+
+/** La marque : une barre chargée, pliée en W. */
+export function Mark({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="40 70 432 324" aria-hidden="true" focusable="false">
+      <path d="M70 178H150L203 350L256 222L309 350L362 178H442" fill="none" stroke="currentColor" strokeWidth="44" strokeLinejoin="round" strokeLinecap="round" />
+      <rect x="88" y="92" width="42" height="172" rx="16" fill="#A996FF" />
+      <rect x="382" y="92" width="42" height="172" rx="16" fill="#A996FF" />
     </svg>
   );
 }

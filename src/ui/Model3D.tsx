@@ -27,7 +27,7 @@ export function Model3D({ ex }: { ex: Exercise }) {
     void import('../player')
       .then(async ({ ExercisePlayer }) => {
         if (!live || !canvas.current) return;
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--brick').trim();
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--muscle').trim();
         const p = new ExercisePlayer(canvas.current, { data: `${import.meta.env.BASE_URL}models`, accent });
         dispose = () => p.dispose();
         // glisser de côté tourne le modèle, glisser vers le haut ou le bas fait défiler la page

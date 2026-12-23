@@ -336,17 +336,105 @@ test.describe('hors ligne', () => {
   });
 });
 
-test.describe('accessibilité (axe)', () => {
-  for (const [name, hash] of [['accueil', '/'], ['exercices', '/#/exercises'], ['playlists', '/#/playlists'], ['historique', '/#/history'], ['réglages', '/#/settings']] as const) {
-    test(`${name} : aucune violation sérieuse`, async ({ page }) => {
+/** Aucune violation sérieuse (contrastes, noms, rôles…) sur ce qui est affiché. */
+async function noViolation(page: Page, where: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`), where).toEqual([]);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`accessibilité (axe), ${scheme === 'light' ? 'jour' : 'nuit'}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' });
+    test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
-      await page.goto(hash);
-      await page.waitForTimeout(400);
-      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-      const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([]);
+      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/body', '/#/settings', '/#/import']) {
+        await page.goto(hash);
+        await expect(page.locator('.top')).toBeVisible();
+        await page.waitForTimeout(300);
+        await noViolation(page, hash);
+      }
     });
-  }
+    test('playlist, séance, disques, record et chrono', async ({ page }) => {
+      await importNotebooks(page);
+      await page.goto('/#/settings');
+      await page.getByRole('button', { name: '2:00' }).click();
+      await page.goto('/#/playlists');
+      await page.getByRole('link', { name: /pekdo/i }).first().click();
+      await expect(page.getByRole('button', { name: 'Start this workout' })).toBeVisible();
+      await noViolation(page, 'playlist');
+      await page.getByRole('button', { name: 'Start this workout' }).click();
+      await page.getByRole('button', { name: 'Add set' }).click();
+      await noViolation(page, 'choix de la série');
+      await page.getByRole('button', { name: 'Work set' }).click();
+      await expect(page.getByRole('button', { name: /same as last time/i })).toBeVisible();
+      await noViolation(page, 'saisie');
+      await page.getByLabel('Set 1 reps').fill('5');
+      await page.getByLabel('Set 1 weight in kilograms').fill('200');
+      await page.getByRole('button', { name: 'Save Set 1' }).click();
+      await expect(page.getByText(/new best weight/i)).toBeVisible();
+      await expect(page.getByRole('timer')).toContainText(/2:00|1:5\d/);
+      await noViolation(page, 'record et chrono');
+    });
+  });
+}
+
+test.describe('nouvelles fonctions', () => {
+  test('poids du corps gardé après rechargement ; bilan du mois téléchargé en image, sans requête externe', async ({ page }) => {
+    const net = watchNetwork(page);
+    await importNotebooks(page);
+    await page.goto('/#/body');
+    await page.getByRole('button', { name: 'Add my weight' }).click();
+    await page.getByLabel('Body weight in kilograms').fill('78.5');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.big-number')).toHaveText('78.5kg');
+    await page.reload();
+    await expect(page.locator('.big-number')).toHaveText('78.5kg');
+
+    await page.goto('/#/month');
+    // sans menu de partage (ordinateur), l'image est téléchargée
+    await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Share this month' }).click()]);
+    expect(file.suggestedFilename()).toMatch(/^wegogym-\d{4}-\d{2}\.png$/);
+    const png = readFileSync((await file.path())!);
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(1080);
+    expect(png.length).toBeGreaterThan(20_000); // pas une image vide
+    expect(net.errors).toEqual([]);
+    expect(net.external).toEqual([]);
+  });
+
+  test('sauvegarde complète : exportée, tout effacé, restaurée avec les mensurations', async ({ page }) => {
+    await importNotebooks(page);
+    await page.goto('/#/body');
+    await page.getByRole('button', { name: 'Add my weight' }).click();
+    await page.getByLabel('Body weight in kilograms').fill('80');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.big-number')).toHaveText('80kg');
+    await page.goto('/#/settings');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /export a backup/i }).click()]);
+    const path = (await file.path())!;
+    await page.getByRole('button', { name: /delete all my data/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^delete all my data$/i }).click();
+    await expect(page.getByText('All data deleted')).toBeVisible();
+    await page.goto('/#/settings');
+    await page.getByLabel('Backup file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: readFileSync(path) });
+    await page.getByRole('button', { name: 'Replace my data' }).click();
+    await expect(page.getByText(/restored/i)).toBeVisible();
+    await page.goto('/#/body');
+    await expect(page.locator('.big-number')).toHaveText('80kg');
+  });
+
+  test('raccourci de l’icône : la séance prévue démarre toute seule', async ({ page }) => {
+    await importNotebooks(page);
+    await planEveryDay(page, 'Back / Biceps');
+    await expect(page.getByRole('heading', { name: 'Back / Biceps' })).toBeVisible();
+    const manifest = await page.request.get('/manifest.webmanifest').then((r) => r.json());
+    const shortcut = manifest.shortcuts.find((x: { name: string }) => x.name === 'Start workout');
+    await page.goto('about:blank');
+    await page.goto(new URL(shortcut.url, 'http://127.0.0.1:4173/').href);
+    await expect(page.getByText(/Exercise 1 of/)).toBeVisible();
+  });
 });
 
 test.describe('performance perçue', () => {

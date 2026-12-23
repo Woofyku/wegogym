@@ -19,7 +19,6 @@ import {
   type EditResult,
 } from '../../domain/playlist-editor';
 import { ALL_MUSCLES } from '../../domain/stats';
-import { startSession, carryOverNotes } from '../../domain/session-builder';
 import type { Muscle, Playlist } from '../../domain/types';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, Sheet } from '../components';
 import { Icon } from '../icons';
@@ -27,6 +26,7 @@ import { go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { useStartWorkout } from '../lib/start';
 import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
 
@@ -55,7 +55,7 @@ export function Playlists() {
   };
   return (
     <div className="screen">
-      <div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>Playlists</h1><button type="button" className="btn primary sm" onClick={() => setName('')}><Icon name="plus" size={16} /> New</button></div>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>Playlists</h1><button type="button" className="btn primary sm" onClick={() => setName('')}><Icon name="plus" size={16} /> New</button></div></header>
       {data.playlists.length === 0 && <Empty>No playlist yet. Create one, or <a className="link" href={href('import')}>import your notebooks</a>.</Empty>}
       <div className="stack">
         {data.playlists.map((p) => (
@@ -105,32 +105,26 @@ export function PlaylistEditor({ id }: { id: string }) {
     await reload();
     return true;
   };
+  const launch = useStartWorkout();
   if (!p) return <div className="screen"><h1 className="page-title">Playlist not found</h1><a className="btn primary" href={href('playlists')}>Back to playlists</a></div>;
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   const muscles = playlistMuscles(p, data.exercises);
 
-  const start = async () => {
-    if (active) return go('workout', active.id);
-    let s = startSession({ playlist: p, exercises: data.exercises, history, date: todayISO(), id: uid('ses'), now: nowISO() });
-    if (s.exercises.length === 0) return toast('Add an exercise first.', true);
-    const carry = carryOverNotes(history, p.id, s.exercises.map((e) => e.exerciseId));
-    s = { ...s, exercises: s.exercises.map((e) => ({ ...e, nextTime: carry.exercises[e.exerciseId] ?? null })) };
-    await store.commitSession(s);
-    go('workout', s.id);
-  };
   const slot = slotMenu ? p.slots.find((s) => s.id === slotMenu) : undefined;
 
   return (
     <div className="screen">
+      <header className="top">
       <div className="topbar">
         <BackButton to={href('playlists')} />
-        <h1>{p.name}</h1>
         <button type="button" className="icon-btn" aria-label="Rename playlist" onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
       </div>
+      <h1 className="page-title">{p.name}</h1>
       <div className="chips" aria-label="Muscles">
-        {muscles.map((m) => <span key={m} className="chip on">{muscleLabel(m)}</span>)}
+        {muscles.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
         <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> Muscle</button>
       </div>
+      </header>
 
       <div className="card flush divided slots" ref={drag.list}>
         {p.slots.length === 0 && <Empty>No exercises yet.</Empty>}
@@ -145,7 +139,7 @@ export function PlaylistEditor({ id }: { id: string }) {
                 <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? 'Unknown exercise'}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>Superset</span>}</a>
                 <button type="button" className="icon-btn plain" aria-label={`Actions for ${main?.name ?? 'exercise'}`} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
               </div>
-              {main && slotReference(s, main.id) && <div className="alt-row"><b>REF</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
+              {main && slotReference(s, main.id) && <div className="alt-row"><b>Ref</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
               {alts.map((a) => (
                 <div key={a.id} className="alt-row"><b>OR</b><span style={{ flex: 1, minWidth: 0 }}>{a.name}{slotReference(s, a.id) && <ReferenceLine reference={slotReference(s, a.id)!} />}</span><button type="button" className="link" aria-label={`Edit ${a.name}`} data-no-drag onClick={() => setAltFor(`${s.id}|${a.id}`)}>Edit</button></div>
               ))}
@@ -154,7 +148,7 @@ export function PlaylistEditor({ id }: { id: string }) {
         })}
       </div>
       <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> Add exercise</button>
-      <button type="button" className="btn primary big" onClick={start} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? 'Resume current workout' : 'Start this workout'}</button>
+      <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? 'Resume current workout' : 'Start this workout'}</button>
 
       {sheet === 'name' && <RenameSheet current={p.name} onClose={() => setSheet(null)} onSave={async (n) => { if (await edit(renamePlaylist(p, n, nowISO()))) setSheet(null); }} />}
       {sheet === 'muscles' && <MusclesSheet current={muscles} automatic={p.muscles === null} onClose={() => setSheet(null)} onSave={async (m) => { if (await edit(setPlaylistMuscles(p, m, nowISO()))) setSheet(null); }} />}
