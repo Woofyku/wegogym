@@ -168,7 +168,7 @@ describe('accueil à la main', () => {
     vi.spyOn(repo, 'setSetting').mockImplementation((k, v) => new Promise((done) => { write = () => void real(k, v).then(done); }));
     mount(repo, '#/home');
     await user.click(await screen.findByRole('button', { name: 'Move Meals up' }));
-    const rows = () => screen.getAllByRole('checkbox').map((x) => x.closest('label')!.textContent);
+    const rows = () => screen.getAllByRole('checkbox').map((x) => x.textContent);
     expect(rows().indexOf('Meals')).toBe(3);
     write();
     await waitFor(() => expect(rows().indexOf('Meals')).toBe(2));

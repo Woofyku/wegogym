@@ -41,5 +41,10 @@ test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
     await page.reload();
     await expect(rows.first()).toContainText('Meals');
     await expect(page.getByRole('checkbox', { name: 'Meals' })).toBeChecked(); // déplacer ne masque pas
+    await page.getByRole('checkbox', { name: 'Running' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Running' })).not.toBeChecked();
+    await page.goto('/');
+    await expect(page.getByText('Last workout')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Running' })).toHaveCount(0);
   });
 });

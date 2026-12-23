@@ -72,10 +72,9 @@ export function Workout({ id }: { id: string }) {
   const finish = async () => {
     const r = finishSession(session, nowISO());
     if (!r.ok) return toast(r.error, true);
-    await commitSession(r.session);
-    setSheet(null);
     stopRest();
-    go('history', session.id);
+    await commitSession(r.session); // une séance finie ouvre son récap (effet plus haut), une seule fois
+    setSheet(null);
   };
 
   const discard = async () => {

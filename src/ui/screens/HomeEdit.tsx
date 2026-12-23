@@ -18,9 +18,10 @@ export function HomeEdit() {
       <div className="card flush divided slots" ref={drag.list}>
         {layout.order.map((id, i) => {
           const name = t(HOME_BLOCK_LABEL[id]);
+          const on = !layout.hidden.includes(id);
           return (
-            <div key={id} {...drag.row(i)} className={`${drag.row(i).className} home-row${layout.hidden.includes(id) ? ' off' : ''}`}>
-              <label><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={() => void save(toggleBlock(layout, id))} /><span>{name}</span></label>
+            <div key={id} {...drag.row(i)} className={`${drag.row(i).className} home-row${on ? '' : ' off'}`}>
+              <button type="button" role="checkbox" aria-checked={on} className="tick" onClick={() => void save(toggleBlock(layout, id))}><i>{on && <Icon name="check" size={16} stroke={3} />}</i>{name}</button>
               <button type="button" className="icon-btn plain" aria-label={t('Move {0} up', name)} disabled={i === 0} data-no-drag onClick={() => void save(moveBlock(layout, id, i - 1))}><Icon name="up" size={18} /></button>
               <button type="button" className="icon-btn plain" aria-label={t('Move {0} down', name)} disabled={i === layout.order.length - 1} data-no-drag onClick={() => void save(moveBlock(layout, id, i + 1))}><Icon name="down" size={18} /></button>
             </div>
