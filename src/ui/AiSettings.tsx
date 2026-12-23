@@ -18,7 +18,7 @@ export function AiSettings() {
     setBusy(true);
     const r = await checkKey(key, ai.model);
     setBusy(false);
-    if (!r.ok) return toast(t(AI_FAILURE[r.why]), true);
+    if (!r.ok) return toast([t(AI_FAILURE[r.why]), r.detail].filter(Boolean).join(' '), true);
     await saveSettings({ ai: { ...ai, key, on: true } });
     setText('');
     toast(t('Photo analysis is on'));

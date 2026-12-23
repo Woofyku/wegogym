@@ -44,7 +44,34 @@ describe('analyse d’une photo', () => {
     [200, message({ content: [{ type: 'text', text: JSON.stringify({ ...GOOD, is_food: false }) }] }), 'no-food'],
   ])('réponse %i → %#', async (status, body, why) => {
     net(() => reply(status, body));
-    expect(await run()).toEqual({ ok: false, why });
+    const r = await run();
+    expect(r).toMatchObject({ ok: false, why });
+    expect(JSON.stringify(r)).not.toContain(KEY);
+  });
+  it('la demande respecte ce que l’API accepte : objets fermés, tout obligatoire, aucun mot-clé de taille', async () => {
+    const spy = net(() => reply(200, message({})));
+    await run();
+    const { format, effort } = JSON.parse(String(spy.mock.calls[0]![1]!.body)).output_config;
+    expect([format.type, effort]).toEqual(['json_schema', 'low']);
+    const seen: string[] = [];
+    const walk = (x: unknown): void => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (typeof x !== 'object' || x === null) return;
+      const o = x as Record<string, unknown>;
+      if (o.type === 'object') {
+        expect(o.additionalProperties).toBe(false);
+        expect(o.required).toEqual(Object.keys(o.properties as object));
+        Object.values(o.properties as object).forEach(walk);
+      }
+      seen.push(...Object.keys(o));
+      walk([o.items, o.anyOf, o.$defs && Object.values(o.$defs as object)]);
+    };
+    walk(format.schema);
+    expect([...new Set(seen)].filter((k) => !['type', 'properties', 'required', 'additionalProperties', 'items', 'anyOf', 'enum', '$schema', '$defs', '$ref', 'description'].includes(k))).toEqual([]);
+  });
+  it('refus inattendu : la raison du service est montrée', async () => {
+    net(() => reply(400, { type: 'error', error: { type: 'invalid_request_error', message: 'bad schema' } }));
+    expect(await run()).toMatchObject({ ok: false, why: 'failed', detail: expect.stringContaining('bad schema') });
   });
   it('sans réseau ; et un fichier qui n’est pas une image ne part jamais', async () => {
     net(() => Promise.reject(new TypeError('Failed to fetch')));

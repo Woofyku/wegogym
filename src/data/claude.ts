@@ -3,10 +3,12 @@
  * rien d'autre n'est envoyé (ni séances, ni poids). Le SDK n'est chargé que si l'analyse est activée.
  */
 import { MealAnswer, mealPrompt, readAnswer, type AiModel, type MealGuess } from '../domain/meal-ai';
+import { cleanLine } from '../domain/meals';
 import { sniffImage, toBase64 } from '../domain/media';
 
 export type AiFailure = 'offline' | 'key' | 'credit' | 'busy' | 'no-food' | 'failed';
-export type AiResult<T> = { ok: true; value: T } | { ok: false; why: AiFailure };
+/** `detail` : la raison donnée par le service, affichée telle quelle pour pouvoir la signaler. */
+export type AiResult<T> = { ok: true; value: T } | { ok: false; why: AiFailure; detail?: string };
 
 export const looksLikeKey = (key: string): boolean => /^sk-ant-[\w-]{20,300}$/.test(key);
 
@@ -32,6 +34,7 @@ async function guarded<T>(apiKey: string, run: (c: Awaited<ReturnType<typeof con
     if (e instanceof Anthropic.APIError) {
       if (e.status === 402 || e.type === 'billing_error') return { ok: false, why: 'credit' };
       if (e.status === 429 || (e.status ?? 0) >= 500) return { ok: false, why: 'busy' };
+      return { ok: false, why: 'failed', detail: cleanLine(`${e.status ?? ''} ${e.message}`, 200) };
     }
     return { ok: false, why: 'failed' };
   }
@@ -58,7 +61,7 @@ export const analyzeMeal = (o: { key: string; model: AiModel; photo: Uint8Array;
       },
       { signal: o.signal },
     );
-    if (r.stop_reason !== 'end_turn' || !r.parsed_output) return { ok: false, why: 'failed' };
+    if (r.stop_reason !== 'end_turn' || !r.parsed_output) return { ok: false, why: 'failed', detail: r.stop_reason ?? undefined };
     const guess = readAnswer(r.parsed_output);
     return guess ? { ok: true, value: guess } : { ok: false, why: 'no-food' };
   });

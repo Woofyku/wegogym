@@ -106,6 +106,7 @@ function useAnalysis(photo: Uint8Array | null, onGuess: (g: MealGuess) => void) 
   const { data } = useStore();
   const { key, on, model } = data.settings.ai;
   const [state, setState] = useState<'idle' | 'busy' | AiFailure>('idle');
+  const [why, setWhy] = useState('');
   const stop = useRef<AbortController | null>(null);
   const run = async (bytes: Uint8Array) => {
     if (!key || !on) return;
@@ -116,6 +117,7 @@ function useAnalysis(photo: Uint8Array | null, onGuess: (g: MealGuess) => void) 
     const r = await analyzeMeal({ key, model, photo: bytes, lang: lang(), usual: usualMeals(data.meals, 20).map((u) => u.name), signal: mine.signal });
     if (mine.signal.aborted) return;
     setState(r.ok ? 'idle' : r.why);
+    setWhy(r.ok ? '' : (r.detail ?? ''));
     if (r.ok) onGuess(r.value);
   };
   const latest = useRef(run);
@@ -124,7 +126,7 @@ function useAnalysis(photo: Uint8Array | null, onGuess: (g: MealGuess) => void) 
     if (photo) void latest.current(photo);
     return () => stop.current?.abort();
   }, [photo]);
-  return { enabled: !!key && on, state, run };
+  return { enabled: !!key && on, state, why, run };
 }
 
 /** Ajouter ou modifier un repas. */
@@ -199,7 +201,7 @@ export function MealSheet({ meal, draft, onClose, onSaved }: { meal: Meal | null
       {product && <ProductCard product={product} />}
       {analysable && analysis.state !== 'busy' && (analysis.state !== 'idle' || (!shot && !detail.foods.length)) && (
         <div className="row between">
-          <span className="small" role="status">{analysis.state !== 'idle' && t(AI_FAILURE[analysis.state])}</span>
+          <span className="small" role="status">{analysis.state !== 'idle' && t(AI_FAILURE[analysis.state])}{analysis.why && <span className="muted"> {analysis.why}</span>}</span>
           <button type="button" className="btn sm" onClick={() => void again()}><Icon name="again" size={16} /> {analysis.state === 'idle' ? t('Analyse the photo') : t('Try again')}</button>
         </div>
       )}
