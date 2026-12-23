@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
 import { exerciseDescription } from '../../domain/library-info';
@@ -72,7 +72,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         {prog && (steps ? (
           <>
             <Segments total={steps.steps.length} on={steps.done} label={t('{0} of {1} steps to {2} kilograms', steps.done, steps.steps.length, prog.goalKg)} thick />
-            <div className="seg-labels"><span>{steps.steps[0]}</span><span>{prog.reached ? t('Goal reached') : nextKg ? t('Next step {0} kg', nextKg) : ''}</span><span>{prog.goalKg}</span></div>
+            <div className="seg-labels"><span>{dec(steps.steps[0]!)}</span><span>{prog.reached ? t('Goal reached') : nextKg ? t('Next step {0} kg', nextKg) : ''}</span><span>{dec(prog.goalKg)}</span></div>
           </>
         ) : <div className="bar" role="img" aria-label={t('{0}% of the goal', prog.pct)}><i style={{ width: `${prog.pct}%` }} /></div>)}
         {!prog && <p className="muted small" style={{ margin: 0 }}>{t('No goal yet.')}</p>}
@@ -172,7 +172,7 @@ function GoalSheet({ exId, onClose }: { exId: string; onClose: () => void }) {
   const ladder = ex.weightSteps;
   const best = Math.max(0, ...data.sessions.flatMap((s) => s.exercises.filter((e) => e.exerciseId === exId).flatMap((e) => e.sets.filter((x) => x.kind === 'work').map((x) => x.weight ?? 0))));
   const [kg, setKg] = useState<number | null>(ex.goalKg ?? (ladder ? (nextStep(ladder, best) ?? nearestStep(ladder, best)) : null));
-  const [text, setText] = useState(ex.goalKg === null ? '' : String(ex.goalKg));
+  const [text, setText] = useState(ex.goalKg === null ? '' : dec(ex.goalKg));
   const near = ladder ? ladder.filter((w) => w >= best - 0.05).slice(0, 6) : [];
   const save = async (value: number | null) => {
     const r = setGoal(ex, value);
@@ -191,7 +191,7 @@ function GoalSheet({ exId, onClose }: { exId: string; onClose: () => void }) {
           <div style={{ textAlign: 'center' }}><span className="wt" style={{ fontSize: 56, lineHeight: 1 }} aria-live="polite">{formatWeight(kg)}</span> <span className="muted">{t('kg')}</span></div>
           <button type="button" className="icon-btn" style={{ background: 'var(--btn)', color: '#fff', borderColor: 'var(--btn)' }} aria-label={t('Next step')} disabled={higher === null} onClick={() => higher !== null && setKg(higher)}><Icon name="plus" /></button>
         </div>
-        <div className="chips" style={{ justifyContent: 'center' }}>{near.map((w) => <button key={w} type="button" className={`chip${w === kg ? ' on' : ' outline'}`} aria-pressed={w === kg} onClick={() => setKg(w)}>{w}</button>)}</div>
+        <div className="chips" style={{ justifyContent: 'center' }}>{near.map((w) => <button key={w} type="button" className={`chip${w === kg ? ' on' : ' outline'}`} aria-pressed={w === kg} onClick={() => setKg(w)}>{dec(w)}</button>)}</div>
         <button type="button" className="btn primary big" onClick={() => void save(kg)}>{t('Save')}</button>
         {ex.goalKg !== null && <button type="button" className="btn big ghost danger" onClick={() => void save(null)}>{t('Remove goal')}</button>}
       </Sheet>

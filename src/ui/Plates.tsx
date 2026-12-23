@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { dec, t } from '../i18n';
 import { useState } from 'react';
 import { BARS, defaultBar, plateLoad } from '../domain/plates';
 import type { Exercise } from '../domain/types';
@@ -17,7 +17,7 @@ export function useBar(ex: Exercise): number | null {
 export function platesText(kg: number | null, bar: number | null): string | null {
   const l = kg === null || bar === null ? null : plateLoad(kg, bar);
   if (!l) return null;
-  return l.side.length === 0 ? t('Bar only') : t('{0} per side', l.side.join(' + '));
+  return l.side.length === 0 ? t('Bar only') : t('{0} per side', l.side.map(dec).join(' + '));
 }
 
 /** Disques à mettre de chaque côté : on tape le total, le dessin suit. */
@@ -37,14 +37,14 @@ export function PlatesSheet({ ex, initial, onClose, onUse }: { ex: Exercise; ini
       </div>
       {load ? (
         <>
-          <div className="barbell" role="img" aria-label={load.side.length === 0 ? t('Empty bar') : t('Each side: {0} kilograms', load.side.join(', '))}>
+          <div className="barbell" role="img" aria-label={load.side.length === 0 ? t('Empty bar') : t('Each side: {0} kilograms', load.side.map(dec).join(' + '))}>
             <span className="shaft" /><span className="stop" />
-            {load.side.map((p, i) => <span key={i} className={`plate${p < 5 ? ' small' : ''}`} style={{ height: 40 + Math.min(p, 20) * 3.6, width: p >= 10 ? 28 : p >= 5 ? 24 : 30 }}>{p}</span>)}
+            {load.side.map((p, i) => <span key={i} className={`plate${p < 5 ? ' small' : ''}`} style={{ height: 40 + Math.min(p, 20) * 3.6, width: p >= 10 ? 28 : p >= 5 ? 24 : 30 }}>{dec(p)}</span>)}
             <span className="shaft" style={{ flex: '0 1 24px' }} />
           </div>
           <div className="plate-sum">{platesText(kg!, bar)}</div>
           {load.missing > 0 && <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{t('That makes {0} kg: {1} kg short.', load.total, load.missing)}</p>}
-          <button type="button" className="btn primary big" onClick={() => onUse(String(load.total))}>{t('Use')} {load.total} {t('kg')}</button>
+          <button type="button" className="btn primary big" onClick={() => onUse(dec(load.total))}>{t('Use')} {dec(load.total)} {t('kg')}</button>
         </>
       ) : (
         <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{kg == null ? t('Type the total weight.') : t('The bar alone weighs {0} kg.', bar)}</p>

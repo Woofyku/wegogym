@@ -3,7 +3,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { FR, FR_MESSAGES } from '../../src/i18n/fr';
-import { phoneLang, setLang, t, tn, tr, type Key } from '../../src/i18n';
+import { formatWeight } from '../../src/domain/format';
+import { parseWeightInput } from '../../src/ui/lib/inputs';
+import { dec, phoneLang, setLang, t, tn, tr, type Key } from '../../src/i18n';
 import { newBodyEntry } from '../../src/domain/body';
 import { equipmentLabel, muscleLabel } from '../../src/domain/format';
 import { exerciseDescription } from '../../src/domain/library-info';
@@ -116,5 +118,15 @@ describe('contenus en français', () => {
     expect(r.ok ? '' : tr(r.error)).toBe('Bras : la mesure doit être entre 5 et 300 cm.');
     expect(tr('Something unknown')).toBe('Something unknown');
     expect(t('Goal' as Key)).toBe('Objectif');
+  });
+});
+
+describe('décimales', () => {
+  afterEach(() => setLang('en'));
+  it('virgule en français, point en anglais, et la saisie relit ce qui est affiché', () => {
+    expect([dec(22.5), dec(40), formatWeight(133.5), t('{0} kg', 22.5)]).toEqual(['22.5', '40', '133.5', '22.5 kg']);
+    setLang('fr');
+    expect([dec(22.5), dec(40), formatWeight(133.5), t('{0} kg', 22.5)]).toEqual(['22,5', '40', '133,5', '22,5 kg']);
+    for (const w of [1.25, 4.5, 22.5, 100]) expect(parseWeightInput(formatWeight(w))).toBe(w);
   });
 });

@@ -86,7 +86,7 @@ describe('disques', () => {
     await user.type(await screen.findByLabelText(/set 1 weight/i), '80');
     await user.click(screen.getByRole('button', { name: '20 + 10 per side' }));
     const sheet = await screen.findByRole('dialog', { name: 'Plates' });
-    expect(within(sheet).getByRole('img', { name: 'Each side: 20, 10 kilograms' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('img', { name: 'Each side: 20 + 10 kilograms' })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '15 kg' }));
     expect(await within(sheet).findByText('20 + 10 + 2.5 per side')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Use 80 kg' }));

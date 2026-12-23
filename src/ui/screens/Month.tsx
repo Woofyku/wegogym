@@ -1,4 +1,4 @@
-import { t, tn } from '../../i18n';
+import { dec, t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { muscleLabel } from '../../domain/format';
 import { activeMonths, isMonthKey, monthOf, monthReview, shiftMonth } from '../../domain/month';
@@ -54,7 +54,7 @@ export function Month({ month }: { month: string | undefined }) {
         <div className="stat3" style={{ textAlign: 'left' }} aria-label={t('Totals')} role="group">
           <div><b>{r.sessions}</b><span>{r.sessions === 1 ? t('workout') : t('workouts')}{r.vsPrevious && ` (${signed(r.vsPrevious.sessions)})`}</span></div>
           <div><b>{r.sets}</b><span>{t('sets')}</span></div>
-          <div><b>{(r.volume / 1000).toFixed(1)} t</b><span>{t('volume')}{r.vsPrevious?.volumePct != null && ` (${signed(r.vsPrevious.volumePct)}%)`}</span></div>
+          <div><b>{dec((r.volume / 1000).toFixed(1))} t</b><span>{t('volume')}{r.vsPrevious?.volumePct != null && ` (${signed(r.vsPrevious.volumePct)}%)`}</span></div>
         </div>
       </header>
 
@@ -69,7 +69,7 @@ export function Month({ month }: { month: string | undefined }) {
               {r.progress.map((p) => (
                 <a key={p.exerciseId} className="row between" href={href('exercises', p.exerciseId)} style={{ textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>
                   <span>{nameOf(p.exerciseId)}</span>
-                  <span style={{ whiteSpace: 'nowrap' }}><span className="muted small">{p.from} → </span><span className="wt">{p.to}</span> <span className="muted small">{t('kg')}</span></span>
+                  <span style={{ whiteSpace: 'nowrap' }}><span className="muted small">{dec(p.from)} → </span><span className="wt">{dec(p.to)}</span> <span className="muted small">{t('kg')}</span></span>
                 </a>
               ))}
             </section>
@@ -77,7 +77,7 @@ export function Month({ month }: { month: string | undefined }) {
           {r.bestLift && (
             <section className="card row between" aria-label={t('Best estimated 1RM')}>
               <span><span className="eyebrow">{t('Best estimated 1RM')}</span><br /><b>{nameOf(r.bestLift.exerciseId)}</b></span>
-              <span style={{ whiteSpace: 'nowrap' }}><span className="wt" style={{ fontSize: 24 }}>{r.bestLift.oneRepMax}</span> <span className="muted small">{t('kg')}</span></span>
+              <span style={{ whiteSpace: 'nowrap' }}><span className="wt" style={{ fontSize: 24 }}>{dec(r.bestLift.oneRepMax)}</span> <span className="muted small">{t('kg')}</span></span>
             </section>
           )}
           {r.muscles.length > 0 && (
@@ -96,7 +96,7 @@ export function Month({ month }: { month: string | undefined }) {
             <section className="card flush divided" aria-label={t('Also this month')}>
               {r.minutes > 0 && <div className="row between"><span>{t('Time in the gym')}</span><b>{Math.floor(r.minutes / 60)} h {String(r.minutes % 60).padStart(2, '0')}</b></div>}
               {r.runs > 0 && <div className="row between"><span>{t('Running')}</span><b>{tn(r.runs, '{0} run', '{0} runs')}{r.km > 0 && ' · ' + t('{0} km', r.km)}</b></div>}
-              {r.bodyWeight && <div className="row between"><span>{t('Body weight')}</span><b>{r.bodyWeight.from} → {r.bodyWeight.to} {t('kg')}</b></div>}
+              {r.bodyWeight && <div className="row between"><span>{t('Body weight')}</span><b>{dec(r.bodyWeight.from)} → {dec(r.bodyWeight.to)} {t('kg')}</b></div>}
             </section>
           )}
         </>

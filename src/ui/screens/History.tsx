@@ -1,4 +1,4 @@
-import { t, tn } from '../../i18n';
+import { dec, t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { muscleLabel, setPrefix } from '../../domain/format';
 import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
@@ -11,7 +11,7 @@ import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { dayLabel, dayMonth, longDay, todayISO, weekRange } from '../lib/time';
 
-const tons = (kg: number): string => `${(kg / 1000).toFixed(1)} t`;
+const tons = (kg: number): string => `${dec((kg / 1000).toFixed(1))} t`;
 type Metric = 'volume' | 'sessions' | 'sets';
 const WEEKLY = { volume: 'Weekly volume', sessions: 'Weekly sessions', sets: 'Weekly sets' } as const;
 const TAB = { volume: 'Volume|tab', sessions: 'Sessions|tab', sets: 'Sets|tab' } as const;
@@ -134,7 +134,7 @@ export function SessionDetail({ id }: { id: string }) {
       {r.records.length > 0 && (
         <section className="card stack" aria-label={t('Records')}>
           <span className="sep-title">{t('Records')}</span>
-          {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{x.value}</span> {t('kg')} <span className="muted small">{t('(was')} {x.previous})</span></span></div>)}
+          {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{dec(x.value)}</span> {t('kg')} <span className="muted small">{t('(was')} {dec(x.previous)})</span></span></div>)}
         </section>
       )}
       {s.exercises.map((e, i) => (

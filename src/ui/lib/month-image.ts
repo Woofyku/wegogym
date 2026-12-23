@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { muscleLabel } from '../../domain/format';
 import type { MonthReview } from '../../domain/month';
 import { monthName } from './time';
@@ -47,8 +47,8 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   text('WE GO GYM', 172, 108, 32, { weight: 800, wide: true });
 
   text(monthName(r.month), 72, 244, 84, { weight: 800, wide: true, max: W - 144 });
-  const tiles: [string, string][] = [[String(r.sessions), r.sessions === 1 ? t('workout') : t('workouts')], [String(r.sets), t('sets')], [(r.volume / 1000).toFixed(1), t('tonnes')]];
-  if (r.runs > 0) tiles.push([r.km > 0 ? String(Math.round(r.km * 10) / 10) : String(r.runs), r.km > 0 ? t('km run') : t('runs|tile')]);
+  const tiles: [string, string][] = [[String(r.sessions), r.sessions === 1 ? t('workout') : t('workouts')], [String(r.sets), t('sets')], [dec((r.volume / 1000).toFixed(1)), t('tonnes')]];
+  if (r.runs > 0) tiles.push([r.km > 0 ? dec(Math.round(r.km * 10) / 10) : String(r.runs), r.km > 0 ? t('km run') : t('runs|tile')]);
   const tw = (W - 144 - 20 * (tiles.length - 1)) / tiles.length;
   tiles.forEach(([n, l], i) => {
     const x = 72 + i * (tw + 20);
@@ -64,7 +64,7 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
     for (const p of r.progress.slice(0, 4)) {
       text(nameOf(p.exerciseId), 72, y, 34, { max: 560 });
       text(`${p.from}  →`, 850, y, 32, { color: C.soft, align: 'right' });
-      text(`${p.to} kg`, W - 72, y, 38, { weight: 800, color: C.light, wide: true, align: 'right' });
+      text(`${dec(p.to)} kg`, W - 72, y, 38, { weight: 800, color: C.light, wide: true, align: 'right' });
       y += 62;
     }
     y += 34;

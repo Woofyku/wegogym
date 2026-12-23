@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { dec, t } from '../i18n';
 import type { Equipment, Muscle, SetEntry, SetTag } from './types';
 
 export const TAG_LABEL: Record<SetTag, string> = {
@@ -17,7 +17,7 @@ export const TAG_LABEL: Record<SetTag, string> = {
 };
 
 export function formatWeight(weight: number | null): string {
-  return weight === null ? '–' : `${weight}`;
+  return weight === null ? '–' : dec(weight);
 }
 
 export function formatReps(reps: number | null, repsMax: number | null, approx: boolean): string {

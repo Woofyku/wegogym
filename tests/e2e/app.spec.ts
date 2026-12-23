@@ -483,6 +483,11 @@ test.describe('téléphone en français', () => {
     await page.getByLabel('Série 1 poids en kilos').fill('22,5');
     await page.getByRole('button', { name: 'Enregistrer Série 1' }).click();
     await expect(page.getByRole('button', { name: 'Modifier Série 1' })).toBeVisible();
+    await expect(page.locator('.wt', { hasText: /^22,5$/ }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Modifier Série 1' }).click();
+    await expect(page.getByLabel('Série 1 poids en kilos')).toHaveValue('22,5');
+    await page.getByRole('button', { name: 'Enregistrer Série 1' }).click();
+    await expect(page.getByRole('button', { name: 'Modifier Série 1' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'largeur de la séance').toBeLessThanOrEqual(0);
     await noViolation(page, 'séance');
     expect(net.external).toEqual([]);

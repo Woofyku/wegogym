@@ -1,4 +1,4 @@
-import { t, tn, type Key } from '../../i18n';
+import { dec, t, tn, type Key } from '../../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
@@ -264,7 +264,7 @@ function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Sessi
 
   return (
     <div className="sets-table" aria-label={t('Sets')}>
-      {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={w} />)}</datalist>}
+      {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={dec(w)} />)}</datalist>}
       <div className="sets-head" aria-hidden="true"><span /><span>{t('Reps')}</span><span className="w">{t('Weight kg')}</span><span /></div>
       {se.sets.length === 0 && <p className="muted small" style={{ margin: '14px 2px' }}>{t('No sets yet. Tap “Add set”.')}</p>}
       {se.sets.map((s, i) => {
@@ -354,7 +354,7 @@ function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDele
             {bar !== null && <button type="button" className="chip" onClick={() => setPlates(true)}><Icon name="dumbbell" size={16} /> {platesText(typed ?? null, bar) ?? t('Plates')}</button>}
           </div>
         )}
-        {plates && <PlatesSheet ex={ex} initial={weight || (same?.weight != null ? String(same.weight) : '')} onClose={() => setPlates(false)} onUse={(kg) => { setWeight(kg); setPlates(false); }} />}
+        {plates && <PlatesSheet ex={ex} initial={weight || (same?.weight != null ? dec(same.weight) : '')} onClose={() => setPlates(false)} onUse={(kg) => { setWeight(kg); setPlates(false); }} />}
       </>
     );
   }

@@ -1,4 +1,4 @@
-import { lang } from '../../i18n';
+import { dec, lang } from '../../i18n';
 
 /** Dates locales de l'utilisateur (jamais UTC : « aujourd'hui » est celui du téléphone). */
 const p2 = (n: number): string => String(n).padStart(2, '0');
@@ -54,4 +54,4 @@ const FULL = {
 export const monthName = (key: string): string => `${FULL[lang()][Number(key.slice(5, 7)) - 1] ?? ''} ${key.slice(0, 4)}`;
 
 /** « +2 », « −1.3 » (vrai signe moins) */
-export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+export const signed = (n: number): string => (n > 0 ? `+${dec(n)}` : n < 0 ? `−${dec(-n)}` : '0');

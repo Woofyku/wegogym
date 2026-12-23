@@ -16,11 +16,14 @@ export const isLang = (x: unknown): x is Lang => x === 'en' || x === 'fr';
 /** Langue du téléphone ; l'anglais pour toutes celles qu'on ne connaît pas. */
 export const phoneLang = (tag: string | undefined): Lang => (/^fr\b/i.test(tag ?? '') ? 'fr' : 'en');
 
+/** Un nombre à l'écran : virgule en français. La saisie accepte les deux. */
+export const dec = (n: number | string): string => (current === 'fr' ? String(n).replace('.', ',') : String(n));
+
 const fill = (s: string, args: readonly (string | number)[]): string => s.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)] ?? ''));
 
 /** Traduit un texte de l'interface. Ce qui suit « | » dans une clé précise le sens et ne s'affiche pas. */
 export function t(key: Key, ...args: (string | number)[]): string {
-  return fill(current === 'fr' ? FR[key] : key.replace(/\|.*$/, ''), args);
+  return fill(current === 'fr' ? FR[key] : key.replace(/\|.*$/, ''), args.map((a) => (typeof a === 'number' ? dec(a) : a)));
 }
 
 /** Singulier ou pluriel ({0} = le nombre) : en français, 0 et 1 sont au singulier. */
@@ -37,7 +40,7 @@ export function tr(message: string): string {
   if (exact) return exact;
   for (const { re, fr } of PATTERNS) {
     const m = re.exec(message);
-    if (m) return fill(fr, m.slice(1).map((x) => (FR_MESSAGES as Record<string, string>)[x] ?? x));
+    if (m) return fill(fr, m.slice(1).map((x) => (FR_MESSAGES as Record<string, string>)[x] ?? (/^\d+\.\d+$/.test(x) ? dec(x) : x)));
   }
   return message;
 }

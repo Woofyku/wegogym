@@ -1,4 +1,4 @@
-import { t, tn } from '../../i18n';
+import { dec, t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { formatWeight, muscleLabel } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
@@ -223,7 +223,7 @@ export function Home() {
       )}
 
       <a className="card row between" href={href('body')} style={{ textDecoration: 'none', color: 'inherit' }}>
-        <span><span className="eyebrow">{t('Body weight')}</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{weight.value}</span> <span className="muted small">{t('kg')}{weight.change !== null && ' · ' + t('{0} since {1}', signed(weight.change), dayMonth(weight.since!))}</span></> : <b>{t('Add my weight')}</b>}</span>
+        <span><span className="eyebrow">{t('Body weight')}</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{dec(weight.value)}</span> <span className="muted small">{t('kg')}{weight.change !== null && ' · ' + t('{0} since {1}', signed(weight.change), dayMonth(weight.since!))}</span></> : <b>{t('Add my weight')}</b>}</span>
         <Icon name="chevron" />
       </a>
 
@@ -271,7 +271,7 @@ function GoalRow({ ex, sessions }: { ex: Exercise; sessions: ReturnType<typeof u
       ) : (
         <div className="bar" role="img" aria-label={t('{0}% of the goal', prog.pct)}><i style={{ width: `${prog.pct}%` }} /></div>
       )}
-      {steps && <div className="seg-labels"><span>{steps.steps[0]}</span><span>{prog.reached ? t('Goal reached') : nextKg ? t('Next step {0} kg', nextKg) : ''}</span><span>{prog.goalKg}</span></div>}
+      {steps && <div className="seg-labels"><span>{dec(steps.steps[0]!)}</span><span>{prog.reached ? t('Goal reached') : nextKg ? t('Next step {0} kg', nextKg) : ''}</span><span>{dec(prog.goalKg)}</span></div>}
     </a>
   );
 }

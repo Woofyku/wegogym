@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { BODY_PARTS, BODY_PART_LABEL, bodyStat, newBodyEntry } from '../../domain/body';
 import type { BodyEntry, BodyPart } from '../../domain/types';
@@ -31,7 +31,7 @@ function WeightChart({ entries }: { entries: BodyEntry[] }) {
   const cur = pts.find((p) => p.id === sel) ?? pts.at(-1)!;
   return (
     <section className="card" aria-label={t('Weight chart')}>
-      <div className="row between" style={{ marginBottom: 6 }}><h2 className="sep-title">{t('Weight')}</h2><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{cur.weightKg}</span> <span className="muted small">{t('kg')}</span></span></div>
+      <div className="row between" style={{ marginBottom: 6 }}><h2 className="sep-title">{t('Weight')}</h2><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{dec(cur.weightKg!)}</span> <span className="muted small">{t('kg')}</span></span></div>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t('Body weight, {0} measurements, from {1} to {2} kilograms', pts.length, kg[0]!, kg.at(-1)!)}>
         {levels.map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(v)} y2={Y(v)} /><text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{v}</text></g>)}
         <text x={PAD.l} y={H - 6}>{dayMonth(pts[0]!.date)}</text>
@@ -61,7 +61,7 @@ export function Body() {
         <h1 className="page-title">{t('Body')}</h1>
         {weight && (
           <div>
-            <span className="big-number">{weight.value}<small>{t('kg')}</small></span>
+            <span className="big-number">{dec(weight.value)}<small>{t('kg')}</small></span>
             {weight.change !== null && <div className="muted" style={{ marginTop: 6 }}>{signed(weight.change)} {t('kg since')} {dayMonth(weight.since!)}</div>}
           </div>
         )}
@@ -78,7 +78,7 @@ export function Body() {
           {parts.map(({ p, s }) => (
             <section key={p} className="card" aria-label={t(`${BODY_PART_LABEL[p]}|body`)}>
               <span className="eyebrow">{t(`${BODY_PART_LABEL[p]}|body`)}</span>
-              <div><span className="wt" style={{ fontSize: 24 }}>{s.value}</span> <span className="muted small">{t('cm')}</span></div>
+              <div><span className="wt" style={{ fontSize: 24 }}>{dec(s.value)}</span> <span className="muted small">{t('cm')}</span></div>
               {s.change !== null && <span className="muted small">{signed(s.change)} {t('since')} {dayMonth(s.since!)}</span>}
             </section>
           ))}
@@ -92,7 +92,7 @@ export function Body() {
               <div key={e.id} className="row" style={{ padding: '8px 6px 8px 14px' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span className="eyebrow">{longDay(e.date)}</span><br />
-                  {e.weightKg !== null && <span style={{ marginRight: 12 }}><span className="wt">{e.weightKg}</span> <span className="muted small">{t('kg')}</span></span>}
+                  {e.weightKg !== null && <span style={{ marginRight: 12 }}><span className="wt">{dec(e.weightKg)}</span> <span className="muted small">{t('kg')}</span></span>}
                   <span className="muted small">{BODY_PARTS.filter((p) => e.parts[p] !== undefined).map((p) => `${t(`${BODY_PART_LABEL[p]}|body`)} ${e.parts[p]}`).join(' · ')}</span>
                 </span>
                 <button type="button" className="icon-btn plain" aria-label={t('Edit {0}', dayMonth(e.date))} onClick={() => setSheet({ entry: e })}><Icon name="pencil" size={18} /></button>
@@ -111,7 +111,7 @@ export function Body() {
 function BodySheet({ entry, onClose }: { entry: BodyEntry | null; onClose: () => void }) {
   const { data, repo, reload, toast } = useStore();
   const [date, setDate] = useState(entry?.date ?? todayISO());
-  const text = (n: number | null | undefined): string => (n == null ? '' : String(n));
+  const text = (n: number | null | undefined): string => (n == null ? '' : dec(n));
   const [kg, setKg] = useState(text(entry?.weightKg));
   const [parts, setParts] = useState<Partial<Record<BodyPart, string>>>(() => Object.fromEntries(BODY_PARTS.map((p) => [p, text(entry?.parts[p])])));
   const num = (t: string | undefined): number | null => (!t || t.trim() === '' ? null : Number(t.replace(',', '.')));

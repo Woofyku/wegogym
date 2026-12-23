@@ -1,4 +1,4 @@
-import { t, type Key } from '../i18n';
+import { dec, t, type Key } from '../i18n';
 import { useRef, useState } from 'react';
 import { formatSetParts, setPrefix } from '../domain/format';
 import type { Exercise, SetEntry, SlotReference } from '../domain/types';
@@ -77,7 +77,7 @@ export function ReferenceSheet({ ex, reference, onSave, onClose }: { ex: Exercis
   return (
     <Sheet title={ex.name} onClose={onClose}>
       <span className="eyebrow">{t('Reference sets')}</span>
-      {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={w} />)}</datalist>}
+      {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={dec(w)} />)}</datalist>}
       <div>
         <div className="ref-row head" aria-hidden="true"><span /><span>{t('REPS')}</span><span className="w">{t('WEIGHT KG')}</span><span /></div>
         {lines.map((l, i) => (

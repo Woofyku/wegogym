@@ -92,7 +92,7 @@ export function ExerciseForm({ ex, onClose }: { ex?: Exercise; onClose: () => vo
         <label className="check"><input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} /> {t('Free weight (any number of kg, no steps)')}</label>
       )}
       <button type="button" className="btn primary big" onClick={save}>{t('Save')}</button>
-      {ex && ex.weightSteps && <p className="muted small" style={{ margin: 0 }}>{t('Steps:')} {ex.weightSteps.slice(0, 6).map(formatWeight).join(' · ')}… {t('up to')} {ex.weightSteps.at(-1)} {t('kg')}</p>}
+      {ex && ex.weightSteps && <p className="muted small" style={{ margin: 0 }}>{t('Steps:')} {ex.weightSteps.slice(0, 6).map(formatWeight).join(' · ')}… {t('up to')} {formatWeight(ex.weightSteps.at(-1)!)} {t('kg')}</p>}
     </Sheet>
   );
 }

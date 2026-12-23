@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { dec, t } from '../i18n';
 import { stepChartModel, type ChartModel } from '../domain/step-chart';
 import type { ExerciseSeries } from '../domain/insights';
 
@@ -23,7 +23,7 @@ export function LadderChart({ series, steps, goalKg, selected, onSelect, model: 
         {model.levels.map((w, i) => (
           <g key={w}>
             <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(yOf(w))} y2={Y(yOf(w))} />
-            {i % model.labelEvery === 0 && <text x={PAD.l - 6} y={Y(yOf(w)) + 4} textAnchor="end">{w}</text>}
+            {i % model.labelEvery === 0 && <text x={PAD.l - 6} y={Y(yOf(w)) + 4} textAnchor="end">{dec(w)}</text>}
           </g>
         ))}
         {model.months.map((m) => (
@@ -35,14 +35,14 @@ export function LadderChart({ series, steps, goalKg, selected, onSelect, model: 
         {model.goal && (
           <g>
             <line className="goal" x1={PAD.l} x2={W - PAD.r} y1={Y(model.goal.y)} y2={Y(model.goal.y)} />
-            <text className="wl" x={W - PAD.r} y={Y(model.goal.y) - 5} textAnchor="end">{t('GOAL')} {model.goal.kg}</text>
+            <text className="wl" x={W - PAD.r} y={Y(model.goal.y) - 5} textAnchor="end">{t('GOAL')} {dec(model.goal.kg)}</text>
           </g>
         )}
         <path className="line" d={line} />
         {model.points.map((p) => (
           <g key={p.sessionId}>
             {p.isNew ? <rect className="new" x={X(p.x) - 5} y={Y(p.y) - 5} width="10" height="10" rx="2" /> : <circle className="pt" cx={X(p.x)} cy={Y(p.y)} r="3.2" />}
-            {p.isNew && <text className="wl" x={X(p.x)} y={Y(p.y) - 10} textAnchor="middle">{p.weight}</text>}
+            {p.isNew && <text className="wl" x={X(p.x)} y={Y(p.y) - 10} textAnchor="middle">{dec(p.weight)}</text>}
             {selected === p.sessionId && <circle className="sel" cx={X(p.x)} cy={Y(p.y)} r="9" />}
             <circle cx={X(p.x)} cy={Y(p.y)} r="14" fill="transparent" tabIndex={0} role="button" aria-label={t('{0}: {1} kilograms', p.date ?? t('Notebook'), p.weight)} onClick={() => onSelect(p.sessionId)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(p.sessionId)} style={{ cursor: 'pointer' }} />
           </g>
