@@ -7,25 +7,29 @@ const SPACE = 'appDataFolder';
 
 /** login : accès expiré ou retiré ; full : Drive plein ; setup : l'API Drive n'est pas activée côté Google. */
 export type DriveFailure = 'offline' | 'login' | 'full' | 'setup' | 'failed';
-export type DriveResult<T> = { ok: true; value: T } | { ok: false; why: DriveFailure };
+export type DriveResult<T> = { ok: true; value: T } | { ok: false; why: DriveFailure; /** Code de Google, pour comprendre une panne. */ detail: string };
 
-async function why(r: Response): Promise<DriveFailure> {
-  if (r.status === 401) return 'login';
-  if (r.status !== 403) return 'failed';
+async function refusal(r: Response): Promise<{ ok: false; why: DriveFailure; detail: string }> {
   const text = await r.text().catch(() => '');
-  if (/storageQuotaExceeded/.test(text)) return 'full';
-  if (/accessNotConfigured|SERVICE_DISABLED/.test(text)) return 'setup';
-  return /insufficientPermissions|insufficientScopes|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text) ? 'login' : 'failed';
+  const reason = /"reason":\s*"(\w{1,60})"/.exec(text)?.[1] ?? '';
+  const why = (): DriveFailure => {
+    if (r.status === 401) return 'login';
+    if (r.status !== 403) return 'failed';
+    if (/storageQuotaExceeded/.test(text)) return 'full';
+    if (/accessNotConfigured|SERVICE_DISABLED/.test(text)) return 'setup';
+    return /insufficientPermissions|insufficientScopes|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text) ? 'login' : 'failed';
+  };
+  return { ok: false, why: why(), detail: `${r.status} ${reason}`.trim() };
 }
 
 async function call<T>(token: string, url: string, init: RequestInit, read: (r: Response) => Promise<T | null> | T | null, timeout = 20_000): Promise<DriveResult<T>> {
   try {
     const r = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(timeout) });
-    if (!r.ok) return { ok: false, why: await why(r) };
+    if (!r.ok) return await refusal(r);
     const value = await read(r);
-    return value === null ? { ok: false, why: 'failed' } : { ok: true, value };
-  } catch {
-    return { ok: false, why: 'offline' };
+    return value === null ? { ok: false, why: 'failed', detail: 'answer' } : { ok: true, value };
+  } catch (e) {
+    return { ok: false, why: 'offline', detail: e instanceof Error ? e.name : '' };
   }
 }
 

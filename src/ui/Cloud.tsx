@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { t, tn } from '../i18n';
 import { deleteCopy, downloadCopy, driveEmail, listCopies, uploadCopy, type DriveFailure } from '../data/drive';
-import { driveDue, foreignCopy, KEEP_COPIES, type DriveCopy } from '../domain/cloud';
+import { driveDue, foreignCopy, KEEP_COPIES, readDrive, type DriveCopy } from '../domain/cloud';
 import { ConfirmSheet, Sheet } from './components';
 import { Icon } from './icons';
-import { clientId, dropToken, getToken, takeArrival, visitGoogle, type Errand } from './lib/google';
+import { clientId, dropToken, getToken, takeArrival, visitGoogle, welcomeBack, type Errand } from './lib/google';
 import { dayMonth, nowISO, toISODate, todayISO } from './lib/time';
 import { useStore } from './store';
 
@@ -18,6 +18,8 @@ const FAILURE = {
 
 interface Cloud {
   busy: boolean;
+  /** Dernier échec, affiché dans les réglages jusqu'au prochain essai. */
+  problem: string | null;
   /** Ce qui n'est pas encore dans le Drive ; null aussi quand Drive n'est pas branché. */
   due: { workouts: number; meals: number } | null;
   connect: () => void;
@@ -38,6 +40,7 @@ const size = (c: DriveCopy): string => (c.workouts === null ? '' : tn(c.workouts
 export function CloudProvider({ children }: { children: ReactNode }) {
   const { repo, data, active, reload, settled, saveSettings, toast } = useStore();
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [foreign, setForeign] = useState<DriveCopy | null>(null);
   const [copies, setCopies] = useState<DriveCopy[] | null>(null);
   const [chosen, setChosen] = useState<DriveCopy | null>(null);
@@ -57,12 +60,16 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   const due = drive && clientId() ? driveDue(data.sessions, data.meals, drive.lastAt) : null;
 
   const leave = (errand: Errand) => {
-    if (navigator.onLine === false) return toast(t(FAILURE.offline), true);
-    if (!visitGoogle(errand, now.current?.email ?? null)) toast(t(FAILURE.failed), true);
+    if (navigator.onLine === false) return say(t(FAILURE.offline));
+    if (!visitGoogle(errand, now.current?.email ?? null)) say(t(FAILURE.failed));
   };
-  const failed = (why: DriveFailure) => {
+  const say = (text: string, detail = '') => {
+    toast(text, true);
+    setProblem(detail ? `${text} (${detail})` : text);
+  };
+  const failed = ({ why, detail }: { why: DriveFailure; detail?: string }) => {
     if (why === 'login') dropToken();
-    toast(t(FAILURE[why]), true);
+    say(t(FAILURE[why]), detail);
   };
   /** Une seule opération à la fois. */
   const alone = async (job: () => Promise<void>) => {
@@ -70,11 +77,12 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     running.current = true;
     hush.current = true;
     setBusy(true);
+    setProblem(null);
     document.documentElement.dataset.busy = 'drive'; // une mise à jour de l'appli attend la fin de l'envoi
     try {
       await job();
-    } catch {
-      toast(t(FAILURE.failed), true);
+    } catch (e) {
+      say(t(FAILURE.failed), e instanceof Error ? e.name : '');
     } finally {
       running.current = false;
       delete document.documentElement.dataset.busy;
@@ -86,7 +94,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     const d = now.current;
     if (!d) return;
     const list = await listCopies(token);
-    if (!list.ok) return failed(list.why);
+    if (!list.ok) return failed(list);
     const other = foreignCopy(list.value, { device: d.device, seenId: accept?.id ?? d.seenId });
     if (other) return setForeign(other);
     await settled(); // la dernière série est bien écrite avant la copie
@@ -94,7 +102,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     const { json, skippedPhotos } = await repo.exportAll();
     const workouts = (await repo.listSessions()).length;
     const sent = await uploadCopy(token, json, { name: `wegogym-backup-${todayISO()}.json`, workouts, device: d.device });
-    if (!sent.ok) return failed(sent.why);
+    if (!sent.ok) return failed(sent);
     // les plus anciennes partent seulement une fois la nouvelle arrivée ; un échec ici ne perd rien
     for (const old of list.value.slice(KEEP_COPIES - 1)) await deleteCopy(token, old.id);
     hush.current = false; // envoyé : la prochaine séance pourra partir seule
@@ -104,16 +112,16 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   };
   const show = async (token: string) => {
     const list = await listCopies(token);
-    if (!list.ok) return failed(list.why);
+    if (!list.ok) return failed(list);
     if (list.value.length === 0) return toast(t('No backup in your Google Drive yet.'), true);
     setCopies(list.value.slice(0, KEEP_COPIES));
   };
   const bring = (copy: DriveCopy, mode: 'merge' | 'replace') =>
     alone(async () => {
       const token = getToken();
-      if (!token) return failed('login');
+      if (!token) return failed({ why: 'login' });
       const file = await downloadCopy(token, copy.id);
-      if (!file.ok) return failed(file.why);
+      if (!file.ok) return failed(file);
       await settled();
       const r = await repo.importBackup(file.value, mode);
       if (!r.ok) return toast(r.error, true);
@@ -135,15 +143,14 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   };
 
   // retour de chez Google : on reprend ce qui était demandé
-  const landed = useRef(false);
-  useEffect(() => {
-    if (landed.current) return;
-    landed.current = true;
+  const land = () => {
     const a = takeArrival();
     if (!a) return;
-    if (!a.ok) return toast(a.why === 'cancelled' ? t('Google Drive was not connected.') : t(FAILURE.failed), true);
     const token = getToken();
-    if (!token) return;
+    if (!a.ok || !token) {
+      delete document.documentElement.dataset.busy;
+      return say(!a.ok && a.why === 'cancelled' ? t('Google Drive was not connected.') : t(FAILURE.failed), a.ok ? 'token' : a.why === 'cancelled' ? '' : 'login');
+    }
     void alone(async () => {
       if (!now.current) {
         const d = { device: crypto.randomUUID(), email: await driveEmail(token), lastAt: null, seenId: null };
@@ -152,8 +159,29 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       }
       await (a.errand === 'restore' ? show(token) : send(token, null));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
+  const landing = useRef(land);
+  landing.current = land;
+  useEffect(() => {
+    landing.current();
+    // Android peut garder l'appli ouverte derrière la page de Google : au retour seule l'adresse change, rien ne redémarre
+    const moved = () => {
+      if (!welcomeBack()) return;
+      landing.current();
+      window.dispatchEvent(new HashChangeEvent('hashchange')); // l'écran se recale sur l'adresse remise en place
+    };
+    // ou finir la connexion dans une autre fenêtre : on relit le réglage en revenant à l'écran
+    const seen = () => {
+      if (document.visibilityState !== 'visible' || running.current) return;
+      void repo.getSetting<unknown>('drive', null).then(async (x) => { if (JSON.stringify(readDrive(x)) !== JSON.stringify(now.current) && !running.current) await reload(); }).catch(() => undefined);
+    };
+    window.addEventListener('hashchange', moved);
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      window.removeEventListener('hashchange', moved);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [repo, reload]);
 
   // une séance vient de finir et l'accès est encore valable : l'envoi part seul, une fois par changement
   const mark = due ? `${due.workouts}-${due.meals}` : '';
@@ -170,7 +198,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mark, active, busy, foreign]);
 
-  const cloud: Cloud = { busy, due, connect: () => run('connect'), save: () => run('save'), restore: () => run('restore') };
+  const cloud: Cloud = { busy, problem, due, connect: () => run('connect'), save: () => run('save'), restore: () => run('restore') };
   const pick = foreign ?? chosen;
   return (
     <Ctx.Provider value={cloud}>
@@ -187,7 +215,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
           <p className="muted" style={{ margin: 0 }}>{[when(pick), size(pick)].filter(Boolean).join(' · ')}</p>
           <button type="button" className="btn primary big" disabled={busy} onClick={() => void bring(pick, 'merge')}>{t('Merge with my data')}</button>
           <button type="button" className="btn danger big" disabled={busy} onClick={() => void bring(pick, 'replace')}>{t('Replace my data')}</button>
-          {foreign && <button type="button" className="btn big ghost" disabled={busy} onClick={() => { const token = getToken(); if (!token) return failed('login'); setForeign(null); void alone(() => send(token, foreign)); }}>{t('Keep only what is on this phone')}</button>}
+          {foreign && <button type="button" className="btn big ghost" disabled={busy} onClick={() => { const token = getToken(); if (!token) return failed({ why: 'login' }); setForeign(null); void alone(() => send(token, foreign)); }}>{t('Keep only what is on this phone')}</button>}
         </Sheet>
       )}
     </Ctx.Provider>
@@ -215,9 +243,10 @@ export function CloudSettings() {
       ) : (
         <>
           <span className="small">{t('Your backups go to a private folder in your own Drive. The app sees nothing else there.')}</span>
-          <button type="button" className="btn primary big" disabled={cloud.busy} onClick={cloud.connect}>{t('Connect Google Drive')}</button>
+          <button type="button" className="btn primary big" disabled={cloud.busy} onClick={cloud.connect}>{cloud.busy ? t('Connecting…') : t('Connect Google Drive')}</button>
         </>
       )}
+      {cloud.problem && !cloud.busy && <p className="error" role="alert" style={{ margin: 0 }}>{cloud.problem}</p>}
       {off && <ConfirmSheet title={t('Disconnect Google Drive?')} text={t('Your backups stay in your Drive. This phone stops sending new ones.')} confirm={t('Disconnect')} onClose={() => setOff(false)} onConfirm={() => { dropToken(); setOff(false); void saveSettings({ drive: null }); }} />}
     </section>
   );

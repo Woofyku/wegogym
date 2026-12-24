@@ -16,6 +16,7 @@ export const FR = {
   Disconnect: 'Déconnecter',
   'Nothing saved yet': 'Rien de sauvegardé',
   'Saving…': 'Envoi…',
+  'Connecting…': 'Connexion…',
   'Save now': 'Sauvegarder',
   Restore: 'Restaurer',
   'Your backups go to a private folder in your own Drive. The app sees nothing else there.': "Tes sauvegardes vont dans un dossier privé de ton Drive. L'appli n'y voit rien d'autre.",

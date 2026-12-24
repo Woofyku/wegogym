@@ -59,22 +59,24 @@ export function visitGoogle(errand: Errand, email: string | null): boolean {
 
 let arrival: Arrival | null = null;
 
-/** À appeler avant le premier affichage : lit la réponse, l'efface de l'adresse et revient à l'écran quitté. */
-export function welcomeBack(): void {
+/** À appeler avant le premier affichage, et si l'adresse change : lit la réponse, l'efface de l'adresse et revient à l'écran quitté. Vrai s'il y en avait une. */
+export function welcomeBack(): boolean {
   const trip = read<{ state: string; errand: Errand; hash: string; at: number }>(local, TRIP);
   const fresh = typeof trip.at === 'number' && Math.abs(Date.now() - trip.at) < TRIP_MAX;
   const answer = readLogin(location.hash, fresh && typeof trip.state === 'string' ? trip.state : null);
-  if (!answer) return;
+  if (!answer) return false;
   const errand: Errand = trip.errand === 'save' || trip.errand === 'restore' ? trip.errand : 'connect';
   history.replaceState(null, '', typeof trip.hash === 'string' && /^#\//.test(trip.hash) ? trip.hash : '#/');
   try {
     localStorage.removeItem(TRIP);
     // une minute de marge : jamais un accès qui expire en plein envoi
     if (answer.ok) sessionStorage.setItem(TOKEN, JSON.stringify({ token: answer.token, until: Date.now() + (answer.seconds - 60) * 1000 }));
+    if (answer.ok) document.documentElement.dataset.busy = 'drive'; // une mise à jour de l'appli ne doit pas recharger la page avant l'envoi
     arrival = answer.ok ? { errand, ok: true } : { errand, ok: false, why: answer.why };
   } catch {
     arrival = { errand, ok: false, why: 'failed' };
   }
+  return true;
 }
 
 /** La réponse ne se lit qu'une fois. */

@@ -5,6 +5,7 @@ import type { Meal, Session } from './types';
 /** Accès au seul dossier privé de l'appli : le reste du Drive est invisible pour elle. */
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const LOGIN = 'https://accounts.google.com/o/oauth2/v2/auth';
+const ISSUER = new URL(LOGIN).origin;
 
 /** Réglage de l'appareil. `device` distingue ce téléphone d'un autre ; `seenId` : la dernière version venue d'ailleurs qu'on a acceptée. */
 export interface DriveState {
@@ -37,10 +38,12 @@ export type LoginAnswer = { ok: true; token: string; seconds: number } | { ok: f
 
 /** Google répond après le # de l'adresse. null : ce n'est pas une réponse de Google. */
 export function readLogin(hash: string, state: string | null): LoginAnswer | null {
-  if (!/^#(?:[^/]*&)?(?:access_token|error)=/.test(hash)) return null;
+  if (!hash.startsWith('#') || hash.startsWith('#/')) return null; // nos écrans commencent tous par #/
   const q = new URLSearchParams(hash.slice(1));
+  if (!q.has('access_token') && !q.has('error')) return null;
   // une réponse qu'on n'a pas demandée est refusée : elle pourrait connecter l'appli au Drive de quelqu'un d'autre
   if (!state || q.get('state') !== state) return { ok: false, why: 'failed' };
+  if (q.has('iss') && q.get('iss') !== ISSUER) return { ok: false, why: 'failed' };
   if (q.get('error')) return { ok: false, why: q.get('error') === 'access_denied' ? 'cancelled' : 'failed' };
   const token = q.get('access_token') ?? '';
   const seconds = Number(q.get('expires_in'));

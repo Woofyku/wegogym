@@ -14,7 +14,8 @@ async function google(page: Page, drive: FakeDrive) {
   await page.route('https://accounts.google.com/**', (route) => {
     const u = new URL(route.request().url());
     logins.push(u);
-    const back = new URLSearchParams({ state: u.searchParams.get('state')!, access_token: 'ya29.abcdefghijkl', token_type: 'Bearer', expires_in: '3599', scope: u.searchParams.get('scope')! });
+    // comme le vrai : des champs en plus et des barres obliques non codées
+    const back = `state=${u.searchParams.get('state')}&iss=https://accounts.google.com&access_token=ya29.abcdefghijkl&token_type=Bearer&expires_in=3599&scope=${u.searchParams.get('scope')}`;
     return route.fulfill({ status: 302, headers: { location: `${u.searchParams.get('redirect_uri')}#${back}` } });
   });
   await page.route('https://www.googleapis.com/**', async (route) => {

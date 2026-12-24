@@ -16,8 +16,16 @@ describe('connexion Google', () => {
     expect(readLogin('#error=access_denied&state=S', 'S')).toEqual({ ok: false, why: 'cancelled' });
     expect(readLogin('#state=S&error=server_error', 'S')).toEqual({ ok: false, why: 'failed' });
   });
+  it('Google peut ajouter son adresse ou d’autres champs, dans n’importe quel ordre', () => {
+    const token = 'access_token=ya29.abcdefghijk&token_type=Bearer&expires_in=3599';
+    const ok = { ok: true, token: 'ya29.abcdefghijk', seconds: 3599 };
+    expect(readLogin(`#state=S&iss=https://accounts.google.com&${token}&scope=${DRIVE_SCOPE}`, 'S')).toEqual(ok);
+    expect(readLogin(`#scope=email ${DRIVE_SCOPE}&state=S&${token}&authuser=0&prompt=consent`, 'S')).toEqual(ok);
+    expect(readLogin(`#state=S&iss=https://evil.example&${token}&scope=${DRIVE_SCOPE}`, 'S')).toEqual({ ok: false, why: 'failed' });
+    expect(readLogin('#state=S&error_subtype=access_denied&error=interaction_required', 'S')).toEqual({ ok: false, why: 'failed' });
+  });
   it('une adresse de l’appli n’est pas une réponse', () => {
-    for (const h of ['', '#/', '#/runs', '#/exercises/access_token=1', '#/history/a&error=1']) expect(readLogin(h, 'S'), h).toBeNull();
+    for (const h of ['', '#', '#/', '#/runs', '#runs', '#/exercises/access_token=1', '#/history/a&error=1']) expect(readLogin(h, 'S'), h).toBeNull();
   });
   it('refuse une réponse non demandée, tordue, ou sans l’accès coché', () => {
     expect(readLogin(answer(), null)).toEqual({ ok: false, why: 'failed' });

@@ -90,6 +90,27 @@ describe('sauvegarde Google Drive', () => {
     expect(await screen.findByText(/athlete@example\.com/)).toBeInTheDocument();
   });
 
+  it('Android : l’appli est restée ouverte derrière Google, seul l’adresse change', async () => {
+    const repo = await athlete();
+    const user = userEvent.setup();
+    mount(repo, '#/settings');
+    await user.click(await screen.findByRole('button', { name: 'Connect Google Drive' }));
+    const state = new URL(left[0]!).searchParams.get('state')!;
+    window.location.hash = `#state=${state}&iss=https://accounts.google.com&access_token=ya29.abcdefghijkl&token_type=Bearer&expires_in=3599&scope=${DRIVE_SCOPE}`;
+    expect(await screen.findByText(/athlete.*Last one/)).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/settings');
+    expect(drive.files).toHaveLength(1);
+  });
+
+  it('Android : connecté dans une autre fenêtre, l’écran resté derrière se met à jour au retour', async () => {
+    const repo = await athlete();
+    mount(repo, '#/settings');
+    await screen.findByRole('button', { name: 'Connect Google Drive' });
+    await repo.setSetting('drive', { device: 'd', email: 'athlete@example.com', lastAt: new Date().toISOString(), seenId: null });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByText(/athlete.*Last one/)).toBeInTheDocument();
+  });
+
   it('refus chez Google : un message, rien n’est branché', async () => {
     const repo = await athlete();
     const user = userEvent.setup();
@@ -99,7 +120,8 @@ describe('sauvegarde Google Drive', () => {
     window.location.hash = `#error=access_denied&state=${new URL(left[0]!).searchParams.get('state')}`;
     welcomeBack();
     mount(repo, window.location.hash);
-    expect(await screen.findByText('Google Drive was not connected.')).toBeInTheDocument();
+    expect((await screen.findAllByText(/Google Drive was not connected\./)).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('alert').some((x) => x.closest('section')?.getAttribute('aria-label') === 'Google Drive')).toBe(true);
     expect(await repo.getSetting('drive', null)).toBeNull();
     expect(drive.calls).toEqual([]);
   });
