@@ -1,8 +1,8 @@
 /** Connexion Google sans serveur : on quitte l'appli un instant, Google renvoie ici un accès d'une heure. */
 import { isClientId, loginUrl, readLogin } from '../../domain/cloud';
 
-/** Identifiant public de l'appli chez Google (console Google Cloud, « application Web »). Vide : la sauvegarde Drive n'est pas proposée. */
-const CLIENT_ID = '';
+/** Identifiant public de l'appli chez Google (console Google Cloud, « application Web »). Son adresse de retour autorisée est celle du site en ligne. */
+const CLIENT_ID = '855210100975-rjvf99rcrb14gpa274fet8a7e3p2nalr.apps.googleusercontent.com';
 export const clientId = (): string | null => {
   const id = import.meta.env.VITE_GOOGLE_CLIENT_ID || CLIENT_ID;
   return isClientId(id) ? id : null;

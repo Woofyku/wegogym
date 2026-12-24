@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setLang } from '../../src/i18n';
 import type { Repo } from '../../src/data/repo';
 import { DRIVE_SCOPE } from '../../src/domain/cloud';
-import { dropToken, page, takeArrival, welcomeBack } from '../../src/ui/lib/google';
+import { clientId, dropToken, page, takeArrival, welcomeBack } from '../../src/ui/lib/google';
 import { todayISO } from '../../src/ui/lib/time';
 import { answerDrive, fakeDrive, type FakeDrive } from '../helpers/drive';
 import { stuckBackup } from '../helpers/stuck';
@@ -67,12 +67,13 @@ async function connect(repo: Repo) {
 }
 
 describe('sauvegarde Google Drive', () => {
-  it('sans identifiant Google, rien n’est proposé', async () => {
+  it('l’appli en ligne a son vrai identifiant ; un identifiant abîmé ne propose rien', async () => {
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+    expect(clientId()).toMatch(/^855210100975-/);
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'abc');
     mount(await empty(), '#/settings');
     await screen.findByText('Export a backup');
-    // l'identifiant du code, s'il existe, prend le relais : on ne vérifie que l'absence de départ chez Google
-    expect(left).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Connect Google Drive' })).toBeNull();
   });
 
   it('se connecte, envoie tout, et le jeton ne traîne ni dans l’adresse ni dans la base', async () => {
