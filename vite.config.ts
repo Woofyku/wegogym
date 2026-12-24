@@ -4,9 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const testing = !!process.env.VITEST;
 
-// la CSP du build interdit tout ce qui n'est pas de l'appli, sauf les deux services des repas (Claude si l'utilisateur a mis sa clé, Open Food Facts quand il scanne)
+// la CSP du build interdit tout ce qui n'est pas de l'appli, sauf les deux services des repas (Claude si l'utilisateur a mis sa clé, Open Food Facts quand il scanne) et Google Drive s'il l'a branché
 const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org https://images.openfoodfacts.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org https://images.openfoodfacts.org https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
 
 export default defineConfig({
   // chemins relatifs : l'appli marche à la racine comme dans un sous-dossier (GitHub Pages)

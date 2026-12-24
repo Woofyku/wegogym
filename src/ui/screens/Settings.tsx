@@ -5,6 +5,7 @@ import { docxToText } from '../../data/docx';
 import { importNotebooks } from '../../domain/import/cleanup';
 import type { ImportInput, ImportResult } from '../../domain/import/importer';
 import { AiSettings } from '../AiSettings';
+import { CloudSettings } from '../Cloud';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { Icon } from '../icons';
 import { go, href } from '../router';
@@ -72,6 +73,7 @@ export function Settings() {
         </div>
       </section>
       <a className="card row between" href={href('home')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="home" /><b>{t('My home screen')}</b></span><Icon name="chevron" size={18} /></a>
+      <CloudSettings />
       <AiSettings />
       <section className="card flush divided">
         <a className="list-row" href={href('import')}><Icon name="upload" /><span className="meta"><span className="name">{t('Import notebooks')}</span><br /><span className="sub">{t('Word (.docx) or text files')}</span></span><Icon name="chevron" size={18} /></a>
@@ -81,7 +83,7 @@ export function Settings() {
         <div className="list-row" style={{ cursor: 'default' }}><Icon name="shield" /><span className="meta"><span className="name">{t('Protected storage')}</span><br /><span className="sub">{safe ? t('On: the phone will not clear your workouts') : t('Not granted by the browser yet')}</span></span>{safe === false && <button type="button" className="btn sm" onClick={async () => { const ok = await protectStorage(); setSafe(ok); if (!ok) toast(t('The browser said no for now. Installing the app on your home screen helps.'), true); }}>{t('Turn on')}</button>}</div>
         <input ref={fileRef} type="file" accept="application/json,.json,text/plain,.txt" hidden aria-label={t('Backup file')} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </section>
-      <p className="muted small" style={{ margin: 0 }}>{data.exercises.length} {t('exercises')} · {data.playlists.length} {t('playlists')} · {data.sessions.length} {t('workouts. Your data stays on this phone.')} <a className="link" href={`${import.meta.env.BASE_URL}models/LICENSE.txt`}>{t('3D models licence')}</a></p>
+      <p className="muted small" style={{ margin: 0 }}>{data.exercises.length} {t('exercises')} · {data.playlists.length} {t('playlists')} · {data.sessions.length} {data.settings.drive ? t('workouts') : t('workouts. Your data stays on this phone.')} <a className="link" href={`${import.meta.env.BASE_URL}models/LICENSE.txt`}>{t('3D models licence')}</a></p>
       <button type="button" className="btn big danger" onClick={() => setWipe(true)}><Icon name="trash" size={18} /> {t('Delete all my data')}</button>
       {backup.sheet}
       {pending !== null && (

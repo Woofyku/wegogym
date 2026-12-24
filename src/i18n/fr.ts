@@ -1,5 +1,28 @@
 /** Textes français de l'interface (clé = texte anglais affiché dans l'autre langue). */
 export const FR = {
+  // ---- sauvegarde Google Drive ----
+  'Google Drive cannot be reached. Check your connection.': 'Google Drive est injoignable. Vérifie ta connexion.',
+  'Google asks you to sign in again.': 'Google demande de te reconnecter.',
+  'Your Google Drive is full.': 'Ton Google Drive est plein.',
+  'Google Drive is not turned on for this app yet.': "Google Drive n'est pas encore activé pour cette appli.",
+  'Google Drive did not accept this. Try again later.': 'Google Drive a refusé. Réessaie plus tard.',
+  'Google Drive was not connected.': "Google Drive n'a pas été connecté.",
+  'Google Drive': 'Google Drive',
+  'Saved to Google Drive': 'Sauvegardé dans Google Drive',
+  'No backup in your Google Drive yet.': 'Aucune sauvegarde dans ton Google Drive.',
+  'Restore from Google Drive': 'Restaurer depuis Google Drive',
+  'A backup is already in your Drive': 'Une sauvegarde est déjà dans ton Drive',
+  'Keep only what is on this phone': 'Garder seulement ce téléphone',
+  Disconnect: 'Déconnecter',
+  'Nothing saved yet': 'Rien de sauvegardé',
+  'Saving…': 'Envoi…',
+  'Save now': 'Sauvegarder',
+  Restore: 'Restaurer',
+  'Your backups go to a private folder in your own Drive. The app sees nothing else there.': "Tes sauvegardes vont dans un dossier privé de ton Drive. L'appli n'y voit rien d'autre.",
+  'Connect Google Drive': 'Connecter Google Drive',
+  'Disconnect Google Drive?': 'Déconnecter Google Drive ?',
+  'Your backups stay in your Drive. This phone stops sending new ones.': "Tes sauvegardes restent dans ton Drive. Ce téléphone n'en envoie plus.",
+  'Save to Google Drive': 'Sauvegarder dans Google Drive',
   // ---- objectif de course, séance courte, échauffement, semaine légère, force ----
   'Race goal': 'Objectif de course',
   'Set a race goal': 'Me fixer un objectif de course',

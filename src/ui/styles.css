@@ -428,7 +428,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .hbar span:last-child { text-align: right; color: var(--soft); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .reminder { display: flex; flex-direction: column; gap: 10px; }
-.reminder .row .btn { flex: 1; }
+.reminder .row .btn, .reminder-row .btn { flex: 1; }
 
 /* bilan de la semaine, stagnation, accueil à la main */
 .week-tip { display: flex; flex-direction: column; gap: 4px; font-size: 18px; border-color: var(--ac); }

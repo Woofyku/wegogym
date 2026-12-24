@@ -26,6 +26,8 @@ import { RunSheet } from '../Run';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
+import { CloudReminder } from '../Cloud';
+import { clientId } from '../lib/google';
 import { useStore } from '../store';
 import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, weekRange, weekdayShort } from '../lib/time';
 
@@ -45,7 +47,8 @@ export function Home() {
 
   const start = useStartWorkout();
   const backup = useBackup();
-  const unsaved = backupDue(data.sessions, data.meals, data.settings.backup, nowISO());
+  // branché à Drive : c'est son rappel à lui qui compte
+  const unsaved = data.settings.drive && clientId() ? null : backupDue(data.sessions, data.meals, data.settings.backup, nowISO());
   const weight = bodyStat(data.body, 'weight');
   const allStuck = useMemo(() => plateaus({ ...data, sessions: history, today }), [data, history, today]);
   const light = isLightWeek(data.plan, today);
@@ -263,6 +266,7 @@ export function Home() {
         </section>
       </header>
 
+      <CloudReminder />
       {unsaved && (
         <section className="card reminder" aria-label={t('Backup reminder')}>
           <span className="row"><span style={{ color: 'var(--ac)', display: 'flex' }}><Icon name="shield" size={24} /></span><b>{[unsaved.workouts > 0 && tn(unsaved.workouts, '{0} workout', '{0} workouts'), unsaved.meals > 0 && tn(unsaved.meals, '{0} meal', '{0} meals')].filter(Boolean).join(` ${t('and')} `)} {t('not backed up yet')}</b></span>

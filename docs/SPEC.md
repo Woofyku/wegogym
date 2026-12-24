@@ -7,7 +7,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Sujet | Décision |
 |---|---|
 | Plateforme | PWA installable, fonctionne hors-ligne |
-| Données | Local d'abord (IndexedDB). Export/import JSON. Synchro cloud : plus tard |
+| Données | Local d'abord (IndexedDB). Export/import JSON. Sauvegarde facultative dans le Google Drive de l'utilisateur, sans serveur |
 | Import | **Premier lancement : les 7 carnets embarqués sont importés automatiquement** (une seule fois, `src/seed.ts`) ; import manuel toujours possible. Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
 | `+` | **Supprimé** : plus de poids poulie. Un `+` dans un carnet reste seulement dans la note de la série |
 | Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg de 10 à 50 kg, `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
@@ -30,6 +30,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Scan | Code-barres EAN-13, EAN-8, UPC-A par la caméra (lecteur du téléphone, sinon ZXing embarqué) ou numéro tapé ; fiche Open Food Facts (nom, marque, Nutri-Score, NOVA, ingrédients, photo). Déjà scanné : sans réseau. Inconnu : photo de l'étiquette |
 | Compléments | Créatine et shaker de whey, oui ou non par jour ; un toucher sur l'accueil, semaine modifiable dans le journal |
 | Protection des données | L'appli demande au navigateur un stockage **persistant** dès la première séance ; **envoi en un geste** par le menu de partage du téléphone (Drive, iCloud, mail ; en `.txt` quand le navigateur refuse le `.json`, sinon téléchargement) ; rappel sur l'accueil à partir de 3 séances ou 10 repas non sauvegardés (et 14 jours après la dernière sauvegarde), « Later » = 7 jours |
+| Google Drive | Facultatif (Réglages). Connexion par redirection Google (`response_type=token`), **sans serveur ni secret** ; accès au seul **dossier privé de l'appli** (`drive.appdata`), valable une heure et gardé en `sessionStorage`. Envoi seul à la fin d'une séance si l'accès est valable, sinon rappel et **un appui** (accueil, récap de séance). **5 versions** gardées. Une version venue d'un autre téléphone ou d'avant une réinstallation n'est **jamais écrasée sans demander** : fusionner, remplacer ou garder ce téléphone. Identifiant public dans `src/ui/lib/google.ts` ; tant qu'il est vide, rien n'est affiché (`cloud.ts`, `drive.ts`, `Cloud.tsx`) |
 | Raccourcis | Appui long sur l'icône (Android) : **Start workout** (`#/start` : reprend, sinon lance la séance prévue, sinon ouvre les playlists), **Log a meal** et **Log body weight** |
 | Notation des séries | **Affichage** : un tableau à deux colonnes **Reps** et **Weight kg** (poids en large, violet), repère à gauche (**W** warm-up, **D** drop set, numéro = série de travail), icônes modifier / supprimer à droite ; sur une ligne, `12 × 45`. **Lecture** des carnets : le parseur lit toujours `reps xpoids` (`12 x45`). Jamais de `*` |
 | Alternative `OR` | **Référence seulement** : elle ne fait jamais partie de la séance ni du nombre d'exos, on peut juste y basculer. Chaque exo d'un créneau peut porter des **séries de référence** (type, reps, poids, nom facultatif), reprises du carnet à l'import. Choisie parmi les exos existants ; la première est l'alternative par défaut |
@@ -155,6 +156,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 10. ✅ Annuler une séance ; courses : cardio égal, 5 et 10 km, régularité, lendemain de jambes, chaussures
 11. ✅ Objectif de course, séance courte, échauffement calculé, semaine légère, force selon le poids
 12. ✅ Graphiques revus : escalier de records, tendance, dates réelles, lecture au doigt, barres avec valeurs
+13. ✅ Sauvegarde Google Drive (en attente de l'identifiant Google)
 
 ## 8. Questions ouvertes
 

@@ -2,6 +2,7 @@ import { looksLikeKey } from '../../data/claude';
 import type { Repo } from '../../data/repo';
 import { AI_MODELS, type AiModel } from '../../domain/meal-ai';
 import { isLang, phoneLang, setLang, type Lang } from '../../i18n';
+import { readDrive, type DriveState } from '../../domain/cloud';
 import type { BackupState } from '../../domain/backup-reminder';
 import { readLayout, type HomeLayout } from '../../domain/home-layout';
 
@@ -20,6 +21,8 @@ export interface Settings {
   home: HomeLayout;
   /** Dernier « Pas maintenant » à la semaine légère. */
   lightSnoozedAt: string | null;
+  /** Sauvegarde dans le Google Drive ; null = pas branchée. */
+  drive: DriveState | null;
 }
 
 export type Theme = 'light' | 'dark' | 'auto';
@@ -28,7 +31,7 @@ const isTheme = (x: unknown): x is Theme => THEMES.includes(x as Theme);
 
 export const REST_CHOICES: readonly number[] = [60, 90, 120, 180, 240];
 
-const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt' };
+const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt', drive: 'drive' };
 
 function readAi(x: unknown): Settings['ai'] {
   const a = (typeof x === 'object' && x !== null ? x : {}) as Partial<Settings['ai']>;
@@ -37,8 +40,8 @@ function readAi(x: unknown): Settings['ai'] {
 }
 
 export async function loadSettings(repo: Repo): Promise<Settings> {
-  const [rest, bars, backup, language, theme, ai, home, light] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null), repo.getSetting<unknown>(KEYS.ai, null), repo.getSetting<unknown>(KEYS.home, null), repo.getSetting<unknown>(KEYS.lightSnoozedAt, null)]);
-  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light', ai: readAi(ai), home: readLayout(home), lightSnoozedAt: typeof light === 'string' && !Number.isNaN(Date.parse(light)) ? light : null };
+  const [rest, bars, backup, language, theme, ai, home, light, drive] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null), repo.getSetting<unknown>(KEYS.ai, null), repo.getSetting<unknown>(KEYS.home, null), repo.getSetting<unknown>(KEYS.lightSnoozedAt, null), repo.getSetting<unknown>(KEYS.drive, null)]);
+  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light', ai: readAi(ai), home: readLayout(home), lightSnoozedAt: typeof light === 'string' && !Number.isNaN(Date.parse(light)) ? light : null, drive: readDrive(drive) };
 }
 
 export async function storeSettings(repo: Repo, patch: Partial<Settings>): Promise<void> {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { CloudProvider } from './Cloud';
 import { BottomNav, Toasts } from './components';
 import { paintStatusBar } from './lib/settings';
 import { useRoute } from './router';
@@ -102,8 +103,10 @@ export function App() {
   }
   return (
     <div className="app" key={language}>
-      <main>{screen}</main>
-      {nav !== null && <BottomNav current={nav} />}
+      <CloudProvider>
+        <main>{screen}</main>
+        {nav !== null && <BottomNav current={nav} />}
+      </CloudProvider>
       <Toasts />
     </div>
   );

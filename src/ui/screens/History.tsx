@@ -5,6 +5,7 @@ import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { addDays } from '../../domain/planning';
 import type { Session } from '../../domain/types';
+import { CloudReminder } from '../Cloud';
 import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
@@ -125,6 +126,7 @@ export function SessionDetail({ id }: { id: string }) {
         <div><b>{tons(r.volume)}</b><span>{t('volume')}</span></div>
       </section>
       </header>
+      {s.source === 'app' && s.endedAt !== null && (data.settings.drive?.lastAt ?? '') < s.endedAt && <CloudReminder />}
       {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% {t('volume vs')} {dayMonth(r.vsPrevious.date)}</p>}
       {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
       {r.records.length > 0 && (

@@ -4,11 +4,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import { SEED_NOTEBOOKS } from './seed';
+import { welcomeBack } from './ui/lib/google';
 import { applyLastLook } from './ui/lib/settings';
 import { StoreProvider } from './ui/store';
 import { checkOnReturn, reloadWhenIdle } from './update';
 
 applyLastLook();
+welcomeBack();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider seed={SEED_NOTEBOOKS}>

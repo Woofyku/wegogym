@@ -43,7 +43,7 @@ describe('analyse statique du code source', () => {
   it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
       // seule exception : le lecteur 3D lit les fichiers de modèles livrés avec l'appli (voir le test suivant)
-      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts')].includes(relative(SRC, f))) continue;
+      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts')].includes(relative(SRC, f))) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
@@ -63,8 +63,8 @@ describe('analyse statique du code source', () => {
       const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       const urls = code.match(/https?:\/\/[^\s'"`)]+/g) ?? [];
       const allowed = urls.filter((u) => !/^https?:\/\/(www\.w3\.org|localhost)/.test(u));
-      // les deux seules adresses de l'appli : Open Food Facts (scan) et le lien pour créer sa clé
-      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'] };
+      // les seules adresses de l'appli : Open Food Facts (scan), le lien pour créer sa clé, Google (sauvegarde Drive)
+      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'], [join('domain', 'cloud.ts')]: ['https://www.googleapis.com/auth/drive.appdata', 'https://accounts.google.com/o/oauth2/v2/auth'], [join('data', 'drive.ts')]: ['https://www.googleapis.com'] };
       expect(allowed, relative(SRC, f)).toEqual(known[relative(SRC, f)] ?? []);
     }
   });
@@ -76,9 +76,18 @@ describe('analyse statique du code source', () => {
     expect(using(/sk-ant-[\w-]{8,}/)).toEqual([]);
   });
 
-  it('la CSP n’ouvre que les services des repas', () => {
+  it('la CSP n’ouvre que les services des repas et Google Drive', () => {
     const csp = readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8').match(/connect-src ([^;]+);/)![1]!;
-    expect(csp.split(' ')).toEqual(["'self'", 'https://api.anthropic.com', 'https://world.openfoodfacts.org', 'https://images.openfoodfacts.org']);
+    expect(csp.split(' ')).toEqual(["'self'", 'https://api.anthropic.com', 'https://world.openfoodfacts.org', 'https://images.openfoodfacts.org', 'https://www.googleapis.com']);
+  });
+
+  it('Google Drive : le seul dossier privé de l’appli, jamais le jeton dans la base ou une sauvegarde', () => {
+    const scopes = all.flatMap((f) => readFileSync(f, 'utf8').match(/auth\/drive[\w.]*/g) ?? []);
+    expect(scopes).toEqual(['auth/drive.appdata']);
+    const google = readFileSync(join(SRC, 'ui', 'lib', 'google.ts'), 'utf8');
+    expect(google).toContain('sessionStorage.setItem(TOKEN');
+    expect(google).not.toMatch(/localStorage\.setItem\(TOKEN/);
+    expect(all.filter((f) => /client_secret/.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 
   it('le partage reçu ne quitte pas le téléphone : le service worker le range, sans aucun appel', () => {

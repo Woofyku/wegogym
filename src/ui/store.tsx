@@ -39,6 +39,8 @@ export interface Store {
   /** Séance en cours, s'il y en a une. */
   active: Session | null;
   reload: () => Promise<void>;
+  /** Attend que les séances modifiées soient vraiment écrites en base. */
+  settled: () => Promise<void>;
   /** Remplace une séance en mémoire tout de suite et l'enregistre (écriture en file, dans l'ordre). */
   commitSession: (s: Session) => Promise<void>;
   /** Efface une séance, après les écritures en attente : elle ne peut pas réapparaître. */
@@ -83,6 +85,8 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     await queue.current;
     setData(await load());
   }, [load]);
+
+  const settled = useCallback(async () => { await queue.current; }, []);
 
   useEffect(() => {
     let live = true;
@@ -163,6 +167,6 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = data.sessions.filter(isFinished);
   const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, commitSession, dropSession, saveSettings, toast, toasts };
+  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
