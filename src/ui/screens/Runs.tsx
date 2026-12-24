@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { addDays } from '../../domain/planning';
 import { paceSec, paceTrend, runRecords, weeklyKm } from '../../domain/runs';
 import type { Run } from '../../domain/types';
+import { WeekBars } from '../Chart';
 import { BackButton, Empty } from '../components';
 import { Icon } from '../icons';
 import { clock } from '../lib/rest';
@@ -30,7 +31,6 @@ export function Runs() {
   const trend = useMemo(() => paceTrend(runs, today), [runs, today]);
   const best = useMemo(() => runRecords(runs), [runs]);
   const weeks = useMemo(() => weeklyKm(runs, today), [runs, today]);
-  const max = Math.max(1, ...weeks.map((w) => w.km));
   const cur = weeks.find((w) => w.weekStart === week) ?? weeks.at(-1)!;
   const view = sheet && typeof sheet === 'object' && 'view' in sheet ? runs.find((r) => r.id === sheet.view) : undefined;
   const open = (r: Run) => setSheet({ view: r.id });
@@ -57,9 +57,7 @@ export function Runs() {
       {weeks.some((w) => w.km > 0) && (
         <section className="card" aria-label={t('Kilometres per week')}>
           <div className="sep-title" style={{ marginBottom: 12 }}>{t('Kilometres per week')}</div>
-          <div className="bars">
-            {weeks.map((w) => <button key={w.weekStart} type="button" className={w === cur ? 'cur' : ''} style={{ height: `${Math.max(4, (w.km / max) * 100)}%` }} aria-label={t('Week of {0}: {1}', weekRange(w.weekStart, addDays(w.weekStart, 6)), `${dec(w.km)} km`)} onClick={() => setWeek(w.weekStart)} />)}
-          </div>
+          <WeekBars weeks={weeks.map((w) => ({ start: w.weekStart, value: w.km, text: dec(w.km), say: t('Week of {0}: {1}', weekRange(w.weekStart, addDays(w.weekStart, 6)), `${dec(w.km)} km`) }))} current={cur.weekStart} onPick={setWeek} />
           <div className="row between small muted" style={{ marginTop: 10 }}><span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))}</span><span>{tn(cur.runs, '{0} run', '{0} runs')} · {t('{0} km', dec(cur.km))}</span></div>
         </section>
       )}

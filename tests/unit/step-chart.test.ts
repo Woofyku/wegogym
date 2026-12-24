@@ -31,19 +31,17 @@ describe('graphique à échelons', () => {
     expect(m.points.map((p) => p.isNew)).toEqual([false, false, true, false, true]);
   });
 
-  it('repères de mois : le 1er de chaque mois traversé, avec le mois du début si le premier repère est loin', () => {
-    const m = stepChartModel({ points: [P('2026-01-05', 27), P('2026-03-20', 45)], steps: STACK_STEPS, goalKg: null })!;
-    expect(m.months.map((x) => x.label)).toEqual(['JAN', 'FEB', 'MAR']);
-    expect(m.months[0]!.x).toBe(0);
-    expect(m.months[1]!.x).toBeGreaterThan(0);
+  it('repères de dates : des mois sur une longue période, le premier et le dernier jour sur une courte', () => {
+    const m = stepChartModel({ points: [P('2026-01-05', 27), P('2026-04-20', 45)], steps: STACK_STEPS, goalKg: null })!;
+    expect(m.ticks.map((x) => x.date)).toEqual(['2026-02-01', '2026-03-01', '2026-04-01']);
     const w = stepChartModel({ points: [P('2026-01-30', 27), P('2026-02-05', 32)], steps: STACK_STEPS, goalKg: null })!;
-    expect(w.months.map((x) => x.label)).toEqual(['JAN', 'FEB']);
+    expect(w.ticks.map((x) => x.date)).toEqual(['2026-01-30', '2026-02-05']);
   });
 
-  it('séances sans date : l’axe suit l’ordre des séances, sans repères de mois', () => {
+  it('séances sans date : l’axe suit l’ordre des séances, sans repères de dates', () => {
     const m = stepChartModel({ points: [P(null, 27, 1), P(null, 32, 2), P(null, 36, 3)], steps: STACK_STEPS, goalKg: null })!;
     expect(m.timeBased).toBe(false);
-    expect(m.months).toEqual([]);
+    expect(m.ticks).toEqual([]);
     expect(m.points.map((p) => p.x)).toEqual([0, 0.5, 1]);
   });
 

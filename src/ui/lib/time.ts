@@ -28,6 +28,8 @@ export const dayMonth = (iso: string): string => {
   const { d, m } = parts(iso);
   return fr() ? `${d === 1 ? '1er' : d} ${mon(m)}` : `${mon(m)} ${d}`;
 };
+/** Repère sous une courbe : « 12 mars », « mars » ou « 2027 ». */
+export const tickText = (tick: { date: string; kind: 'day' | 'month' | 'year' }): string => (tick.kind === 'day' ? dayMonth(tick.date) : tick.kind === 'year' ? tick.date.slice(0, 4) : mon(parts(tick.date).m));
 /** « WED 18 » */
 export const dayLabel = (iso: string): string => `${weekdayShort(iso).toUpperCase()} ${parts(iso).d}`;
 /** « Mar 9 – 15 » ou « Feb 28 – Mar 6 » ; en français « 9 – 15 mars » */

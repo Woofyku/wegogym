@@ -50,6 +50,14 @@ for (const theme of ['Light', 'Night']) {
       await expect(page.getByRole('region', { name: 'Strength for your weight' })).toBeVisible();
       await noViolation(page, at);
     }
+    // la courbe se lit au doigt et au clavier
+    const curve = page.getByRole('region', { name: 'Progress chart' }).getByRole('slider');
+    const last = await curve.getAttribute('aria-valuemax');
+    await expect(curve).toHaveAttribute('aria-valuenow', last!);
+    await curve.click({ position: { x: 36, y: 60 } });
+    await expect(curve).toHaveAttribute('aria-valuenow', '1');
+    await curve.press('End');
+    await expect(curve).toHaveAttribute('aria-valuenow', last!);
     expect(net.errors).toEqual([]);
     expect(net.external).toEqual([]);
   });

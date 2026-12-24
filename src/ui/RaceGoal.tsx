@@ -1,7 +1,9 @@
 import { t, tn, type Key } from '../i18n';
 import { useMemo, useState } from 'react';
+import { dateTicks, dayNumber, niceLevels } from '../domain/chart';
 import { parseRaceTime, RACE_KM, raceProgress, setRaceGoal, type RaceProgress } from '../domain/race-goal';
 import type { RaceGoal } from '../domain/types';
+import { Plot } from './Chart';
 import { Sheet } from './components';
 import { Icon } from './icons';
 import { clock } from './lib/rest';
@@ -55,42 +57,28 @@ export function RaceGoalCard() {
   );
 }
 
-const W = 340;
-const H = 160;
-const PAD = { l: 52, r: 12, t: 18, b: 24 };
-
 /** Temps estimé à la fin de chaque semaine, et la ligne de l'objectif. Plus haut = plus rapide. */
 function GoalChart({ p }: { p: RaceProgress }) {
   const [sel, setSel] = useState<string | null>(null);
   const pts = p.points;
   if (pts.length < 2) return null;
-  const all = [...pts.map((x) => x.seconds), p.goal.seconds];
-  const step = [30, 60, 120, 300, 600, 1200].find((s) => (Math.max(...all) - Math.min(...all)) / s <= 4) ?? 3600;
-  const lo = Math.floor(Math.min(...all) / step) * step;
-  const hi = Math.max(lo + step, Math.ceil(Math.max(...all) / step) * step);
-  const levels = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
-  const day = (iso: string): number => Date.parse(iso) / 86_400_000;
-  const [x0, x1] = [day(pts[0]!.date), day(pts.at(-1)!.date)];
-  const X = (d: string): number => PAD.l + ((day(d) - x0) / (x1 - x0)) * (W - PAD.l - PAD.r);
-  const Y = (v: number): number => PAD.t + ((v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const levels = niceLevels([...pts.map((x) => x.seconds), p.goal.seconds], [30, 60, 120, 300, 600, 1200, 3600]);
+  const [lo, hi] = [levels[0]!, levels.at(-1)!];
+  const [start, end] = [pts[0]!.date, pts.at(-1)!.date];
+  const yOf = (v: number): number => (hi - v) / (hi - lo);
+  const points = pts.map((x) => ({ id: x.date, x: (dayNumber(x.date) - dayNumber(start)) / (dayNumber(end) - dayNumber(start)), y: yOf(x.seconds), say: `${dayMonth(x.date)}: ${time(x.seconds)}` }));
+  const long = hi >= 3600;
   const cur = pts.find((x) => x.date === sel) ?? pts.at(-1)!;
   return (
     <div>
       <div className="row between" style={{ marginBottom: 6 }}><b className="small">{t('Week after week')}</b><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{time(cur.seconds)}</span></span></div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t('Estimated time, from {0} to {1}, goal {2}', time(pts[0]!.seconds), time(pts.at(-1)!.seconds), time(p.goal.seconds))}>
-        {levels.map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(v)} y2={Y(v)} /><text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{time(v)}</text></g>)}
-        <line className="goal" x1={PAD.l} x2={W - PAD.r} y1={Y(p.goal.seconds)} y2={Y(p.goal.seconds)} />
-        <text className="wl" x={PAD.l + 4} y={Y(p.goal.seconds) - 5}>{t('GOAL')}</text>
-        <text x={PAD.l} y={H - 6}>{dayMonth(pts[0]!.date)}</text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end">{dayMonth(pts.at(-1)!.date)}</text>
-        <path className="line" d={pts.map((x, i) => `${i ? 'L' : 'M'}${X(x.date).toFixed(1)},${Y(x.seconds).toFixed(1)}`).join(' ')} />
-        {pts.map((x) => (
-          <g key={x.date}>
-            <circle className={x === cur ? 'new' : 'pt'} cx={X(x.date)} cy={Y(x.seconds)} r={x === cur ? 6 : 3.5} />
-            <circle cx={X(x.date)} cy={Y(x.seconds)} r="12" fill="transparent" tabIndex={0} role="button" aria-label={`${dayMonth(x.date)}: ${time(x.seconds)}`} style={{ cursor: 'pointer' }} onClick={() => setSel(x.date)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(x.date)} />
-          </g>
-        ))}
-      </svg>
+      <Plot
+        label={t('Estimated time, from {0} to {1}, goal {2}', time(pts[0]!.seconds), time(pts.at(-1)!.seconds), time(p.goal.seconds))}
+        points={points} line={points} dots={[]} left={long ? 54 : 44}
+        levels={levels.map((v) => ({ y: yOf(v), text: time(v) }))} ticks={dateTicks(start, end)}
+        goal={{ y: yOf(p.goal.seconds), text: t('Goal {0}|chart', time(p.goal.seconds)) }}
+        selected={cur.date} onSelect={setSel}
+      />
     </div>
   );
 }

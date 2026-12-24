@@ -1,6 +1,7 @@
 import { dec, t, tn, tr } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readRunFile } from '../data/strava';
+import { dateTicks, dayNumber, niceLevels, trendLine } from '../domain/chart';
 import { setWeeklyRuns } from '../domain/planning';
 import { newRun, paceSec, updateRun } from '../domain/runs';
 import { fitness, legDays, pacing } from '../domain/run-insights';
@@ -8,6 +9,7 @@ import { linkShoes, usualShoe } from '../domain/shoes';
 import { mergeRuns, type ImportedRun } from '../domain/strava';
 import { addDays } from '../domain/planning';
 import type { Run } from '../domain/types';
+import { DotKey, LineKey, Plot } from './Chart';
 import { ConfirmSheet, Sheet } from './components';
 import { Icon } from './icons';
 import { clock } from './lib/rest';
@@ -181,12 +183,9 @@ export function RunImportSheet({ file, onClose }: { file: File | null; onClose: 
   );
 }
 
-const W = 340;
-const H = 180;
-const PAD = { l: 40, r: 14, t: 16, b: 24 };
 const SHOWN = 40;
 
-/** Allure de chaque course, la plus rapide en haut, telle quelle ou ramenée au même cœur. On touche un point pour lire la course. */
+/** Allure de chaque course, la plus rapide en haut, telle quelle ou ramenée au même cœur. On glisse le doigt pour lire chaque course. */
 export function PaceChart({ runs, onOpen }: { runs: readonly Run[]; onOpen: (r: Run) => void }) {
   const plain = useMemo(() => runs.flatMap((r) => { const p = paceSec(r); return p === null ? [] : [{ r, p }]; }).sort((a, b) => a.r.date.localeCompare(b.r.date)).slice(-SHOWN), [runs]);
   const fit = useMemo(() => fitness(runs, todayISO()), [runs]);
@@ -196,12 +195,13 @@ export function PaceChart({ runs, onOpen }: { runs: readonly Run[]; onOpen: (r: 
   const [sel, setSel] = useState<string | null>(null);
   if (pts.length < 2) return null;
   const p = pts.map((x) => x.p);
-  const step = [15, 30, 60, 120, 300, 600].find((s) => (Math.max(...p) - Math.min(...p)) / s <= 4) ?? 1200;
-  const lo = Math.floor(Math.min(...p) / step) * step;
-  const hi = Math.max(lo + step, Math.ceil(Math.max(...p) / step) * step);
-  const levels = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
-  const X = (i: number): number => PAD.l + (i / (pts.length - 1)) * (W - PAD.l - PAD.r);
-  const Y = (v: number): number => PAD.t + ((v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const levels = niceLevels(p, [5, 10, 15, 30, 60, 120, 300, 600, 1200]);
+  const [lo, hi] = [levels[0]!, levels.at(-1)!];
+  const yOf = (v: number): number => (hi - v) / (hi - lo); // la plus rapide en haut
+  const [start, end] = [pts[0]!.r.date, pts.at(-1)!.r.date];
+  const span = dayNumber(end) - dayNumber(start);
+  const points = pts.map((x, i) => ({ id: x.r.id, x: span > 0 ? (dayNumber(x.r.date) - dayNumber(start)) / span : i / (pts.length - 1), y: yOf(x.p), say: `${dayMonth(x.r.date)}: ${clock(x.p)} /km` }));
+  const trend = trendLine(pts.map((x) => ({ date: x.r.date, value: x.p })));
   const cur = pts.find((x) => x.r.id === sel) ?? pts.at(-1)!;
   return (
     <section className="card" aria-label={t('Pace chart')}>
@@ -215,18 +215,13 @@ export function PaceChart({ runs, onOpen }: { runs: readonly Run[]; onOpen: (r: 
         {!fit ? <h2 className="sep-title">{t('Pace')}</h2> : <b className="small">{equal && fit.change !== null && (fit.change === 0 ? t('no change') : fit.change < 0 ? t('{0} s faster', -fit.change) : t('{0} s slower', fit.change))}</b>}
         <button type="button" className="link" aria-live="polite" onClick={() => onOpen(cur.r)}><span className="muted small">{dayMonth(cur.r.date)} · {t('{0} km', dec(cur.r.distanceKm!))}</span> <span className="wt">{clock(cur.p)}</span> <span className="muted small">/km</span></button>
       </div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t('Pace of {0} runs, from {1} to {2} per kilometre', pts.length, clock(p[0]!), clock(p.at(-1)!))}>
-        {levels.map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(v)} y2={Y(v)} /><text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{clock(v)}</text></g>)}
-        <text x={PAD.l} y={H - 6}>{dayMonth(pts[0]!.r.date)}</text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end">{dayMonth(pts.at(-1)!.r.date)}</text>
-        <path className="line" d={pts.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x.p).toFixed(1)}`).join(' ')} />
-        {pts.map((x, i) => (
-          <g key={x.r.id}>
-            <circle className={x === cur ? 'new' : 'pt'} cx={X(i)} cy={Y(x.p)} r={x === cur ? 6 : 3.5} />
-            <circle cx={X(i)} cy={Y(x.p)} r="12" fill="transparent" tabIndex={0} role="button" aria-label={`${dayMonth(x.r.date)}: ${clock(x.p)} /km`} style={{ cursor: 'pointer' }} onClick={() => setSel(x.r.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(x.r.id)} />
-          </g>
-        ))}
-      </svg>
+      <Plot
+        label={t('Pace of {0} runs, from {1} to {2} per kilometre', pts.length, clock(p[0]!), clock(p.at(-1)!))}
+        points={points} line={trend.length > 0 ? trend.map((x) => ({ x: x.x, y: yOf(x.value) })) : points} dots={points}
+        levels={levels.map((v) => ({ y: yOf(v), text: clock(v) }))} ticks={dateTicks(start, end)}
+        selected={cur.r.id} onSelect={setSel}
+        legend={trend.length > 0 && <><LineKey>{t('trend|chart')}</LineKey><DotKey>{t('run|chart')}</DotKey></>}
+      />
     </section>
   );
 }

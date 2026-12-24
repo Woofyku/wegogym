@@ -43,7 +43,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Langue | **Français ou anglais**, au choix dans les réglages ; sans choix, celle du téléphone. Les **noms d'exos restent en anglais** dans les deux. Textes dans `src/i18n` : la clé est le texte anglais, une traduction oubliée ne compile pas. Étapes d'exécution françaises : `src/domain/library-info.fr.ts` |
 | Apparence | **Claire par défaut**, Nuit, ou Comme le téléphone (réglages) |
 | Interface | sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
-| Graphiques | Cliquables : une barre de semaine ouvre le récap des séances de la semaine ; un point de courbe d'exo ouvre la séance correspondante |
+| Graphiques | Une barre de semaine ouvre le récap de la semaine ; sa valeur est écrite dessus. Les courbes (`Plot`) se lisent en **glissant le doigt** ou aux flèches du clavier. **Exo** : le record monte en escalier sur les paliers, les séances plus légères sont des points dessous. **Poids du corps et allure** : dès 8 mesures, une tendance (moyenne pondérée par la distance en jours) et les mesures en points ; axe en dates réelles |
 | Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. Embarqués, aucun appel à un autre site. Le mannequin porte un **masque de cheval** (`scripts/build-horse.mjs`, `src/player/horse.ts`) |
 | Design | Charte **G « Midnight »** : bleu nuit + violet, sur fond blanc, aplats sans dégradé, nuit au choix, cartes arrondies (voir `design/CHARTE.md`) |
 | Hébergement | GitHub + GitHub Pages, CI |
@@ -154,6 +154,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 9. ✅ Machine prise, partage d'une photo vers l'appli, écran Courses, import Strava par fichier, calendrier de l'année
 10. ✅ Annuler une séance ; courses : cardio égal, 5 et 10 km, régularité, lendemain de jambes, chaussures
 11. ✅ Objectif de course, séance courte, échauffement calculé, semaine légère, force selon le poids
+12. ✅ Graphiques revus : escalier de records, tendance, dates réelles, lecture au doigt, barres avec valeurs
 
 ## 8. Questions ouvertes
 

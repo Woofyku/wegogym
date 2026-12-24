@@ -1,9 +1,9 @@
 /**
  * Modèle du graphique d'un exercice : la charge max de chaque séance sur l'échelle de poids de la machine
- * (4,5 · 9 · 14 · 18…), avec repères de mois, marqueur à chaque nouvel échelon franchi et ligne d'objectif.
+ * (4,5 · 9 · 14 · 18…), avec repères de dates, marqueur à chaque nouvel échelon franchi et ligne d'objectif.
  * Coordonnées normalisées (0 à 1, y vers le haut) : l'écran les convertit en pixels. Fonction pure.
  */
-import { addDays } from './planning';
+import { dateTicks, dayNumber, type DateTick } from './chart';
 import { nextStep } from './weights';
 
 export interface ChartPointInput {
@@ -29,7 +29,7 @@ export interface ChartModel {
   min: number;
   max: number;
   points: ChartPoint[];
-  months: { x: number; label: string; date: string }[];
+  ticks: DateTick[];
   goal: { kg: number; y: number } | null;
   /** Dernier échelon de la machine quand il dépasse le haut du graphique (« les échelons vont jusqu'à 91 kg »). */
   ladderTop: number | null;
@@ -37,11 +37,8 @@ export interface ChartModel {
   timeBased: boolean;
 }
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const TOL = 0.05;
 const MAX_LEVELS = 9;
-
-const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
 
 /** Niveaux d'un graphique sans échelle (poids libre) : 4 repères arrondis. */
 function freeLevels(lo: number, hi: number): number[] {
@@ -106,34 +103,15 @@ export function stepChartModel(input: { points: readonly ChartPointInput[]; step
     return { sessionId: p.sessionId, date: p.date, weight: p.weight, x, y: yOf(p.weight), isNew };
   });
 
-  const months: ChartModel['months'] = [];
-  if (timeBased) {
-    const startISO = used[0]!.date!;
-    const endISO = used.at(-1)!.date!;
-    // premier jour de chaque mois strictement après le début, jusqu'à la fin
-    let d = `${startISO.slice(0, 7)}-01`;
-    if (d <= startISO) d = addMonth(d);
-    while (d <= endISO) {
-      months.push({ x: (dayNumber(d) - first) / span, label: MONTHS[Number(d.slice(5, 7)) - 1]!, date: d });
-      d = addMonth(d);
-    }
-    if (months.length === 0 || months[0]!.x > 0.15) months.unshift({ x: 0, label: MONTHS[Number(startISO.slice(5, 7)) - 1]!, date: startISO });
-  }
-
   return {
     levels,
     labelEvery: Math.ceil(levels.length / 6),
     min,
     max,
     points,
-    months,
+    ticks: timeBased ? dateTicks(used[0]!.date!, used.at(-1)!.date!) : [],
     goal: input.goalKg !== null ? { kg: input.goalKg, y: yOf(input.goalKg) } : null,
     ladderTop,
     timeBased,
   };
-}
-
-function addMonth(firstOfMonth: string): string {
-  // addDays suffit : on saute 32 jours puis on revient au 1er
-  return `${addDays(firstOfMonth, 32).slice(0, 7)}-01`;
 }

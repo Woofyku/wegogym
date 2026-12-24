@@ -1,7 +1,9 @@
 import { dec, t } from '../../i18n';
 import { useMemo, useState } from 'react';
+import { dateTicks, dayNumber, niceLevels, trendLine } from '../../domain/chart';
 import { BODY_PARTS, BODY_PART_LABEL, bodyStat, newBodyEntry } from '../../domain/body';
 import type { BodyEntry, BodyPart } from '../../domain/types';
+import { DotKey, LineKey, Plot } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, Sheet } from '../components';
 import { Icon } from '../icons';
 import { href } from '../router';
@@ -9,42 +11,30 @@ import { StrengthList } from '../Strength';
 import { useStore } from '../store';
 import { dayMonth, longDay, signed, todayISO } from '../lib/time';
 
-const W = 340;
-const H = 170;
-const PAD = { l: 36, r: 14, t: 16, b: 24 };
-
-/** Poids du corps dans le temps : une ligne, un point par mesure ; on touche un point pour lire sa valeur. */
+/** Poids du corps dans le temps : les pesées en points et la tendance en ligne ; peu de pesées, une ligne simple. */
 function WeightChart({ entries }: { entries: BodyEntry[] }) {
-  const pts = useMemo(() => entries.filter((e) => e.weightKg !== null).sort((a, b) => a.date.localeCompare(b.date)).slice(-60), [entries]);
+  const pts = useMemo(() => entries.filter((e) => e.weightKg !== null).sort((a, b) => a.date.localeCompare(b.date)).slice(-120), [entries]);
   const [sel, setSel] = useState<string | null>(null);
   if (pts.length < 2) return null;
-  const day = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   const kg = pts.map((p) => p.weightKg!);
-  const step = Math.max(1, Math.ceil((Math.max(...kg) - Math.min(...kg)) / 3));
-  const lo = Math.floor(Math.min(...kg) / step) * step;
-  const levels: number[] = [];
-  for (let v = lo; v < Math.max(...kg) + step; v += step) levels.push(v);
-  const hi = levels.at(-1)!;
-  const x0 = day(pts[0]!.date);
-  const span = day(pts.at(-1)!.date) - x0;
-  const X = (d: string): number => PAD.l + ((day(d) - x0) / span) * (W - PAD.l - PAD.r);
-  const Y = (v: number): number => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const levels = niceLevels(kg, [0.5, 1, 2, 5, 10, 20, 50]);
+  const [lo, hi] = [levels[0]!, levels.at(-1)!];
+  const x0 = dayNumber(pts[0]!.date);
+  const span = dayNumber(pts.at(-1)!.date) - x0;
+  const yOf = (v: number): number => (v - lo) / (hi - lo);
+  const points = pts.map((p) => ({ id: p.id, x: (dayNumber(p.date) - x0) / span, y: yOf(p.weightKg!), say: t('{0}: {1} kilograms', dayMonth(p.date), p.weightKg!) }));
+  const trend = trendLine(pts.map((p) => ({ date: p.date, value: p.weightKg! })));
   const cur = pts.find((p) => p.id === sel) ?? pts.at(-1)!;
   return (
     <section className="card" aria-label={t('Weight chart')}>
       <div className="row between" style={{ marginBottom: 6 }}><h2 className="sep-title">{t('Weight')}</h2><span aria-live="polite"><span className="muted small">{dayMonth(cur.date)}</span> <span className="wt">{dec(cur.weightKg!)}</span> <span className="muted small">{t('kg')}</span></span></div>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t('Body weight, {0} measurements, from {1} to {2} kilograms', pts.length, kg[0]!, kg.at(-1)!)}>
-        {levels.map((v) => <g key={v}><line className="grid" x1={PAD.l} x2={W - PAD.r} y1={Y(v)} y2={Y(v)} /><text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{v}</text></g>)}
-        <text x={PAD.l} y={H - 6}>{dayMonth(pts[0]!.date)}</text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end">{dayMonth(pts.at(-1)!.date)}</text>
-        <path className="line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.date).toFixed(1)},${Y(p.weightKg!).toFixed(1)}`).join(' ')} />
-        {pts.map((p) => (
-          <g key={p.id}>
-            <circle className={p.id === cur.id ? 'new' : 'pt'} cx={X(p.date)} cy={Y(p.weightKg!)} r={p.id === cur.id ? 6 : 4} />
-            <circle cx={X(p.date)} cy={Y(p.weightKg!)} r="14" fill="transparent" tabIndex={0} role="button" aria-label={t('{0}: {1} kilograms', dayMonth(p.date), p.weightKg!)} style={{ cursor: 'pointer' }} onClick={() => setSel(p.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(p.id)} />
-          </g>
-        ))}
-      </svg>
+      <Plot
+        label={t('Body weight, {0} measurements, from {1} to {2} kilograms', pts.length, kg[0]!, kg.at(-1)!)}
+        points={points} line={trend.length > 0 ? trend.map((p) => ({ x: p.x, y: yOf(p.value) })) : points} dots={points}
+        levels={levels.map((v) => ({ y: yOf(v), text: dec(v) }))} ticks={dateTicks(pts[0]!.date, pts.at(-1)!.date)}
+        selected={cur.id} onSelect={setSel}
+        legend={trend.length > 0 && <><LineKey>{t('trend|chart')}</LineKey><DotKey>{t('weigh-in|chart')}</DotKey></>}
+      />
     </section>
   );
 }

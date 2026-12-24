@@ -5,6 +5,7 @@ import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { addDays } from '../../domain/planning';
 import type { Session } from '../../domain/types';
+import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
 import { back, go, href } from '../router';
@@ -30,7 +31,6 @@ export function History() {
   const filtered = useMemo(() => history.filter((s) => pl === 'all' || s.playlistId === pl).sort((a, b) => compareSessions(b, a)), [history, pl]);
   const weeks = useMemo(() => weeklySeries(filtered, data.exercises, weekEnd, 8), [filtered, data.exercises, weekEnd]);
   const value = (w: (typeof weeks)[number]): number => (metric === 'volume' ? w.volume : metric === 'sessions' ? w.sessions : w.sets);
-  const max = Math.max(1, ...weeks.map(value));
   const cur = weeks.at(-1)!;
   const recaps = useMemo(() => new Map(filtered.slice(0, shown).map((s) => [s.id, sessionRecap(s, data.exercises, history)])), [filtered, shown, data.exercises, history]);
 
@@ -50,11 +50,7 @@ export function History() {
             <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
               {(['volume', 'sessions', 'sets'] as Metric[]).map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => setMetric(m)}>{t(TAB[m])}</button>)}
             </div>
-            <div className="bars">
-              {weeks.map((w) => (
-                <button key={w.weekStart} type="button" className={w.weekStart === weekEnd ? 'cur' : ''} style={{ height: `${Math.max(4, (value(w) / max) * 100)}%` }} aria-label={t('Week of {0}: {1}', weekRange(w.weekStart, addDays(w.weekStart, 6)), metric === 'volume' ? tons(w.volume) : value(w))} onClick={() => setWeek(w.weekStart)} />
-              ))}
-            </div>
+            <WeekBars weeks={weeks.map((w) => ({ start: w.weekStart, value: value(w), text: metric === 'volume' ? tons(w.volume) : String(value(w)), say: t('Week of {0}: {1}', weekRange(w.weekStart, addDays(w.weekStart, 6)), metric === 'volume' ? tons(w.volume) : value(w)) }))} current={weekEnd} onPick={setWeek} />
             <div className="row between small muted" style={{ marginTop: 10 }}>
               <span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))} · {metric === 'volume' ? tons(cur.volume) : `${value(cur)} ${t(metric)}`}</span>
               <button type="button" className="link" onClick={() => setWeek(cur.weekStart)}>{t('Recap')}</button>
