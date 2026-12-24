@@ -21,7 +21,8 @@ import {
   type SetType,
 } from '../../domain/session-builder';
 import type { Exercise, Session, SessionExercise, SetEntry } from '../../domain/types';
-import { ConfirmSheet, ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
+import { CancelWorkout } from '../CancelWorkout';
+import { ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
@@ -39,7 +40,7 @@ export function Workout({ id }: { id: string }) {
   const store = useStore();
   const { data, history, commitSession, toast, repo, reload } = store;
   const session = data.sessions.find((s) => s.id === id);
-  const [sheet, setSheet] = useState<null | 'add' | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'discard'>(null);
+  const [sheet, setSheet] = useState<null | 'add' | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel'>(null);
   const [record, setRecord] = useState<LiveRecord | null>(null);
   const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
 
@@ -78,19 +79,14 @@ export function Workout({ id }: { id: string }) {
     setSheet(null);
   };
 
-  const discard = async () => {
-    stopRest();
-    await repo.deleteSession(session.id);
-    await reload();
-    go();
-  };
-
   if (!se) {
     return (
       <div className="screen no-nav">
         <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div></header>
         <p className="muted">{t('This workout has no exercises.')}</p>
         <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>{t('Add an exercise')}</button>
+        <button type="button" className="btn big ghost danger" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>
+        {sheet === 'cancel' && <CancelWorkout session={session} onClose={() => setSheet(null)} onDone={() => go()} />}
         {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: e.defaultSetup }))) setSheet(null); }} />}
       </div>
     );
@@ -230,10 +226,10 @@ export function Workout({ id }: { id: string }) {
         <Sheet title={t('Finish workout')} onClose={() => setSheet(null)}>
           <p className="muted" style={{ margin: 0 }}>{session.exercises.reduce((n2, e) => n2 + doneCount(e), 0)} {t('sets logged. Empty sets and untouched exercises are left out.')}</p>
           <button type="button" className="btn primary big" onClick={finish}>{t('Finish workout')}</button>
-          <button type="button" className="btn big danger" onClick={() => setSheet('discard')}>{t('Discard workout')}</button>
+          <button type="button" className="btn big danger" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>
         </Sheet>
       )}
-      {sheet === 'discard' && <ConfirmSheet title={t('Discard this workout?')} text={t('Everything logged in this workout will be deleted.')} confirm={t('Discard workout')} onConfirm={discard} onClose={() => setSheet(null)} />}
+      {sheet === 'cancel' && <CancelWorkout session={session} onClose={() => setSheet(null)} onDone={() => go()} />}
     </div>
   );
 }

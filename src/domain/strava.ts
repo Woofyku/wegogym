@@ -11,6 +11,8 @@ export interface ImportedRun extends Run {
   detail: RunDetail;
   /** Fichier de l'activité dans l'archive (trace), s'il y en a un. */
   file: string | null;
+  /** Chaussures choisies sur Strava. */
+  gear: string | null;
 }
 export type ActivitiesResult = { ok: true; runs: ImportedRun[]; others: number } | { ok: false; error: string };
 
@@ -52,6 +54,7 @@ const COLUMNS = {
   name: [2, 'activity name', "nom de l'activité"],
   type: [3, 'activity type', "type d'activité"],
   km: [6, '', ''], // deux colonnes « Distance » : la première en km, la seconde en mètres
+  gear: [11, 'activity gear', "matériel utilisé pour l'activité"],
   file: [12, 'filename', 'nom du fichier'],
   elapsed: [15, '', ''],
   moving: [16, 'moving time', 'durée de déplacement'],
@@ -120,6 +123,7 @@ export function readActivities(csv: string): ActivitiesResult {
     runs.push({
       ...r.run,
       file: get('file')?.trim() || null,
+      gear: cleanName(get('gear')),
       detail: {
         startedAt: start.toISOString(),
         name: cleanName(get('name')),
@@ -186,7 +190,7 @@ export function mergeRuns(mine: readonly Run[], imported: readonly ImportedRun[]
   const save = new Map<string, Run>();
   const plan = { added: 0, completed: 0, same: 0 };
   for (const one of imported) {
-    const { file: _file, ...r } = one;
+    const { file: _file, gear: _gear, ...r } = one;
     const at = find(one);
     if (at < 0) {
       put(r);
@@ -201,6 +205,7 @@ export function mergeRuns(mine: readonly Run[], imported: readonly ImportedRun[]
       distanceKm: old.detail ? (old.distanceKm ?? r.distanceKm) : (r.distanceKm ?? old.distanceKm),
       durationMin: old.detail ? (old.durationMin ?? r.durationMin) : (r.durationMin ?? old.durationMin),
       detail: fillDetail(old.detail, r.detail),
+      ...(!old.shoeId && r.shoeId && { shoeId: r.shoeId }),
     };
     if (JSON.stringify(next) === JSON.stringify(old)) {
       plan.same++;

@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
 import { emptyPlan } from '../domain/planning';
-import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, Run, Session } from '../domain/types';
+import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, Run, Session, Shoe } from '../domain/types';
 
 export interface AppData {
   exercises: Exercise[];
@@ -16,6 +16,7 @@ export interface AppData {
   sessions: Session[];
   plan: Plan;
   runs: Run[];
+  shoes: Shoe[];
   /** Poids du corps et mensurations, du plus récent au plus ancien. */
   body: BodyEntry[];
   /** Du plus récent au plus ancien ; les photos se lisent une par une avec `repo.getImage`. */
@@ -40,6 +41,8 @@ export interface Store {
   reload: () => Promise<void>;
   /** Remplace une séance en mémoire tout de suite et l'enregistre (écriture en file, dans l'ordre). */
   commitSession: (s: Session) => Promise<void>;
+  /** Efface une séance, après les écritures en attente : elle ne peut pas réapparaître. */
+  dropSession: (id: string) => Promise<void>;
   /** Change un ou plusieurs réglages, tout de suite à l'écran puis en base. */
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
   toast: (text: string, error?: boolean) => void;
@@ -70,10 +73,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const current = useRef<Settings | null>(null);
 
   const load = useCallback(async (): Promise<AppData> => {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), loadSettings(repo)]);
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), repo.listShoes(), loadSettings(repo)]);
     current.current = settings;
     applyLook(settings);
-    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, settings };
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, shoes, settings };
   }, [repo]);
 
   const reload = useCallback(async () => {
@@ -120,6 +123,14 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo, toast],
   );
 
+  const dropSession = useCallback(
+    async (id: string) => {
+      queue.current = queue.current.then(() => repo.deleteSession(id)).catch(() => toast(t('Could not save.'), true));
+      await reload();
+    },
+    [repo, reload, toast],
+  );
+
   const hasWork = !!data && (data.meals.length > 0 || data.intakes.length > 0 || data.sessions.some((s) => s.source === 'app'));
   useEffect(() => {
     if (hasWork) void protectStorage();
@@ -152,6 +163,6 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = data.sessions.filter(isFinished);
   const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, commitSession, saveSettings, toast, toasts };
+  const store: Store = { repo, data, history, active, reload, commitSession, dropSession, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

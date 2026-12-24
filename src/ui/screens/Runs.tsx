@@ -9,6 +9,8 @@ import { clock } from '../lib/rest';
 import { giveRunFile, sharedRunFile } from '../lib/shared';
 import { dayMonth, longDay, todayISO, weekRange } from '../lib/time';
 import { href } from '../router';
+import { RaceTimes, RunHabits } from '../RunInsights';
+import { Shoes } from '../Shoes';
 import { duration, PaceChart, RunImportSheet, RunSheet, RunView } from '../Run';
 import { useStore } from '../store';
 
@@ -60,6 +62,8 @@ export function Runs() {
           <div className="row between small muted" style={{ marginTop: 10 }}><span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))}</span><span>{tn(cur.runs, '{0} run', '{0} runs')} · {t('{0} km', dec(cur.km))}</span></div>
         </section>
       )}
+      <RaceTimes runs={runs} onOpen={open} />
+      {(best.longest || best.fastest) && <h2 className="section-title">{t('Records')}</h2>}
       {(best.longest || best.fastest) && (
         <section className="card flush divided" aria-label={t('Records')}>
           {best.longest && record(t('Longest run'), best.longest, <><span className="wt">{dec(best.longest.distanceKm!)}</span> <span className="muted small">km</span></>)}
@@ -67,6 +71,8 @@ export function Runs() {
           {best.bestKm && record(t('Fastest kilometre'), best.bestKm.run, <span className="wt">{clock(best.bestKm.seconds)}</span>)}
         </section>
       )}
+      <RunHabits runs={runs} />
+      <Shoes />
       <button type="button" className={`btn big${runs.length === 0 ? ' primary' : ''}`} onClick={() => setSheet('import')}><Icon name="upload" size={20} /> {t('Import from Strava')}</button>
       {runs.length > 0 && (
         <div className="card flush divided">

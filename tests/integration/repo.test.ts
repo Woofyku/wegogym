@@ -391,6 +391,44 @@ describe('courses', () => {
   });
 });
 
+describe('chaussures', () => {
+  const pair = { id: 's1', name: 'Pegasus', startKm: 12.5, maxKm: 700, retired: false, gear: 'Nike Pegasus' };
+  const worn = (id: string) => ({ id, date: '2026-12-01', distanceKm: 5, durationMin: 30, note: null, shoeId: 's1' });
+  it('sauvegarde, restauration, effacement ; une sauvegarde v8 reste lisible', async () => {
+    await repo.saveRuns([worn('a')], [pair]);
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect(await repo.listShoes()).toEqual([]);
+    expect(await repo.importBackup(json, 'replace')).toMatchObject({ ok: true });
+    expect(await repo.listShoes()).toEqual([pair]);
+    expect(await repo.listRuns()).toEqual([worn('a')]);
+    const { shoes: _s, ...v8 } = JSON.parse(json);
+    expect(await repo.importBackup(JSON.stringify({ ...v8, version: 8, runs: [] }), 'replace')).toMatchObject({ ok: true });
+    expect(await repo.listShoes()).toEqual([]);
+  });
+  it('supprimer une paire garde ses courses', async () => {
+    await repo.saveRuns([worn('a'), { ...worn('b'), shoeId: undefined }], [pair]);
+    await repo.deleteShoe('s1');
+    expect(await repo.listShoes()).toEqual([]);
+    expect((await repo.listRuns()).map((r) => [r.id, 'shoeId' in r && r.shoeId !== undefined])).toEqual([['b', false], ['a', false]]);
+  });
+  it('une paire invalide : ni elle ni les courses ne sont enregistrées', async () => {
+    await expect(repo.saveRuns([worn('a')], [{ ...pair, maxKm: -1 }])).rejects.toThrow();
+    expect(await repo.listRuns()).toEqual([]);
+  });
+  it('un téléphone en base v6 garde ses courses', async () => {
+    const name = freshDbName();
+    const old = new Dexie(name);
+    old.version(6).stores({ exercises: 'id, name, muscle, libraryId', playlists: 'id, name, updatedAt', sessions: 'id, date, playlistId, importIndex', media: 'id', runs: 'id, date', body: 'id, date', meta: 'key', meals: 'id, date', intakes: 'id, date' });
+    const { shoeId: _s, ...plain } = worn('a');
+    await old.table('runs').add(plain);
+    old.close();
+    const now = createRepo(new WegogymDB(name));
+    expect(await now.listRuns()).toEqual([plain]);
+    expect(await now.listShoes()).toEqual([]);
+  });
+});
+
 describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   /** L'état d'un appareil installé avant le nettoyage : anciens noms, exos du carnet tels quels. */
   async function oldDevice() {
@@ -433,7 +471,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(8);
+    expect(raw.version).toBe(9);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

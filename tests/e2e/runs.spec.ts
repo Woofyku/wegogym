@@ -81,9 +81,9 @@ test.describe('courses et calendrier', () => {
     const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     const list = Array.from({ length: 12 }, (_, i) => {
       const d = new Date(Date.now() - (i * 5 + 1) * 86_400_000);
-      return { id: String(100 + i), date: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, 09:00:00`, name: `Footing ${i}`, type: 'Course à pied', metres: 5000 + i * 100, moving: 1500 + i * 40, avgHr: 150, up: 30, file: i === 0 ? 'activities/100.gpx' : undefined };
+      return { id: String(100 + i), date: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, 09:00:00`, name: `Footing ${i}`, type: 'Course à pied', metres: 5000 + i * 100, moving: 1500 + i * 40, avgHr: 150, up: 30, gear: 'Nike Pegasus', file: i < 3 ? `activities/${100 + i}.gpx` : undefined };
     });
-    const zip = { name: 'export.zip', mimeType: 'application/zip', buffer: Buffer.from(makeZip({ 'activities.csv': stravaCsv(HEAD_FR, list), 'activities/100.gpx': gpx(Array(26).fill(3.3), { hr: 150 }) })) };
+    const zip = { name: 'export.zip', mimeType: 'application/zip', buffer: Buffer.from(makeZip({ 'activities.csv': stravaCsv(HEAD_FR, list), ...Object.fromEntries([0, 1, 2].map((i) => [`activities/${100 + i}.gpx`, gpx(Array(26).fill(3.3), { hr: 150 })])) })) };
     await context.setOffline(true);
     await page.goto('/#/runs');
     const sheet = page.getByRole('dialog', { name: 'Import from Strava' });
@@ -104,7 +104,13 @@ test.describe('courses et calendrier', () => {
       await expect(page.getByRole('button', { name: theme, exact: true })).toHaveAttribute('aria-pressed', 'true');
       await page.goto('/#/runs');
       await expect(page.getByRole('region', { name: 'Pace chart' })).toBeVisible();
+      for (const name of ['Estimated times', 'Even pace', 'Shoes']) await expect(page.getByRole('region', { name })).toBeVisible();
+      await expect(page.getByRole('button', { name: /nike pegasus.*66.6 \/ 700 km/i })).toBeVisible();
+      await page.getByRole('tab', { name: 'At 150 bpm' }).click();
       await noViolation(page, `courses, ${theme}`);
+      await page.getByRole('button', { name: /nike pegasus/i }).click();
+      await noViolation(page, `paire de chaussures, ${theme}`);
+      await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /footing 0/i }).click();
       await noViolation(page, `fiche d’une course, ${theme}`);
       await page.goto('/#/year');

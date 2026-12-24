@@ -19,7 +19,7 @@ function fromGpx(xml: string): RunFilesResult {
   if (!g.isRun) return fail('This activity is not a run.');
   const start = new Date(g.detail.startedAt!);
   const r = newRun(`gpx-${Math.round(start.getTime() / 1000)}`, localDay(start), g);
-  return r.ok ? { ok: true, runs: [{ ...r.run, detail: g.detail, file: null }] } : r;
+  return r.ok ? { ok: true, runs: [{ ...r.run, detail: g.detail, file: null, gear: null }] } : r;
 }
 
 async function fromArchive(file: Blob): Promise<RunFilesResult> {

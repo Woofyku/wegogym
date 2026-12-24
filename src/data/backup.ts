@@ -3,15 +3,16 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type Run, type Session } from '../domain/types';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type Run, type Session, type Shoe } from '../domain/types';
 import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES, SOURCES } from '../domain/meals';
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
+import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { emptyPlan } from '../domain/planning';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 8 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8] as const;
+/** v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 9 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -191,6 +192,19 @@ export const RunSchema = z
       })
       .strict()
       .optional(),
+    /** Absent avant la v9, et quand la paire n'est pas dite. */
+    shoeId: id.optional(),
+  })
+  .strict();
+
+export const ShoeSchema = z
+  .object({
+    id,
+    name: text(SHOE_NAME_MAX, 1),
+    startKm: z.number().finite().min(0).max(5000),
+    maxKm: z.number().int().min(50).max(5000),
+    retired: z.boolean(),
+    gear: text(SHOE_NAME_MAX, 1).nullable(),
   })
   .strict();
 
@@ -288,6 +302,8 @@ const BackupSchema = z
     meals: z.array(MealSchema).max(50000).default([]),
     /** Absent avant la v7. */
     intakes: z.array(IntakeSchema).max(20000).default([]),
+    /** Absent avant la v9. */
+    shoes: z.array(ShoeSchema).max(SHOES_MAX).default([]),
   })
   .strict();
 
@@ -304,6 +320,7 @@ export interface Backup {
   body: BodyEntry[];
   meals: Meal[];
   intakes: Intake[];
+  shoes: Shoe[];
 }
 
 export interface BackupMedia {
@@ -313,7 +330,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -329,6 +346,7 @@ export function createBackup(
     body: data.body ?? [],
     meals: data.meals ?? [],
     intakes: data.intakes ?? [],
+    shoes: data.shoes ?? [],
   };
 }
 
@@ -373,6 +391,7 @@ export function parseBackup(raw: string): ParseResult {
     ['measurements', data.body],
     ['meals', data.meals],
     ['supplements', data.intakes],
+    ['shoes', data.shoes],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
@@ -399,6 +418,11 @@ export function parseBackup(raw: string): ParseResult {
 
   for (const m of data.meals) {
     if (m.imageId !== null && !mediaIds.has(m.imageId)) return { ok: false, error: `Meal “${m.id}” references an unknown image: ${m.imageId}.` };
+  }
+
+  const shoeIds = new Set(data.shoes.map((s) => s.id));
+  for (const r of data.runs) {
+    if (r.shoeId !== undefined && !shoeIds.has(r.shoeId)) return { ok: false, error: `Run “${r.id}” references an unknown pair of shoes: ${r.shoeId}.` };
   }
 
   const known = new Set(data.exercises.map((e) => e.id));

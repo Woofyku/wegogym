@@ -124,6 +124,9 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Historique** : séances datées avec un **récap** (durée, séries, volume, muscles, records, évolution vs séance précédente de la même playlist), note pour la prochaine fois, filtre par playlist ou tout l'historique ; graphiques par exo, volume et séries par semaine, équilibre musculaire — **cliquables** vers le récap des séances.
 - **Machine prise** (« Remplacer » pendant la séance) : alternatives `OU` de la playlist, puis 3 exos du même muscle avec leur dernier poids (déjà faits d'abord, puis autre matériel). Séries déjà notées : elles restent, le remplaçant vient juste après.
 - **Courses** (`#/runs`) : allure des 4 dernières semaines et écart avec les 4 d'avant, graphique d'allure, km par semaine, records (dès 3 km pour l'allure), fiche d'une course.
+- **Annuler une séance** : depuis l'accueil, la playlist, ou « Finir » dans la séance ; on dit combien de séries seront effacées. L'effacement passe après les écritures en attente (`dropSession`), la séance ne peut pas revenir.
+- **Analyse des courses** (`run-insights.ts`) — un bloc sans assez de courses ne s'affiche pas : **cardio égal** (allure × cœur ÷ cœur habituel, courses à ±15 % de ce cœur, 3 km ou plus) ; **temps estimés** 5 et 10 km (Riegel, exposant 1,06, 90 derniers jours) et meilleur temps couru ; **régularité** (première moitié contre seconde, ±2,5 % = régulière, courses très vallonnées écartées, dès 3 courses) ; **lendemain de jambes** (3 séries de jambes ou plus la veille, contre jambes reposées depuis 2 jours, dès 3 courses de chaque sur 6 mois).
+- **Chaussures** : km de chaque paire (déjà faits + courses), à changer à 700 km par défaut ; la dernière paire portée est proposée ; l'import Strava lit la paire de chaque course.
 - **Import Strava** : pas de connexion directe (l'API demande un abonnement Strava et une clé secrète, donc un serveur). On lit l'archive officielle (`activities.csv` par position de colonne, car ses titres suivent la langue du compte ; heures en UTC) ou un `.gpx`. Dédoublonnage par identifiant, heure de départ, puis jour + distance. **Le trajet GPS n'est jamais gardé.**
 - **Partage Android** (`share_target`) : reçu par `public/share-target.js` dans le service worker, puis écran `#/shared`. Une photo ouvre une fiche repas, un fichier Strava ouvre l'import ; rien n'est enregistré sans validation.
 - **Année** (`#/year/2026`) : une case par jour, séance (violet) et course (rond) ; toucher un mois ouvre son bilan.
@@ -144,6 +147,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 7. ✅ Journal photo des repas ; analyse par Claude, scan Open Food Facts, créatine et whey
 8. ✅ Sauvegarde envoyée en un geste, bilan de la semaine, stagnation, accueil à la main
 9. ✅ Machine prise, partage d'une photo vers l'appli, écran Courses, import Strava par fichier, calendrier de l'année
+10. ✅ Annuler une séance ; courses : cardio égal, 5 et 10 km, régularité, lendemain de jambes, chaussures
 
 ## 8. Questions ouvertes
 

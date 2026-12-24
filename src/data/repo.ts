@@ -9,6 +9,7 @@ import {
   PlanSchema,
   PlaylistSchema,
   RunSchema,
+  ShoeSchema,
   SessionSchema,
   createBackup,
   parseBackup,
@@ -19,7 +20,7 @@ import { exerciseHistory as computeHistory, personalRecords } from '../domain/st
 import { cleanData, type DataSet } from '../domain/import/cleanup';
 import type { ImportResult } from '../domain/import/importer';
 import { emptyPlan, sanitizePlan } from '../domain/planning';
-import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, PlaylistSlot, Run, Session } from '../domain/types';
+import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, PlaylistSlot, Run, Session, Shoe } from '../domain/types';
 
 export interface ImportCounts {
   exercisesAdded: number;
@@ -69,7 +70,7 @@ function mergeInSlots(slots: PlaylistSlot[], fromId: string, toId: string): Play
 }
 
 export function createRepo(db: WegogymDB) {
-  const tables = [db.exercises, db.playlists, db.sessions, db.runs, db.body, db.meals, db.intakes] as const;
+  const tables = [db.exercises, db.playlists, db.sessions, db.runs, db.body, db.meals, db.intakes, db.shoes] as const;
 
   async function getPlan(): Promise<Plan> {
     const row = await db.meta.get('plan');
@@ -82,7 +83,7 @@ export function createRepo(db: WegogymDB) {
    * restent sur le téléphone : leur repas est sauvegardé sans elles, et `skippedPhotos` les compte.
    */
   async function exportAll(photoBudget: number = BACKUP_PHOTO_BUDGET): Promise<{ json: string; skippedPhotos: number }> {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes] = await Promise.all([
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes] = await Promise.all([
       db.exercises.toArray(),
       db.playlists.toArray(),
       db.sessions.toArray(),
@@ -91,6 +92,7 @@ export function createRepo(db: WegogymDB) {
       db.body.toArray(),
       db.meals.toArray(),
       db.intakes.toArray(),
+      db.shoes.toArray(),
     ]);
     const media: { id: string; mime: MediaRow['mime']; data: string }[] = [];
     let used = 0;
@@ -114,7 +116,7 @@ export function createRepo(db: WegogymDB) {
       if (!kept) skippedPhotos++;
       saved.push(kept ? m : { ...m, imageId: null });
     }
-    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes })), skippedPhotos };
+    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes })), skippedPhotos };
   }
 
   return {
@@ -303,14 +305,30 @@ export function createRepo(db: WegogymDB) {
     async saveRun(r: Run): Promise<void> {
       await db.runs.put(RunSchema.parse(r) as Run);
     },
-    /** Courses importées : toutes ou aucune. */
-    async saveRuns(runs: readonly Run[]): Promise<void> {
+    /** Courses importées, avec leurs nouvelles paires : toutes ou aucune. */
+    async saveRuns(runs: readonly Run[], shoes: readonly Shoe[] = []): Promise<void> {
       const clean = runs.map((r) => RunSchema.parse(r) as Run);
-      await db.transaction('rw', db.runs, () => db.runs.bulkPut(clean));
+      const pairs = shoes.map((s) => ShoeSchema.parse(s) as Shoe);
+      await db.transaction('rw', db.runs, db.shoes, async () => {
+        await db.shoes.bulkPut(pairs);
+        await db.runs.bulkPut(clean);
+      });
     },
     deleteRun: (id: string): Promise<void> => db.runs.delete(id),
     async listRuns(): Promise<Run[]> {
       return (await db.runs.toArray()).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    },
+
+    listShoes: (): Promise<Shoe[]> => db.shoes.toArray(),
+    async saveShoe(s: Shoe): Promise<void> {
+      await db.shoes.put(ShoeSchema.parse(s) as Shoe);
+    },
+    /** Supprime la paire ; ses courses restent, sans chaussures. */
+    async deleteShoe(id: string): Promise<void> {
+      await db.transaction('rw', db.runs, db.shoes, async () => {
+        await db.runs.filter((r) => r.shoeId === id).modify((r) => { delete r.shoeId; });
+        await db.shoes.delete(id);
+      });
     },
 
     /* ---------- poids du corps et mensurations ---------- */
@@ -411,7 +429,7 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number; runs: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { media, plan, runs, body, meals, intakes } = parsed.data;
+      const { media, plan, runs, body, meals, intakes, shoes } = parsed.data;
       // une sauvegarde d'avant le nettoyage des carnets passe par la même mise à jour que l'appareil
       const { exercises, playlists, sessions } = parsed.data.version === 3 ? cleanData(parsed.data) : parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
@@ -420,13 +438,14 @@ export function createRepo(db: WegogymDB) {
         data: fromBase64(m.data) as Uint8Array, // déjà validé par parseBackup
         createdAt: new Date().toISOString(),
       }));
-      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.meta], async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.meta], async () => {
         if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan')]);
         await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
         await db.playlists.bulkPut(playlists);
         await db.sessions.bulkPut(sessions);
         await db.runs.bulkPut(runs);
+        await db.shoes.bulkPut(shoes);
         await db.body.bulkPut(body);
         await db.intakes.bulkPut(intakes);
         // en fusion : la photo déjà sur le téléphone reste si le fichier ne l'a pas, et n'est pas laissée orpheline s'il en a une autre
@@ -443,7 +462,7 @@ export function createRepo(db: WegogymDB) {
     },
 
     async wipeAll(): Promise<void> {
-      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.meta], async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.meta], async () => {
         await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.clear()]);
       });
     },

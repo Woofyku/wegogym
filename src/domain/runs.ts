@@ -11,6 +11,8 @@ export interface RunInput {
   distanceKm?: number | null;
   durationMin?: number | null;
   note?: string | null;
+  /** null : aucune paire. */
+  shoeId?: string | null;
 }
 
 const MAX_KM = 300;
@@ -40,6 +42,7 @@ export function newRun(id: string, date: string, input: RunInput): RunResult {
       distanceKm: input.distanceKm == null ? null : r2(input.distanceKm),
       durationMin: input.durationMin == null ? null : r2(input.durationMin),
       note: input.note?.trim() ? input.note.trim() : null,
+      ...(input.shoeId && { shoeId: input.shoeId }),
     },
   };
 }
@@ -51,6 +54,7 @@ export function updateRun(run: Run, patch: RunInput & { date?: string }): RunRes
     distanceKm: patch.distanceKm !== undefined ? patch.distanceKm : run.distanceKm,
     durationMin: patch.durationMin !== undefined ? patch.durationMin : run.durationMin,
     note: patch.note !== undefined ? patch.note : run.note,
+    shoeId: patch.shoeId !== undefined ? patch.shoeId : run.shoeId,
   };
   const r = newRun(run.id, date, merged);
   return r.ok && run.detail ? { ok: true, run: { ...r.run, detail: run.detail } } : r;

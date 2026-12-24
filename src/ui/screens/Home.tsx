@@ -13,6 +13,7 @@ import { currentExercise } from '../../domain/session-builder';
 import { playlistMuscles } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { weekReview, weekToReview } from '../../domain/week-review';
+import { CancelWorkout } from '../CancelWorkout';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { HomeMeals } from '../Meal';
 import { Icon, Mark } from '../icons';
@@ -30,7 +31,7 @@ export function Home() {
   const store = useStore();
   const { data, history, active, repo, reload, saveSettings } = store;
   const today = todayISO();
-  const [sheet, setSheet] = useState<'days' | 'run' | 'start' | null>(null);
+  const [sheet, setSheet] = useState<'days' | 'run' | 'start' | 'cancel' | null>(null);
 
   const summary = useMemo(
     () => homeSummary({ plan: data.plan, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, today }),
@@ -229,6 +230,7 @@ export function Home() {
               <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
                 <Icon name="play" size={18} /> {hero.cta}
               </button>
+              {active && <button type="button" className="link" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>}
               {!active && data.playlists.length > 1 && (
                 <button type="button" className="link" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>
               )}
@@ -279,6 +281,7 @@ export function Home() {
 
       {backup.sheet}
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
+      {sheet === 'cancel' && active && <CancelWorkout session={active} onClose={() => setSheet(null)} onDone={() => setSheet(null)} />}
       {sheet === 'run' && <RunSheet run={null} onClose={() => setSheet(null)} />}
       {sheet === 'start' && (
         <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>

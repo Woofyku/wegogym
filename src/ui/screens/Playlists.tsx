@@ -21,6 +21,7 @@ import {
 } from '../../domain/playlist-editor';
 import { ALL_MUSCLES } from '../../domain/stats';
 import type { Muscle, Playlist } from '../../domain/types';
+import { CancelWorkout } from '../CancelWorkout';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, Sheet } from '../components';
 import { Icon } from '../icons';
 import { go, href } from '../router';
@@ -92,6 +93,7 @@ export function PlaylistEditor({ id }: { id: string }) {
   const p = data.playlists.find((x) => x.id === id);
   const [sheet, setSheet] = useState<null | 'name' | 'muscles' | 'picker'>(null);
   const [slotMenu, setSlotMenu] = useState<string | null>(null);
+  const [cancel, setCancel] = useState(false);
   const [altFor, setAltFor] = useState<string | null>(null);
   const [refFor, setRefFor] = useState<{ slotId: string; exerciseId: string } | null>(null);
   const drag = useReorder(p?.slots.map((s) => s.id) ?? [], async (slotId, to) => {
@@ -150,6 +152,8 @@ export function PlaylistEditor({ id }: { id: string }) {
       </div>
       <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> {t('Add exercise')}</button>
       <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? t('Resume current workout') : t('Start this workout')}</button>
+      {active && <button type="button" className="btn big ghost" onClick={() => setCancel(true)}>{t('Cancel workout')}</button>}
+      {active && cancel && <CancelWorkout session={active} onClose={() => setCancel(false)} onDone={() => setCancel(false)} />}
 
       {sheet === 'name' && <RenameSheet current={p.name} onClose={() => setSheet(null)} onSave={async (n) => { if (await edit(renamePlaylist(p, n, nowISO()))) setSheet(null); }} />}
       {sheet === 'muscles' && <MusclesSheet current={muscles} automatic={p.muscles === null} onClose={() => setSheet(null)} onSave={async (m) => { if (await edit(setPlaylistMuscles(p, m, nowISO()))) setSheet(null); }} />}

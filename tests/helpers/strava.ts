@@ -2,12 +2,12 @@
 export const HEAD_FR = "ID de l'activité,Date de l'activité,Nom de l'activité,Type d'activité,Description de l'activité,Temps écoulé,Distance,Fréquence cardiaque max.,Effort relatif,Déplacement-transport,Note privée sur les activités,Matériel utilisé pour l'activité,Nom du fichier,Poids de l'athlète,Poids du vélo,Temps écoulé,Durée de déplacement,Distance,Vitesse max.,Vitesse moyenne,Dénivelé positif,Dénivelé négatif,Altitude min.,Altitude max.,Pente max.,Pente moyenne,Pente positive moyenne,Pente négative moyenne,Cadence max.,Cadence moyenne,Fréquence cardiaque max.,Fréquence cardiaque moyenne,Puissance max.,Puissance moyenne,Calories,Température max.";
 export const HEAD_EN = 'Activity ID,Activity Date,Activity Name,Activity Type,Activity Description,Elapsed Time,Distance,Max Heart Rate,Relative Effort,Commute,Activity Private Note,Activity Gear,Filename,Athlete Weight,Bike Weight,Elapsed Time,Moving Time,Distance,Max Speed,Average Speed,Elevation Gain,Elevation Loss,Elevation Low,Elevation High,Max Grade,Average Grade,Average Positive Grade,Average Negative Grade,Max Cadence,Average Cadence,Max Heart Rate,Average Heart Rate,Max Watts,Average Watts,Calories,Max Temperature';
 
-export interface Activity { id: string; date: string; name?: string; type: string; km?: string; metres?: number; moving?: number; elapsed?: number; up?: number; cadence?: number; maxHr?: number; avgHr?: number; calories?: number; file?: string }
+export interface Activity { id: string; date: string; name?: string; type: string; km?: string; metres?: number; moving?: number; elapsed?: number; up?: number; cadence?: number; maxHr?: number; avgHr?: number; calories?: number; file?: string; gear?: string }
 export function stravaCsv(head: string, list: Activity[]): string {
   const cell = (x: unknown): string => (x === undefined ? '' : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
   return [head, ...list.map((a) => {
     const row: unknown[] = Array.from({ length: 36 });
-    Object.assign(row, { 0: a.id, 1: a.date, 2: a.name, 3: a.type, 5: a.elapsed, 6: a.km, 7: a.maxHr, 12: a.file, 15: a.elapsed, 16: a.moving, 17: a.metres, 20: a.up, 29: a.cadence, 30: a.maxHr, 31: a.avgHr, 34: a.calories });
+    Object.assign(row, { 0: a.id, 1: a.date, 2: a.name, 3: a.type, 5: a.elapsed, 6: a.km, 7: a.maxHr, 11: a.gear, 12: a.file, 15: a.elapsed, 16: a.moving, 17: a.metres, 20: a.up, 29: a.cadence, 30: a.maxHr, 31: a.avgHr, 34: a.calories });
     return Array.from(row, cell).join(',');
   })].join('\n');
 }

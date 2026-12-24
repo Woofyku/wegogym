@@ -119,12 +119,12 @@ export function Sheet({ title, onClose, children, focusField = true }: { title: 
   );
 }
 
-export function ConfirmSheet({ title, text, confirm, danger = true, onConfirm, onClose }: { title: string; text: string; confirm: string; danger?: boolean; onConfirm: () => void; onClose: () => void }) {
+export function ConfirmSheet({ title, text, confirm, danger = true, keep, onConfirm, onClose }: { title: string; text: string; confirm: string; danger?: boolean; /** Texte du bouton qui ne fait rien, quand « Annuler » prêterait à confusion. */ keep?: string; onConfirm: () => void; onClose: () => void }) {
   return (
     <Sheet title={title} onClose={onClose}>
       <p className="muted" style={{ margin: 0 }}>{text}</p>
       <button type="button" className={`btn big ${danger ? 'danger' : 'primary'}`} onClick={onConfirm}>{confirm}</button>
-      <button type="button" className="btn big ghost" onClick={onClose}>{t('Cancel')}</button>
+      <button type="button" className="btn big ghost" onClick={onClose}>{keep ?? t('Cancel')}</button>
     </Sheet>
   );
 }

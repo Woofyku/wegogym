@@ -179,6 +179,20 @@ export interface Run {
   note: string | null;
   /** Ce que Strava sait en plus ; absent d'une course notée à la main. */
   detail?: RunDetail;
+  /** Paire portée, si on l'a dite. */
+  shoeId?: string;
+}
+
+export interface Shoe {
+  id: string;
+  name: string;
+  /** Kilomètres déjà faits avant de la noter ici. */
+  startKm: number;
+  /** À changer à partir de là. */
+  maxKm: number;
+  retired: boolean;
+  /** Nom de la paire sur Strava, pour la reconnaître à l'import même renommée. */
+  gear: string | null;
 }
 
 export interface RunDetail {

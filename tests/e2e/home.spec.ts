@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importNotebooks, watchNetwork } from './helpers';
+import { importNotebooks, noViolation, watchNetwork } from './helpers';
 
 test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
   test('envoyée en .txt au menu de partage, puis restaurée depuis ce fichier', async ({ page }) => {
@@ -46,5 +46,34 @@ test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
     await page.goto('/');
     await expect(page.getByText('Last workout')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Running' })).toHaveCount(0);
+  });
+});
+
+test.describe('annuler une séance', () => {
+  test.use({ reducedMotion: 'reduce' }); // le contraste se mesure une fois la feuille en place
+  test('une séance commencée s’annule depuis l’accueil, et ne revient pas au rechargement', async ({ page }) => {
+    const net = watchNetwork(page);
+    await page.goto('/');
+    await importNotebooks(page);
+    await page.goto('/#/playlists');
+    await page.getByRole('link', { name: /back \/ biceps/i }).first().click();
+    await page.getByRole('button', { name: /start this workout/i }).click();
+    await page.getByRole('button', { name: 'Back to home' }).click(); // revient à la playlist, d'où on est parti
+    await expect(page.getByRole('button', { name: 'Resume current workout' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel workout' }).click();
+    await page.getByRole('button', { name: 'Keep going' }).click();
+    await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible();
+    await noViolation(page, 'accueil, séance en cours');
+    await page.getByRole('button', { name: 'Cancel workout' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Nothing is logged in it.');
+    await noViolation(page, 'annuler la séance');
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel workout' }).click();
+    await expect(page.getByText('Workout cancelled')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resume workout' })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Next workout' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resume workout' })).toHaveCount(0);
+    expect(net.errors).toEqual([]);
   });
 });

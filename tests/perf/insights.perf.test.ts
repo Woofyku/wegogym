@@ -1,5 +1,7 @@
 /** Performance des résumés (accueil, récap, séries) avec ~2 ans d'historique : 520 séances × 8 exos. */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { fitness, legDays, legsEffect, pacingSummary, raceTimes } from '../../src/domain/run-insights';
+import { shoeUse } from '../../src/domain/shoes';
 import { parseGpx } from '../../src/domain/gpx';
 import { substitutes } from '../../src/domain/machine-taken';
 import { mergeRuns, readActivities } from '../../src/domain/strava';
@@ -7,7 +9,7 @@ import { yearView } from '../../src/domain/year';
 import { gpx, HEAD_FR, stravaCsv } from '../helpers/strava';
 import { LIBRARY } from '../../src/domain/library';
 import { exerciseSeries, homeSummary, sessionRecap, weeklySeries } from '../../src/domain/insights';
-import { emptyPlan, setTemplateDay } from '../../src/domain/planning';
+import { addDays, emptyPlan, setTemplateDay } from '../../src/domain/planning';
 import { plateaus } from '../../src/domain/plateau';
 import { weekReview } from '../../src/domain/week-review';
 import type { Session } from '../../src/domain/types';
@@ -55,6 +57,18 @@ describe('performance des résumés', () => {
     const csv = stravaCsv(HEAD_FR, Array.from({ length: 2000 }, (_, i) => ({ id: String(i + 1), date: `${(i % 28) + 1} mai ${1950 + Math.floor(i / 28)}, 09:00:00`, type: 'Course à pied', metres: 5000 + i, moving: 1500 })));
     const { ms, value } = await time(() => { const a = readActivities(csv); return a.ok ? mergeRuns([], a.runs) : null; });
     expect(value?.added).toBe(2000);
+    expect(ms).toBeLessThan(budget(500));
+  });
+  it('tout l’écran Courses sur 2 000 courses < 500 ms', async () => {
+    const runs = Array.from({ length: 2000 }, (_, i) => ({ id: `r${i}`, date: addDays('2026-12-01', -i), distanceKm: 10, durationMin: 55, note: null, shoeId: 's', detail: { startedAt: null, name: null, elevationM: 10, avgHr: 150, maxHr: null, cadence: null, calories: null, splits: Array<number>(10).fill(330) } }));
+    const { ms, value } = await time(() => {
+      fitness(runs, '2026-12-01');
+      pacingSummary(runs);
+      shoeUse([{ id: 's', name: 's', startKm: 0, maxKm: 700, retired: false, gear: null }], runs);
+      legsEffect(runs, legDays(sessions, exercises), '2026-12-01');
+      return raceTimes(runs, '2026-12-01');
+    });
+    expect(value).toHaveLength(2);
     expect(ms).toBeLessThan(budget(500));
   });
   it('trace GPS de 3 heures < 500 ms', async () => {

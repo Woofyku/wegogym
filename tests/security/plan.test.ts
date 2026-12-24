@@ -101,6 +101,16 @@ describe('sauvegarde — courses', () => {
     expect(parseBackup(withRuns(d())).ok).toBe(true);
     for (const o of [{ startedAt: 'hier' }, { name: 'x'.repeat(101) }, { name: 'a\u202Eb' }, { avgHr: 9999 }, { elevationM: -1 }, { splits: [0] }, { splits: Array(301).fill(300) }, { splits: '300' }, { trace: [45, 5] }]) rejects(withRuns(d(o)));
   });
+  it('chaussures : bornées, sans doublon, et une course ne cite qu’une paire connue', () => {
+    const shoe = (o: Record<string, unknown> = {}) => ({ id: 's1', name: 'Pegasus', startKm: 0, maxKm: 700, retired: false, gear: null, ...o });
+    const withShoes = (shoes: unknown, shoeId: unknown = 's1') => mutate((b) => { b.shoes = shoes; b.runs = [r({ shoeId })]; });
+    expect(parseBackup(withShoes([shoe()])).ok).toBe(true);
+    rejects(withShoes([]), /pair of shoes/);
+    rejects(withShoes([shoe()], '../x'));
+    rejects(withShoes([shoe(), shoe()]), /duplicate/i);
+    for (const o of [{ name: '' }, { name: 'x'.repeat(61) }, { name: 'a\u202Eb' }, { startKm: -1 }, { maxKm: 1e9 }, { retired: 'non' }, { gear: 3 }, { extra: 1 }]) rejects(withShoes([shoe(o)]));
+    rejects(withShoes(Array.from({ length: 101 }, (_, i) => shoe({ id: `s${i}` }))));
+  });
   it('nombre de courses borné', () => {
     rejects(withRuns(Array.from({ length: 10001 }, (_, i) => r({ id: `r${i}` }))));
   });

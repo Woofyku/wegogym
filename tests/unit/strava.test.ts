@@ -30,7 +30,7 @@ describe('archive Strava', () => {
     const r = readActivities(stravaCsv(HEAD_FR, [RUN, BIKE]));
     expect(r).toMatchObject({ ok: true, others: 1 });
     expect(read(stravaCsv(HEAD_FR, [RUN, BIKE]))).toEqual([{
-      id: 'strava-101', date: '2026-12-06', distanceKm: 5.02, durationMin: 26.33, note: null, file: 'activities/101.gpx.gz',
+      id: 'strava-101', date: '2026-12-06', distanceKm: 5.02, durationMin: 26.33, note: null, file: 'activities/101.gpx.gz', gear: null,
       detail: { startedAt: '2026-12-06T09:00:00.000Z', name: 'Sortie, "facile"', elevationM: 43, avgHr: 156, maxHr: 178, cadence: 168, calories: 401, splits: [] },
     }]);
   });
