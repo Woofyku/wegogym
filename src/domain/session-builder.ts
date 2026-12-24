@@ -258,6 +258,19 @@ export function addSet(s: Session, index: number, input: SetInput): SessionResul
   return done(replaceAt(s, index, { ...cur, sets: [...cur.sets, toSet(input, false)] }));
 }
 
+/** Ajoute des séries d'échauffement déjà remplies, avant la première série de travail. Un échauffement resté vide est remplacé. */
+export function addWarmups(s: Session, index: number, sets: readonly { weight: number; reps: number }[]): SessionResult {
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  const bad = sets.map(checkSet).find((x) => x !== null);
+  if (bad) return fail(bad);
+  const cur = s.exercises[index]!;
+  const kept = cur.sets.filter((x) => x.kind !== 'warmup' || !isBlankSet(x));
+  if (kept.length + sets.length > MAX_SETS) return fail('Too many sets for this exercise.');
+  const first = kept.findIndex((x) => x.kind === 'work');
+  const at = first < 0 ? kept.length : first;
+  return done(replaceAt(s, index, { ...cur, sets: [...kept.slice(0, at), ...sets.map((x) => toSet({ ...x, kind: 'warmup' }, false)), ...kept.slice(at)] }));
+}
+
 /** Ajoute une série dégressive : enchaînée sans repos à la dernière série de travail. */
 export function addDropSet(s: Session, index: number, input: SetInput): SessionResult {
   if (!inRange(s, index)) return fail('Exercise not found.');

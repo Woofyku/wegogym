@@ -57,29 +57,36 @@ const RECENT_DAYS = 90;
 /** Formule de Riegel : on ralentit un peu quand la distance augmente. */
 const riegel = (seconds: number, from: number, to: number): number => seconds * (to / from) ** 1.06;
 /** Au-delà de ce rapport de distance, l'estimation ne vaut plus rien. */
-const STRETCH = 2.5;
+export const STRETCH = 2.5;
 
 /** Temps de `km` kilomètres dans cette course : les plus rapides d'affilée, ou la course entière si elle fait la distance. */
 function timeOver(r: Run, km: number): number | null {
   const splits = r.detail?.splits ?? [];
   let best = Infinity;
-  for (let i = 0; i + km <= splits.length; i++) best = Math.min(best, splits.slice(i, i + km).reduce((a, b) => a + b, 0));
+  if (Number.isInteger(km)) for (let i = 0; i + km <= splits.length; i++) best = Math.min(best, splits.slice(i, i + km).reduce((a, b) => a + b, 0));
   if (r.distanceKm! >= km && r.distanceKm! <= km * 1.05) best = Math.min(best, (r.durationMin! * 60 * km) / r.distanceKm!);
   return best >= km * IMPOSSIBLE && best < Infinity ? Math.round(best) : null;
 }
 
+/** Le temps qu'on pouvait viser ce jour-là, d'après les 3 mois d'avant. */
+export function bestEstimate(runs: readonly Run[], km: number, day: string): RaceTime['estimate'] {
+  const since = addDays(day, -RECENT_DAYS);
+  let out: RaceTime['estimate'] = null;
+  for (const run of runs.filter((r) => r.date > since && r.date <= day && usable(r)).sort(oldestFirst)) {
+    const guess = run.distanceKm! * STRETCH >= km ? Math.round(riegel(run.durationMin! * 60, run.distanceKm!, km)) : Infinity;
+    const seconds = Math.min(guess, timeOver(run, km) ?? Infinity);
+    if (seconds < (out?.seconds ?? Infinity)) out = { run, seconds };
+  }
+  return out;
+}
+
 export function raceTimes(runs: readonly Run[], today: string): RaceTime[] {
   const list = runs.filter(usable).sort(oldestFirst);
-  const since = addDays(today, -RECENT_DAYS);
   return [5, 10].map((km) => {
-    const out: RaceTime = { km, estimate: null, best: null };
+    const out: RaceTime = { km, estimate: bestEstimate(list, km, today), best: null };
     for (const run of list) {
       const real = timeOver(run, km);
       if (real !== null && real < (out.best?.seconds ?? Infinity)) out.best = { run, seconds: real };
-      if (run.date <= since || run.date > today) continue;
-      const guess = run.distanceKm! * STRETCH >= km ? Math.round(riegel(run.durationMin! * 60, run.distanceKm!, km)) : Infinity;
-      const seconds = Math.min(guess, real ?? Infinity);
-      if (seconds < (out.estimate?.seconds ?? Infinity)) out.estimate = { run, seconds };
     }
     return out;
   }).filter((x) => x.estimate !== null || x.best !== null);

@@ -72,6 +72,16 @@ describe('sauvegarde — planning', () => {
     for (const v of [0, 8, -3, 2.5, '2']) rejects(mutate((b) => (b.plan.weeklyRuns = v)));
     expect(parseBackup(mutate((b) => (b.plan.weeklyRuns = null))).ok).toBe(true);
   });
+  it('objectif de course : distance connue, temps et date réels, rien d’autre', () => {
+    const goal = { km: 10, seconds: 3000, date: '2027-03-15' };
+    expect(parseBackup(mutate((b) => (b.plan.raceGoal = goal))).ok).toBe(true);
+    expect(parseBackup(mutate((b) => (b.plan.raceGoal = { ...goal, date: null }))).ok).toBe(true);
+    for (const bad of [{ ...goal, km: 11 }, { ...goal, seconds: 1 }, { ...goal, seconds: 1e9 }, { ...goal, seconds: 12.5 }, { ...goal, date: '2027-02-30' }, { ...goal, x: 1 }, null, '10 km']) rejects(mutate((b) => (b.plan.raceGoal = bad)));
+  });
+  it('semaines légères : de vrais lundis, nombre borné', () => {
+    expect(parseBackup(mutate((b) => (b.plan.lightWeeks = ['2026-03-16']))).ok).toBe(true);
+    for (const bad of [['2026-03-18'], ['demain'], [1], 'x', Array.from({ length: 201 }, () => '2026-03-16')]) rejects(mutate((b) => (b.plan.lightWeeks = bad)));
+  });
   it('refuse une clé inconnue dans le planning', () => {
     rejects(mutate((b) => (b.plan.extra = 1)));
   });

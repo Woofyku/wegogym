@@ -8,11 +8,12 @@ import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { emptyPlan } from '../domain/planning';
+import { RACE_KM } from '../domain/race-goal';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 9 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9] as const;
+/** v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 10 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -282,6 +283,9 @@ export const PlanSchema = z
       .refine((o) => Object.keys(o).length <= 200, 'too many weeks')
       .refine((o) => Object.keys(o).every(isRealMonday), 'week must start on a Monday'),
     weeklyRuns: z.number().int().min(1).max(7).nullable(),
+    /** Absents avant la v10. */
+    raceGoal: z.object({ km: z.number().refine((n) => RACE_KM.includes(n), 'unknown distance'), seconds: z.number().int().min(300).max(86400), date: isoDate.nullable() }).strict().optional(),
+    lightWeeks: z.array(isoDate.refine(isRealMonday, 'week must start on a Monday')).max(200).optional(),
   })
   .strict();
 

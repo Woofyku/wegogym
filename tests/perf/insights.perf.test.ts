@@ -1,6 +1,10 @@
 /** Performance des résumés (accueil, récap, séries) avec ~2 ans d'historique : 520 séances × 8 exos. */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { fitness, legDays, legsEffect, pacingSummary, raceTimes } from '../../src/domain/run-insights';
+import { lightTarget } from '../../src/domain/light-week';
+import { raceProgress } from '../../src/domain/race-goal';
+import { relativeStrengths } from '../../src/domain/relative-strength';
+import { shortSession } from '../../src/domain/short-session';
 import { shoeUse } from '../../src/domain/shoes';
 import { parseGpx } from '../../src/domain/gpx';
 import { substitutes } from '../../src/domain/machine-taken';
@@ -49,6 +53,19 @@ describe('performance des résumés', () => {
     expect((await time(() => plateaus(at))).ms).toBeLessThan(budget(500));
     const week = { ...at, weekStart: '2026-11-30', plan: emptyPlan(), runs: [], body: [], meals: [], intakes: [] };
     expect((await time(() => weekReview(week))).ms).toBeLessThan(budget(500));
+  });
+
+  it('séance courte, semaine légère, force et objectif de course < 500 ms chacun', async () => {
+    const today = '2026-12-01';
+    const playlist = mkPlaylist('p', exercises.map((e) => [e.id]));
+    expect((await time(() => shortSession({ playlist, exercises, history: sessions, minutes: 45 }))).ms).toBeLessThan(budget(500));
+    expect((await time(() => lightTarget(sessions, emptyPlan(), exercises[0]!.id))).ms).toBeLessThan(budget(500));
+    const body = Array.from({ length: 700 }, (_, i) => ({ id: `body-${i}`, date: addDays(today, -i), weightKg: 80, parts: {} }));
+    const { ms, value } = await time(() => relativeStrengths({ sessions, exercises, body, today }));
+    expect(value.length).toBeGreaterThan(10);
+    expect(ms).toBeLessThan(budget(500));
+    const runs = Array.from({ length: 2000 }, (_, i) => ({ id: `r${i}`, date: addDays(today, -(i % 700)), distanceKm: 8, durationMin: 42, note: null }));
+    expect((await time(() => raceProgress({ km: 10, seconds: 3000, date: null }, runs, today))).ms).toBeLessThan(budget(500));
   });
 
   it('remplaçants, calendrier et archive Strava de 2 000 courses < 500 ms chacun', async () => {

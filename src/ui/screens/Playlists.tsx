@@ -28,6 +28,7 @@ import { go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { ShortWorkoutSheet } from '../ShortWorkout';
 import { useStartWorkout } from '../lib/start';
 import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
@@ -94,6 +95,7 @@ export function PlaylistEditor({ id }: { id: string }) {
   const [sheet, setSheet] = useState<null | 'name' | 'muscles' | 'picker'>(null);
   const [slotMenu, setSlotMenu] = useState<string | null>(null);
   const [cancel, setCancel] = useState(false);
+  const [short, setShort] = useState(false);
   const [altFor, setAltFor] = useState<string | null>(null);
   const [refFor, setRefFor] = useState<{ slotId: string; exerciseId: string } | null>(null);
   const drag = useReorder(p?.slots.map((s) => s.id) ?? [], async (slotId, to) => {
@@ -152,6 +154,8 @@ export function PlaylistEditor({ id }: { id: string }) {
       </div>
       <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> {t('Add exercise')}</button>
       <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? t('Resume current workout') : t('Start this workout')}</button>
+      {!active && p.slots.length > 1 && <button type="button" className="btn big" onClick={() => setShort(true)}><Icon name="timer" size={18} /> {t('Short workout')}</button>}
+      {short && <ShortWorkoutSheet playlist={p} onClose={() => setShort(false)} />}
       {active && <button type="button" className="btn big ghost" onClick={() => setCancel(true)}>{t('Cancel workout')}</button>}
       {active && cancel && <CancelWorkout session={active} onClose={() => setCancel(false)} onDone={() => setCancel(false)} />}
 

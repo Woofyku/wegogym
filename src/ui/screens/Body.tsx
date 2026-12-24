@@ -5,6 +5,7 @@ import type { BodyEntry, BodyPart } from '../../domain/types';
 import { BackButton, ConfirmSheet, Empty, Sheet } from '../components';
 import { Icon } from '../icons';
 import { href } from '../router';
+import { StrengthList } from '../Strength';
 import { useStore } from '../store';
 import { dayMonth, longDay, signed, todayISO } from '../lib/time';
 
@@ -73,6 +74,7 @@ export function Body() {
         </>
       )}
       <WeightChart entries={data.body} />
+      <StrengthList />
       {parts.length > 0 && (
         <div className="grid2">
           {parts.map(({ p, s }) => (

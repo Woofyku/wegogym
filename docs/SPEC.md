@@ -127,6 +127,11 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Annuler une séance** : depuis l'accueil, la playlist, ou « Finir » dans la séance ; on dit combien de séries seront effacées. L'effacement passe après les écritures en attente (`dropSession`), la séance ne peut pas revenir.
 - **Analyse des courses** (`run-insights.ts`) — un bloc sans assez de courses ne s'affiche pas : **cardio égal** (allure × cœur ÷ cœur habituel, courses à ±15 % de ce cœur, 3 km ou plus) ; **temps estimés** 5 et 10 km (Riegel, exposant 1,06, 90 derniers jours) et meilleur temps couru ; **régularité** (première moitié contre seconde, ±2,5 % = régulière, courses très vallonnées écartées, dès 3 courses) ; **lendemain de jambes** (3 séries de jambes ou plus la veille, contre jambes reposées depuis 2 jours, dès 3 courses de chaque sur 6 mois).
 - **Chaussures** : km de chaque paire (déjà faits + courses), à changer à 700 km par défaut ; la dernière paire portée est proposée ; l'import Strava lit la paire de chaque course.
+- **Objectif de course** (`race-goal.ts`, dans le planning) : 5 km, 10 km, semi ou marathon, un temps, une date facultative. L'estimation (même calcul que « Temps estimés ») est refaite à la fin de chacune des 12 dernières semaines ; il faut une course d'au moins distance ÷ 2,5.
+- **Séance courte** (`short-session.ts`) : 20, 30, 45 ou 60 min (10 % de marge). Durée d'un exo = ses séries de la dernière fois × le rythme réel des 10 dernières séances (3 min par série sinon). Gardés d'abord : un exo par muscle, puis plusieurs muscles à la fois, puis un objectif, puis l'ordre de la playlist. La liste se corrige à la main, la playlist ne change pas.
+- **Échauffement calculé** (`warmup.ts`) : 35, 65 et 83 % du poids de la dernière fois, 12, 8 et 4 reps, sur les échelons de l'exo (de 5 en 5 kg à la barre dès 40 kg). Une seule série si le muscle a déjà travaillé dans la séance. Proposé tant qu'aucune série n'est notée.
+- **Semaine légère** (`light-week.ts`, `plan.lightWeeks`) : proposée quand 3 exos ou plus stagnent, après 3 semaines d'entraînement d'affilée, jamais à moins de 5 semaines de la précédente ; « Pas maintenant » = silence 2 semaines. Mêmes poids, moitié moins de séries. Ces séances ne comptent pas dans la stagnation.
+- **Force selon le poids** (`relative-strength.ts`) : meilleur 1RM estimé des 6 dernières semaines ÷ poids du corps, comparé à 3 mois plus tôt avec le poids de l'époque (pesée à 60 jours au plus). Séances datées seulement ; lesté au poids du corps, le corps compte aussi.
 - **Import Strava** : pas de connexion directe (l'API demande un abonnement Strava et une clé secrète, donc un serveur). On lit l'archive officielle (`activities.csv` par position de colonne, car ses titres suivent la langue du compte ; heures en UTC) ou un `.gpx`. Dédoublonnage par identifiant, heure de départ, puis jour + distance. **Le trajet GPS n'est jamais gardé.**
 - **Partage Android** (`share_target`) : reçu par `public/share-target.js` dans le service worker, puis écran `#/shared`. Une photo ouvre une fiche repas, un fichier Strava ouvre l'import ; rien n'est enregistré sans validation.
 - **Année** (`#/year/2026`) : une case par jour, séance (violet) et course (rond) ; toucher un mois ouvre son bilan.
@@ -148,6 +153,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 8. ✅ Sauvegarde envoyée en un geste, bilan de la semaine, stagnation, accueil à la main
 9. ✅ Machine prise, partage d'une photo vers l'appli, écran Courses, import Strava par fichier, calendrier de l'année
 10. ✅ Annuler une séance ; courses : cardio égal, 5 et 10 km, régularité, lendemain de jambes, chaussures
+11. ✅ Objectif de course, séance courte, échauffement calculé, semaine légère, force selon le poids
 
 ## 8. Questions ouvertes
 

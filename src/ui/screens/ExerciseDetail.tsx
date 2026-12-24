@@ -15,6 +15,7 @@ import { Model3D } from '../Model3D';
 import { PlateauCard } from '../Plateau';
 import { Icon } from '../icons';
 import { back, go, href } from '../router';
+import { StrengthCard } from '../Strength';
 import { useStore } from '../store';
 import { dayMonth, nowISO, todayISO } from '../lib/time';
 import { ExerciseForm } from './Exercises';
@@ -87,6 +88,8 @@ export function ExerciseDetail({ id }: { id: string }) {
           {best.oneRepMax > 0 && <div><span className="eyebrow">{t('Estimated 1RM')}</span><div><span className="wt" style={{ fontSize: 26 }}>{formatWeight(roundHalf(best.oneRepMax))}</span> <span className="muted small">{t('kg')}</span></div></div>}
         </section>
       )}
+
+      <StrengthCard exerciseId={id} />
 
       {plateau && <PlateauCard plateau={plateau} nameOf={(x) => data.exercises.find((e) => e.id === x)?.name ?? ''} />}
 

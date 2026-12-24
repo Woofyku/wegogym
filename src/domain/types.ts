@@ -235,6 +235,17 @@ export interface Plan {
   weekDays: Record<string, number[]>;
   /** Objectif de courses par semaine (1 à 7). null = pas d'objectif. */
   weeklyRuns: number | null;
+  /** Course à préparer. Absent = pas d'objectif. */
+  raceGoal?: RaceGoal;
+  /** Lundis des semaines légères (moitié moins de séries), triés. */
+  lightWeeks?: string[];
+}
+
+/** « 10 km en 50 min le 15 mars ». */
+export interface RaceGoal {
+  km: number;
+  seconds: number;
+  date: string | null;
 }
 
 /** Entraînement de référence d'un exo du créneau : ce qu'on vise ou ce qu'on a déjà fait. Jamais une séance. */

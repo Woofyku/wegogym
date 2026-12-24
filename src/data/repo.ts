@@ -456,7 +456,8 @@ export function createRepo(db: WegogymDB) {
         const row = await db.meta.get('plan');
         const current = row ? PlanSchema.safeParse(row.value) : null;
         const empty = !current?.success || (current.data.template.every((d) => d.length === 0) && Object.keys(current.data.overrides).length === 0 && current.data.defaultDays === null && Object.keys(current.data.weekDays).length === 0 && current.data.weeklyRuns === null);
-        if (mode === 'replace' || empty) await db.meta.put({ key: 'plan', value: plan });
+        const goal = mode === 'merge' && current?.success ? current.data.raceGoal : undefined;
+        if (mode === 'replace' || empty) await db.meta.put({ key: 'plan', value: goal ? { ...plan, raceGoal: goal } : plan });
       });
       return { ok: true, counts: { exercises: exercises.length, playlists: playlists.length, sessions: sessions.length, runs: runs.length } };
     },

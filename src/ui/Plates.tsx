@@ -8,9 +8,12 @@ import { useStore } from './store';
 
 /** Poids de la barre pour cet exo (choix retenu par type de barre) ; null si l'exo n'utilise pas de barre. */
 export function useBar(ex: Exercise): number | null {
-  const { data } = useStore();
+  return barOf(ex, useStore().data.settings.bars);
+}
+
+export function barOf(ex: Exercise, bars: Record<string, number>): number | null {
   const usual = defaultBar(ex.equipment);
-  return usual === null ? null : (data.settings.bars[ex.equipment!] ?? usual);
+  return usual === null ? null : (bars[ex.equipment!] ?? usual);
 }
 
 /** « 20 + 10 per side » ; null si rien à dire (poids vide, plus léger que la barre). */

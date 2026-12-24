@@ -4,11 +4,13 @@ import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
+import { alreadyWarm, warmupSets } from '../../domain/warmup';
 import { lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
   addExercise,
   addTypedSet,
+  addWarmups,
   currentExercise,
   finishSession,
   goToExercise,
@@ -28,7 +30,8 @@ import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { parseRepsInput, parseWeightInput } from '../lib/inputs';
-import { PlatesSheet, platesText, useBar } from '../Plates';
+import { barOf, PlatesSheet, platesText, useBar } from '../Plates';
+import { LightWeekNote } from '../LightWeek';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
@@ -97,6 +100,8 @@ export function Workout({ id }: { id: string }) {
   const last = lastHeavySets(history, ex.id);
   const doneCount = (e: SessionExercise): number => e.sets.filter((x) => x.weight !== null || x.reps !== null).length;
   const isLast = index === n - 1;
+  // échauffement proposé tant que rien n'est noté, d'après le poids de la dernière fois
+  const warmups = doneCount(se) > 0 || !last ? [] : warmupSets(ex, Math.max(0, ...last.sets.map((s) => s.weight ?? 0)), barOf(ex, data.settings.bars), alreadyWarm(session, index, data.exercises));
   const slot = data.playlists.find((p) => p.id === session.playlistId)?.slots.find((s) => s.id === se.slotId);
   const stored = slot ? slotReference(slot, ex.id) : null;
   // inutile d'afficher deux fois les mêmes séries quand la référence est aussi la dernière fois
@@ -154,6 +159,14 @@ export function Workout({ id }: { id: string }) {
           <div className="lbl">{t('Ref')}{reference.label && <small>{reference.label}</small>}</div>
           <div className="sets"><ReferenceLine reference={{ ...reference, label: null }} /></div>
         </div>
+      )}
+
+      <LightWeekNote exerciseId={ex.id} date={session.date} />
+
+      {warmups.length > 0 && (
+        <button type="button" className="btn warmup-btn" onClick={() => void apply(addWarmups(session, index, warmups))}>
+          <Icon name="plus" size={18} /> {t('Warm-up')} <span>{warmups.map((w) => `${w.reps} × ${dec(w.weight)}`).join(' · ')}</span>
+        </button>
       )}
 
       <SetsTable key={`${session.id}-${index}`} session={session} index={index} ex={ex} se={se} apply={apply} onRecord={setRecord} />

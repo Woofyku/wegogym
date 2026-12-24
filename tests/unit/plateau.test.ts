@@ -43,6 +43,11 @@ describe('stagnation', () => {
     expect(run(every('bench', same(6)).map((s) => ({ ...s, date: null })))).toEqual([]);
     expect(run([...every('bench', same(1), '2025-12-01'), ...every('bench', same(4)).map((s) => ({ ...s, id: `n${s.id}` }))])).toEqual([]);
   });
+  it('les séances d’une semaine légère ne comptent pas', () => {
+    const list = every('bench', same(5)); // la dernière le dimanche 31 mai
+    expect(run(list, { plan: { lightWeeks: ['2026-05-25'] } })).toEqual([]);
+    expect(run(list, { plan: { lightWeeks: ['2026-04-06'] } })).toHaveLength(1);
+  });
   it('charge déjà allégée : la piste est suivie, on se tait', () => {
     expect(run(every('bench', [...same(6), [[50, 12]]]))).toEqual([]);
   });

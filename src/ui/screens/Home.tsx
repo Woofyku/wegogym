@@ -7,6 +7,7 @@ import { addDays, setTemplateDay, setWeekDays, trainingDays } from '../../domain
 import { backupDue } from '../../domain/backup-reminder';
 import { bodyStat } from '../../domain/body';
 import type { HomeBlock } from '../../domain/home-layout';
+import { isLightWeek } from '../../domain/light-week';
 import { monthOf, shiftMonth } from '../../domain/month';
 import { plateaus } from '../../domain/plateau';
 import { currentExercise } from '../../domain/session-builder';
@@ -18,6 +19,9 @@ import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components
 import { HomeMeals } from '../Meal';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
+import { LightWeekCard } from '../LightWeek';
+import { RaceGoalRow } from '../RaceGoal';
+import { ShortWorkoutSheet } from '../ShortWorkout';
 import { RunSheet } from '../Run';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
@@ -31,7 +35,7 @@ export function Home() {
   const store = useStore();
   const { data, history, active, repo, reload, saveSettings } = store;
   const today = todayISO();
-  const [sheet, setSheet] = useState<'days' | 'run' | 'start' | 'cancel' | null>(null);
+  const [sheet, setSheet] = useState<'days' | 'run' | 'start' | 'short' | 'cancel' | null>(null);
 
   const summary = useMemo(
     () => homeSummary({ plan: data.plan, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, today }),
@@ -43,7 +47,10 @@ export function Home() {
   const backup = useBackup();
   const unsaved = backupDue(data.sessions, data.meals, data.settings.backup, nowISO());
   const weight = bodyStat(data.body, 'weight');
-  const stuck = useMemo(() => plateaus({ ...data, sessions: history, today }).slice(0, STUCK_SHOWN), [data, history, today]);
+  const allStuck = useMemo(() => plateaus({ ...data, sessions: history, today }), [data, history, today]);
+  const light = isLightWeek(data.plan, today);
+  // en semaine légère on ne cherche pas à progresser
+  const stuck = light ? [] : allStuck.slice(0, STUCK_SHOWN);
   const nameOf = (id: string): string => byId.get(id)?.name ?? '';
   // le dimanche, la semaine qui se termine ; le lundi, celle d'hier
   const reviewWeek = weekToReview(today, summary.weekStart);
@@ -74,6 +81,7 @@ export function Home() {
         }
       : null;
 
+  const heroList = data.playlists.find((p) => p.id === summary.next?.playlistId);
   // le modèle 3D du premier exo (ou de celui en cours) habille l'en-tête
   const heroId = active ? active.exercises[currentExercise(active)]?.exerciseId : (summary.nextPreview[0]?.exerciseId ?? data.playlists[0]?.slots[0]?.exerciseIds[0]);
   const heroEx = heroId ? byId.get(heroId) : undefined;
@@ -101,7 +109,7 @@ export function Home() {
                       {it.lastSets.length === 0 ? <span className="muted">{t('New exercise')}</span> : it.lastSets.map((s, i) => <RepsWeight key={i} s={s} />)}
                     </div>
                   </div>
-                  {it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
+                  {light ? null : it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
                     <div className="up" aria-label={t('Increase to {0} kilograms', it.suggestion.weight)}><Icon name="up" size={14} stroke={2.5} /><b>{formatWeight(it.suggestion.weight)}</b> {t('kg')}</div>
                   ) : it.suggestion?.action === 'add_reps' && it.suggestion.reps !== null ? (
                     <div className="muted small" style={{ textAlign: 'right' }}>{t('Aim')} {it.suggestion.reps} {t('reps')}</div>
@@ -112,10 +120,11 @@ export function Home() {
           </div>
         </>
       ),
-    stuck: stuck.length > 0 && (
+    stuck: (
       <>
-        <h2 className="section-title">{t('Stuck exercises')}</h2>
-        <div className="card flush divided">{stuck.map((p) => <PlateauRow key={p.exerciseId} plateau={p} nameOf={nameOf} />)}</div>
+        {stuck.length > 0 && <h2 className="section-title">{t('Stuck exercises')}</h2>}
+        <LightWeekCard plateaus={allStuck} />
+        {stuck.length > 0 && <div className="card flush divided">{stuck.map((p) => <PlateauRow key={p.exerciseId} plateau={p} nameOf={nameOf} />)}</div>}
       </>
     ),
     week: (
@@ -189,6 +198,7 @@ export function Home() {
             <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label={t('Log a run')} onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
           </span>
         </div>
+        <RaceGoalRow href={href('runs')} />
       </section>
     ),
     goals: goals.length > 0 && (
@@ -231,8 +241,11 @@ export function Home() {
                 <Icon name="play" size={18} /> {hero.cta}
               </button>
               {active && <button type="button" className="link" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>}
-              {!active && data.playlists.length > 1 && (
-                <button type="button" className="link" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>
+              {!active && (
+                <span className="hero-links">
+                  {heroList && heroList.slots.length > 1 && <button type="button" className="link" onClick={() => setSheet('short')}>{t('Short workout')}</button>}
+                  {data.playlists.length > 1 && <button type="button" className="link" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>}
+                </span>
               )}
             </>
           ) : (
@@ -282,6 +295,7 @@ export function Home() {
       {backup.sheet}
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && active && <CancelWorkout session={active} onClose={() => setSheet(null)} onDone={() => setSheet(null)} />}
+      {sheet === 'short' && heroList && <ShortWorkoutSheet playlist={heroList} onClose={() => setSheet(null)} />}
       {sheet === 'run' && <RunSheet run={null} onClose={() => setSheet(null)} />}
       {sheet === 'start' && (
         <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>

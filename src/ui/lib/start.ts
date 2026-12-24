@@ -1,19 +1,21 @@
 import { t } from '../../i18n';
 import { carryOverNotes, startSession } from '../../domain/session-builder';
+import { onlySlots } from '../../domain/short-session';
 import { go } from '../router';
 import { useStore } from '../store';
 import { nowISO, todayISO, uid } from './time';
 
 /** Démarre une séance à partir d'une playlist, ou revient à celle déjà en cours. false si la playlist est vide. */
-export function useStartWorkout(): (playlistId: string, replace?: boolean) => Promise<boolean> {
+export function useStartWorkout(): (playlistId: string, replace?: boolean, slotIds?: readonly string[]) => Promise<boolean> {
   const { data, history, active, commitSession, toast } = useStore();
-  return async (playlistId, replace = false) => {
+  return async (playlistId, replace = false, slotIds) => {
     if (active) {
       go('workout', active.id);
       return true;
     }
-    const playlist = data.playlists.find((p) => p.id === playlistId);
-    if (!playlist) return false;
+    const whole = data.playlists.find((p) => p.id === playlistId);
+    if (!whole) return false;
+    const playlist = slotIds ? onlySlots(whole, slotIds) : whole; // séance courte
     const s = startSession({ playlist, exercises: data.exercises, history, date: todayISO(), id: uid('ses'), now: nowISO() });
     if (s.exercises.length === 0) {
       toast(t('This playlist has no exercises yet.'), true);

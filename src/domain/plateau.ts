@@ -2,8 +2,8 @@
 import { setPrefix } from './format';
 import { addDays } from './planning';
 import { defaultStep } from './progression';
-import { compareSessions, estimate1RM } from './stats';
-import type { Exercise, Playlist, Session } from './types';
+import { compareSessions, estimate1RM, weekStartOf } from './stats';
+import type { Exercise, Plan, Playlist, Session } from './types';
 
 /** Séances sans progrès avant d'alerter. */
 export const STALL_AFTER = 4;
@@ -32,6 +32,8 @@ export interface PlateauInput {
   sessions: readonly Session[];
   exercises: readonly Exercise[];
   playlists: readonly Playlist[];
+  /** Les séances d'une semaine légère ne comptent pas : on y fait moins exprès. */
+  plan?: Pick<Plan, 'lightWeeks'>;
   today: string;
 }
 
@@ -123,7 +125,8 @@ function tipFor(ex: Exercise, ref: Point, since: readonly Point[], i: PlateauInp
 
 /** Exos bloqués, du plus ancien blocage au plus récent. Séances datées seulement. */
 export function plateaus(i: PlateauInput): Plateau[] {
-  const points = pointsByExercise(i.sessions, i.today);
+  const light = new Set(i.plan?.lightWeeks);
+  const points = pointsByExercise(light.size === 0 ? i.sessions : i.sessions.filter((s) => s.date === null || !light.has(weekStartOf(s.date))), i.today);
   const out: Plateau[] = [];
   for (const ex of i.exercises) {
     const all = points.get(ex.id);

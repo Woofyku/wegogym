@@ -9,6 +9,7 @@ import { clock } from '../lib/rest';
 import { giveRunFile, sharedRunFile } from '../lib/shared';
 import { dayMonth, longDay, todayISO, weekRange } from '../lib/time';
 import { href } from '../router';
+import { RaceGoalCard } from '../RaceGoal';
 import { RaceTimes, RunHabits } from '../RunInsights';
 import { Shoes } from '../Shoes';
 import { duration, PaceChart, RunImportSheet, RunSheet, RunView } from '../Run';
@@ -62,6 +63,7 @@ export function Runs() {
           <div className="row between small muted" style={{ marginTop: 10 }}><span>{weekRange(cur.weekStart, addDays(cur.weekStart, 6))}</span><span>{tn(cur.runs, '{0} run', '{0} runs')} · {t('{0} km', dec(cur.km))}</span></div>
         </section>
       )}
+      <RaceGoalCard />
       <RaceTimes runs={runs} onOpen={open} />
       {(best.longest || best.fastest) && <h2 className="section-title">{t('Records')}</h2>}
       {(best.longest || best.fastest) && (

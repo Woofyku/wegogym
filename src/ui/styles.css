@@ -90,6 +90,7 @@ h1, h2, h3 { margin: 0; font-weight: 800; font-stretch: var(--wide); letter-spac
 
 /* -------- coque -------- */
 .app { max-width: 480px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; position: relative; }
+.screen { overflow-x: clip; }
 .screen { flex: 1; padding: calc(14px + var(--safe-t)) 16px calc(96px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .screen.no-nav { padding-bottom: calc(24px + var(--safe-b)); }
 .nav {
@@ -176,6 +177,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .next-up h2.long { font-size: 32px; }
 .next-up .btn { margin-top: auto; }
 .next-up .link { align-self: center; margin-top: 6px; min-height: 32px; }
+.hero-links { display: flex; justify-content: center; gap: 4px 24px; flex-wrap: wrap; }
 .next-up .model3d { position: absolute; z-index: 0; right: -52px; top: 44px; width: 280px; height: 280px; object-fit: contain; pointer-events: none; }
 /* le bouton passe devant le modèle : rien ne dépasse dessous */
 .next-up:has(.link) .model3d { clip-path: inset(0 0 56px); }
@@ -241,6 +243,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .set-row.editing .input { min-height: 44px; }
 .set-row.editing .acts .btn { min-height: 44px; width: 44px; padding: 0; border-radius: 12px; }
 .set-note { font-size: 12px; color: var(--soft); margin: -2px 0 6px 38px; }
+.warmup-btn { justify-content: flex-start; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; height: auto; min-height: 48px; }
+.warmup-btn span { margin-left: auto; color: var(--ac); font-weight: 700; }
 .actions3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .actions3 .btn { padding: 0 8px; font-size: 14px; }
 .sticky-cta { position: sticky; bottom: 0; padding: 10px 0 0; background: var(--bg); margin-top: auto; }
