@@ -5,7 +5,6 @@ import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
 import { addDays, setTemplateDay, setWeekDays, trainingDays } from '../../domain/planning';
 import { backupDue } from '../../domain/backup-reminder';
-import { bodyStat } from '../../domain/body';
 import type { HomeBlock } from '../../domain/home-layout';
 import { isLightWeek } from '../../domain/light-week';
 import { monthOf, shiftMonth } from '../../domain/month';
@@ -21,16 +20,15 @@ import { HeroModel } from '../Model3D';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
 import { LightWeekCard } from '../LightWeek';
-import { RaceGoalRow } from '../RaceGoal';
+import { HomeBody, HomeLast, HomeRun } from '../HomeBlocks';
 import { ShortWorkoutSheet } from '../ShortWorkout';
-import { RunSheet } from '../Run';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
 import { CloudReminder } from '../Cloud';
 import { clientId } from '../lib/google';
 import { useStore } from '../store';
-import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, signed, todayISO, weekRange, weekdayShort } from '../lib/time';
+import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, todayISO, weekRange, weekdayShort } from '../lib/time';
 
 const STUCK_SHOWN = 3;
 
@@ -38,7 +36,7 @@ export function Home() {
   const store = useStore();
   const { data, history, active, repo, reload, saveSettings } = store;
   const today = todayISO();
-  const [sheet, setSheet] = useState<'days' | 'run' | 'start' | 'short' | 'cancel' | null>(null);
+  const [sheet, setSheet] = useState<'days' | 'start' | 'short' | 'cancel' | null>(null);
 
   const summary = useMemo(
     () => homeSummary({ plan: data.plan, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, today }),
@@ -50,7 +48,6 @@ export function Home() {
   const backup = useBackup();
   // branché à Drive : c'est son rappel à lui qui compte
   const unsaved = data.settings.drive && clientId() ? null : backupDue(data.sessions, data.meals, data.settings.backup, nowISO());
-  const weight = bodyStat(data.body, 'weight');
   const allStuck = useMemo(() => plateaus({ ...data, sessions: history, today }), [data, history, today]);
   const light = isLightWeek(data.plan, today);
   // en semaine légère on ne cherche pas à progresser
@@ -191,20 +188,7 @@ export function Home() {
       </section>
       </>
     ),
-    run: (
-      <section className="card flush" aria-label={t('Running')}>
-        <div className="freq">
-          <a href={href('runs')} className="row" style={{ gap: 4, minHeight: 44, color: 'inherit', textDecoration: 'none' }}>{t('Running')} <Icon name="chevron" size={16} /></a>
-          <span className="row" style={{ gap: 10 }}>
-            <span className="pips" role="img" aria-label={t('{0} of {1} runs', summary.runs?.done ?? 0, summary.runs?.target ?? 2)}>
-              {Array.from({ length: Math.max(summary.runs?.target ?? 2, summary.runs?.done ?? 0) }, (_, i) => <i key={i} className={i < (summary.runs?.done ?? 0) ? 'on' : ''} />)}
-            </span>
-            <button type="button" className="icon-btn" style={{ width: 36, height: 36, color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label={t('Log a run')} onClick={() => setSheet('run')}><Icon name="plus" size={18} /></button>
-          </span>
-        </div>
-        <RaceGoalRow href={href('runs')} />
-      </section>
-    ),
+    run: <HomeRun runs={summary.runs} />,
     goals: goals.length > 0 && (
         <>
           <h2 className="section-title">{t('Goals')}</h2>
@@ -213,22 +197,12 @@ export function Home() {
           </section>
         </>
       ),
-    body: (
-      <a className="card row between" href={href('body')} style={{ textDecoration: 'none', color: 'inherit' }}>
-        <span><span className="eyebrow">{t('Body weight')}</span><br />{weight ? <><span className="wt" style={{ fontSize: 20 }}>{dec(weight.value)}</span> <span className="muted small">{t('kg')}{weight.change !== null && ' · ' + t('{0} since {1}', signed(weight.change), dayMonth(weight.since!))}</span></> : <b>{t('Add my weight')}</b>}</span>
-        <Icon name="chevron" />
-      </a>
-    ),
-    last: summary.lastSession && (
-        <a className="card row between" href={href('history', summary.lastSession.id)} style={{ textDecoration: 'none', color: 'inherit' }}>
-          <span><span className="eyebrow">{t('Last workout')}</span><br /><b>{summary.lastSession.title}</b> <span className="muted small">· {summary.lastSession.recap.workSets} {t('sets')} · {dec((summary.lastSession.recap.volume / 1000).toFixed(1))} t</span></span>
-          <Icon name="chevron" />
-        </a>
-      ),
+    body: <HomeBody />,
+    last: summary.lastSession && <HomeLast last={summary.lastSession} />,
   };
 
   return (
-    <div className="screen">
+    <div className="screen home">
       <header className="top hero">
         <div className="topbar">
           <div className="brand"><Mark /> WE GO GYM</div>
@@ -306,7 +280,6 @@ export function Home() {
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && active && <CancelWorkout session={active} onClose={() => setSheet(null)} onDone={() => setSheet(null)} />}
       {sheet === 'short' && heroList && <ShortWorkoutSheet playlist={heroList} onClose={() => setSheet(null)} />}
-      {sheet === 'run' && <RunSheet run={null} onClose={() => setSheet(null)} />}
       {sheet === 'start' && (
         <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>
           <div className="stack">

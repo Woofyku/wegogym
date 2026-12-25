@@ -185,6 +185,31 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .figure.ready canvas { opacity: 1; }
 .figure.ready .poster { visibility: hidden; }
 .figure button { background: none; border: 0; padding: 0; border-radius: 18px; }
+/* chaque bloc a sa forme : photos (repas), aplat et barres (course), courbe (poids), exos (dernière séance) */
+.home .section-title { margin-top: 14px; }
+.home .big-number { font-size: 36px; display: block; }
+.home .big-number small { font-size: 16px; margin-left: 4px; }
+.home .sub { font-size: 14px; color: var(--soft); }
+.home-meals { display: flex; flex-direction: column; gap: 10px; }
+.shots { display: flex; gap: 10px; height: 104px; }
+.shot { position: relative; width: 104px; flex: none; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--surface2); color: var(--soft); display: flex; align-items: center; justify-content: center; }
+.shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 10px; background: var(--card); color: var(--ink); font-size: 12px; font-weight: 600; }
+.shot.add { flex: 1; width: auto; min-width: 0; gap: 10px; border: 1.5px dashed var(--edge); background: none; color: var(--ac); font-weight: 600; }
+.home-run { background: var(--tint); border-color: transparent; }
+.home-run .figures { display: flex; align-items: center; gap: 16px; padding: 14px; }
+.home-run .weeks { flex: 1; display: flex; align-items: flex-end; gap: 4px; height: 52px; }
+.home-run .weeks i { flex: 1; max-width: 14px; border-radius: 3px; background: var(--ac); opacity: 0.3; }
+.home-run .weeks i:last-child { opacity: 1; }
+.home-run .icon-btn { background: var(--btn); border-color: var(--btn); color: #fff; }
+.home-body, .home-last { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
+.home-body .figures { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.home-body svg { display: block; width: 100%; height: auto; overflow: visible; }
+.home-body path { fill: none; stroke: var(--ac); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.home-body circle { fill: var(--ac); stroke: var(--card); stroke-width: 2; }
+.home-last .thumbs { display: flex; align-items: center; gap: 8px; }
+.home-last .thumb { flex: 1 1 0; min-width: 0; max-width: 64px; width: auto; height: auto; aspect-ratio: 1; }
+.home-last .thumbs b { color: var(--soft); font-size: 14px; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 2px; }
 .week .d { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); min-width: 0; }
 .dot-state { width: 38px; height: 38px; border-radius: 19px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--soft); border: 2px solid transparent; }

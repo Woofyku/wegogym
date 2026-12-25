@@ -235,30 +235,40 @@ export function MealWeekRows({ total, byTag, only = WEEK_TAGS }: { total: number
   ));
 }
 
-/** Sur l'accueil : les repas du jour, et l'appareil photo à un toucher. */
+function MealThumb({ meal, onOpen }: { meal: Meal; onOpen: () => void }) {
+  const { data } = useStore();
+  const url = useUserImage(mealImage(meal, data.meals));
+  return (
+    <button type="button" className="shot" aria-label={[t('Edit the {0} meal', meal.time), meal.name, tagNames(meal.tags)].filter(Boolean).join(', ')} onClick={onOpen}>
+      {url ? <img src={url} alt="" decoding="async" /> : <Icon name="meal" size={28} stroke={1.6} />}
+      <span>{meal.time}</span>
+    </button>
+  );
+}
+
+/** Sur l'accueil : les photos du jour, et l'appareil photo à un toucher. */
 export function HomeMeals() {
   const { data } = useStore();
   const [shot, setShot] = useState<Shot | null>(null);
   const picker = usePhotoPicker(setShot);
   const today = todayISO();
-  const n = data.meals.filter((m) => m.date === today).length;
+  const [open, setOpen] = useState<Meal | null>(null);
+  const eaten = data.meals.filter((m) => m.date === today).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)).slice(-3);
   const week = weekMeals(data.meals, weekStartOf(today));
   return (
     <>
       <h2 className="section-title">{t('Meals')}<a href={href('meals')}>{t('Open the journal')}</a></h2>
-      <section className="card flush divided" aria-label={t('Meals')}>
-        <div className="freq">
-          <span>{t('Today')}</span>
-          <span className="row" style={{ gap: 12 }}>
-            <span className="muted" style={{ fontWeight: 500 }}>{tn(n, '{0} meal', '{0} meals')}</span>
-            <button type="button" className="icon-btn" style={{ color: 'var(--ac)', borderColor: 'var(--ac)' }} aria-label={t('Photograph a meal')} disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={20} /></button>
-          </span>
+      <section className="home-meals" aria-label={t('Meals')}>
+        <div className="shots">
+          {eaten.map((m) => <MealThumb key={m.id} meal={m} onOpen={() => setOpen(m)} />)}
+          <button type="button" className="shot add" aria-label={t('Photograph a meal')} disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={26} />{eaten.length === 0 && t('Photograph a meal')}</button>
         </div>
         {week.total > 0 && <MealWeekRows total={week.total} byTag={week.byTag} only={['protein']} />}
         <TodayIntake />
       </section>
       {picker.inputs}
       {shot && <MealSheet meal={null} draft={{ shot }} onClose={() => setShot(null)} />}
+      {open && <MealSheet meal={open} onClose={() => setOpen(null)} />}
     </>
   );
 }

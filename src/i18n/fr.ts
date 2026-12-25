@@ -280,6 +280,7 @@ export const FR = {
   'Muscles this week': 'Muscles cette semaine',
   Running: 'Course',
   '{0} of {1} runs': '{0} courses sur {1}',
+  'All my runs': 'Toutes mes courses',
   'Log a run': 'Ajouter une course',
   'not yet this week': 'pas encore cette semaine',
   Goals: 'Objectifs',

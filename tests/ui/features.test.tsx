@@ -214,7 +214,7 @@ describe('poids du corps', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(await repo.listBody()).toMatchObject([{ weightKg: 78.5, parts: { waist: 82 } }]));
     await act(async () => { window.location.hash = '#/'; });
-    expect(await screen.findByRole('link', { name: /body weight/i })).toHaveTextContent('78.5');
+    expect(await screen.findByRole('link', { name: /^78\.5\s*kg/ })).toHaveAttribute('href', '#/body');
     await act(async () => { window.location.hash = '#/body'; });
     await user.click(await screen.findByRole('button', { name: /^delete /i }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
@@ -338,7 +338,8 @@ describe('journal des repas', () => {
     const repo = await setup();
     mount(repo);
     const card = await screen.findByRole('region', { name: 'Meals' });
-    expect(within(card).getByText('0 meals')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /edit the/i })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Photograph a meal' })).toHaveTextContent('Photograph a meal');
     await user.upload(screen.getByLabelText('Camera'), photo());
     const sheet = await screen.findByRole('dialog', { name: 'New meal' });
     expect(within(sheet).getByAltText('Photo of the meal')).toBeInTheDocument();
@@ -347,7 +348,8 @@ describe('journal des repas', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Vegetables' }));
     await user.click(within(sheet).getByRole('button', { name: 'Vegetables' })); // changé d'avis
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    expect(await within(card).findByText('1 meal')).toBeInTheDocument();
+    // la photo du jour prend sa place, et se touche pour la modifier
+    expect(await within(card).findByRole('button', { name: /edit the .* meal, Protein/i })).toBeInTheDocument();
     expect(within(card).getByRole('img', { name: 'Protein: 1 of 1 meals this week' })).toBeInTheDocument();
     const [m] = await repo.listMeals();
     expect(m).toMatchObject({ date: todayISO(), tags: ['protein'], name: null });

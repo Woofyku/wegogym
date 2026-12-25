@@ -15,7 +15,7 @@ describe('accueil', () => {
   it('après import : la dernière séance et les muscles de la semaine apparaissent', async () => {
     mount(await seededRepo());
     expect(await screen.findByText(/last workout/i)).toBeInTheDocument();
-    expect(screen.getByText(/running/i)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Running' })).toBeInTheDocument();
   });
 
   it('jours d’entraînement : choisir deux jours par semaine met à jour le quota', async () => {

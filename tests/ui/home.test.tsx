@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addDays } from '../../src/domain/planning';
 import type { Repo } from '../../src/data/repo';
+import type { Run } from '../../src/domain/types';
 import { setLang } from '../../src/i18n';
 import { mkSession, mkSet } from '../helpers/factories';
 import { freshRepo, mount } from '../helpers/ui';
@@ -173,5 +174,42 @@ describe('accueil à la main', () => {
     write();
     await waitFor(() => expect(rows().indexOf('Meals')).toBe(2));
     expect(await repo.getSetting<{ order: string[] }>('home', { order: [] })).toMatchObject({ order: expect.arrayContaining(['meals']) });
+  });
+});
+
+describe('blocs du bas de l’accueil', () => {
+  const title = (name: string) => screen.findByRole('heading', { name: new RegExp(`^${name}`) });
+  it('chaque bloc a son titre et sa propre information', async () => {
+    const repo = await setup();
+    await repo.saveRun({ id: 'r1', date: SUN, distanceKm: 6.4, durationMin: 38, note: null } as Run);
+    await repo.saveRun({ id: 'r2', date: addDays(SUN, -8), distanceKm: 5, durationMin: 30, note: null } as Run);
+    for (const [i, kg] of [82, 81.4, 81].entries()) await repo.saveBody({ id: `body-${addDays(SUN, -40 + i * 20)}`, date: addDays(SUN, -40 + i * 20), weightKg: kg, parts: {} });
+    mount(repo);
+    for (const name of ['Meals', 'Running', 'Body weight', 'Last workout']) expect(await title(name)).toBeInTheDocument();
+    const run = screen.getByRole('region', { name: 'Running' });
+    expect(run).toHaveTextContent('6.4km1 of 2 runs'); // la semaine en cours seulement
+    expect(run.querySelectorAll('.weeks i')).toHaveLength(8);
+    const body = screen.getByRole('link', { name: /81\s*kg/ });
+    expect(body).toHaveAttribute('href', '#/body');
+    expect(body.querySelector('svg path')).not.toBeNull();
+    const last = screen.getByRole('link', { name: /1 sets · 0\.5 t/ });
+    expect(last.querySelectorAll('img')).toHaveLength(1);
+  });
+  it('rien de noté : pas de courbe ni de barres inventées', async () => {
+    mount(await setup(0));
+    await title('Running');
+    const run = screen.getByRole('region', { name: 'Running' });
+    expect(run).toHaveTextContent('0km0 of 2 runs');
+    expect(run.querySelectorAll('.weeks i')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Add my weight' })).toHaveAttribute('href', '#/body');
+    expect(screen.queryByRole('heading', { name: /^Last workout/ })).toBeNull();
+  });
+  it('le + de la course ouvre la saisie, et le total de la semaine suit', async () => {
+    const repo = await setup();
+    mount(repo);
+    await user.click(await screen.findByRole('button', { name: 'Log a run' }));
+    await user.type(screen.getByLabelText('Distance in kilometres'), '7,5');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Running' })).toHaveTextContent('7.5km1 of 2 runs'));
   });
 });

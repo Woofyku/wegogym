@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { importNotebooks, noViolation, watchNetwork } from './helpers';
+import { importNotebooks, noViolation, phonePhoto, watchNetwork } from './helpers';
 
 test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
   test('envoyée en .txt au menu de partage, puis restaurée depuis ce fichier', async ({ page }) => {
@@ -167,5 +167,36 @@ test.describe('figure de l’en-tête', () => {
       await expect(page.locator('.figure.ready')).toHaveCount(0);
       expect(models).toEqual([]);
     });
+  });
+});
+
+test.describe('blocs du bas de l’accueil', () => {
+  test.use({ reducedMotion: 'reduce', viewport: { width: 360, height: 780 } });
+  test('repas en photos, course, poids et dernière séance : lisibles de jour et de nuit, sans déborder', async ({ page }) => {
+    await importNotebooks(page);
+    await page.getByLabel('Camera').setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await phonePhoto(page) });
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    const meals = page.getByRole('region', { name: 'Meals' });
+    await expect(meals.locator('.shot img')).toBeVisible();
+    await meals.getByRole('button', { name: /^Edit the/ }).click(); // la photo rouvre le repas
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Log a run' }).click();
+    await page.getByLabel('Distance in kilometres').fill('6.4');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('region', { name: 'Running' })).toContainText('6.4');
+    await page.goto('/#/body');
+    await page.getByRole('button', { name: 'Add my weight' }).click();
+    await page.getByLabel('Body weight in kilograms').fill('78.5');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    for (const theme of ['Light', 'Night']) {
+      await page.goto('/#/settings');
+      await page.getByRole('button', { name: theme, exact: true }).click();
+      await page.goto('/#/');
+      await expect(page.locator('.home-body')).toContainText('78.5');
+      await expect(page.locator('.home-last .thumb').first()).toBeAttached();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      await noViolation(page, `accueil ${theme}`);
+    }
   });
 });
