@@ -6,6 +6,8 @@ import { Library, type Asset, type Framing, type Header, type Sex } from './asse
 import { fitMask, HORSE, horseMask, maskTips, wear } from './horse'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
+import { PLAIN, type Outfit } from '../domain/outfit'
+import { tone, Wardrobe } from './wardrobe'
 
 export { Library, readClip } from './asset'
 export type { ClipHeader, Framing, Header, RigHeader, Sex } from './asset'
@@ -26,6 +28,10 @@ export interface PlayerOptions {
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
   onFrame?: (frame: number) => void
+  /** What the figure wears. */
+  outfit?: Outfit
+  /** Draw a second figure next to the first one, seen from the back. */
+  back?: boolean
   /** false keeps the camera still. */
   turn?: boolean
   /** A click on the body: 1 is the first muscle, 0 is none. */
@@ -53,6 +59,10 @@ interface Loaded {
   props: [joint: number | null, object: THREE.Object3D][]
   parts: THREE.Mesh[]
   mask: THREE.Mesh
+  figure: THREE.Mesh
+  wardrobe: Wardrobe
+  horse: Asset
+  behind: THREE.Group | null
   camera: Framing
 }
 
@@ -88,12 +98,15 @@ export class ExercisePlayer {
   private muscle = 0
   private mistake: Mistake | null = null
   private wrong = false
+  private outfit: Outfit
+  private marks: ArrayLike<number> = []
   speed = 1
 
   constructor(
     readonly canvas: HTMLCanvasElement,
     private readonly options: PlayerOptions,
   ) {
+    this.outfit = options.outfit ?? PLAIN
     this.library = new Library(options.data.replace(/\/$/, ''))
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
@@ -160,7 +173,7 @@ export class ExercisePlayer {
     const group = new THREE.Group()
     const body = new THREE.BufferGeometry()
     const count = skin.weld.length
-    for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1]] as const) {
+    for (const [name, size] of [['position', 3], ['normal', 3], ['paint', 1], ['cover', 1]] as const) {
       body.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size))
     }
     body.setAttribute('uv', new THREE.BufferAttribute(bones.array('uv', Uint16Array), 2, true))
@@ -186,17 +199,25 @@ export class ExercisePlayer {
     }
     if (clip.header.shadows) group.add(floor(clip.header.shadows))
     this.scene.add(group)
-    const mask = horseMask(horse)
-    group.add(mask)
+    const mask = horseMask(horse, this.outfit.head, this.outfit.hat === 'cap')
+    const wardrobe = new Wardrobe(skin, this.outfit, this.uniforms())
+    group.add(mask, wardrobe.group)
+    this.hide(skin, body, wardrobe)
     // Le masque dépasse la tête : on recule un peu si une oreille sort du cadre pendant le mouvement.
     const tips = []
     for (let i = 0; i < 8; i++) {
       skin.pose(Math.floor((i * skin.frames) / 8))
       const bone = skin.headBone()
       wear(mask, bone.matrix, bone.spine)
-      tips.push(...maskTips(mask))
+      tips.push(...maskTips(mask, this.outfit.head))
     }
-    this.loaded = { skin, group, body, props, parts, mask, camera: fitMask(clip.header.camera, tips) }
+    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, behind: null, camera: fitMask(clip.header.camera, tips) }
+    if (this.options.back) {
+      // both sides in one picture: the camera steps back to hold two figures
+      this.loaded.camera = { ...clip.header.camera, width: 2 * clip.header.camera.width }
+      group.position.x = -clip.header.camera.width / 2
+      this.mirror()
+    }
 
     this.clock = 0
     this.last = 0
@@ -212,6 +233,60 @@ export class ExercisePlayer {
     this.repaint()
     this.wake()
     return true
+  }
+
+  /** Change clothes on the spot, without loading anything again. */
+  dress(outfit: Outfit) {
+    this.outfit = outfit
+    if (!this.loaded) return
+    const { skin, group, body, figure, horse } = this.loaded
+    group.remove(this.loaded.mask, this.loaded.wardrobe.group)
+    release(this.loaded.mask)
+    release(this.loaded.wardrobe.group)
+    this.loaded.mask = horseMask(horse, outfit.head, outfit.hat === 'cap')
+    this.loaded.wardrobe = new Wardrobe(skin, outfit, this.uniforms())
+    group.add(this.loaded.mask, this.loaded.wardrobe.group)
+    this.hide(skin, body, this.loaded.wardrobe)
+    this.tone(figure.material as THREE.MeshStandardMaterial)
+    this.draw()
+    this.loaded.wardrobe.tint(this.marks)
+    if (this.options.back) this.mirror()
+    this.wake()
+  }
+
+  /** New strength for each muscle of the clip, from 0 to 1. */
+  work(opacity: number[]) {
+    this.opacity = opacity.map((o) => 0.8 * o)
+    this.repaint()
+    this.wake()
+  }
+
+  /** The skin under a garment is not drawn: it could show through in a deep bend. */
+  private hide(skin: Skin, body: THREE.BufferGeometry, wardrobe: Wardrobe) {
+    const cover = body.getAttribute('cover') as THREE.BufferAttribute
+    skin.weld.forEach((id, i) => cover.setX(i, wardrobe.cover[id]))
+    cover.needsUpdate = true
+  }
+
+  private tone(material: THREE.MeshStandardMaterial) {
+    const { color, roughness, metalness } = tone(this.outfit.skin)
+    material.color.set(color)
+    Object.assign(material, { roughness, metalness })
+  }
+
+  private uniforms() {
+    return Object.fromEntries(Object.entries(this.paint).map(([name, uniform]) => ['paint_' + name, uniform]))
+  }
+
+  /** The figure seen from behind shares its shapes and materials with the first one. It suits a still pose. */
+  private mirror() {
+    const loaded = this.loaded!
+    if (loaded.behind) this.scene.remove(loaded.behind)
+    this.draw()
+    loaded.behind = loaded.group.clone()
+    loaded.behind.position.x *= -1
+    loaded.behind.rotation.y = Math.PI
+    this.scene.add(loaded.behind)
   }
 
   play() {
@@ -240,6 +315,19 @@ export class ExercisePlayer {
       if (Math.abs(d - 0.62) < Math.abs(depth[best]! - 0.62)) best = i
     })
     this.seek(best)
+  }
+
+  /** A square picture of the current frame, on a clear background (added by WE GO GYM, for the thumbnails). */
+  picture(size: number): Promise<Blob | null> {
+    if (!this.loaded) return Promise.resolve(null)
+    this.renderer.setPixelRatio(1)
+    this.renderer.setSize(size, size, false)
+    this.camera.aspect = 1
+    this.camera.updateProjectionMatrix()
+    this.look(this.view(this.loaded.camera))
+    this.renderer.render(this.scene, this.camera)
+    // read in the same task: the drawing buffer is cleared afterwards
+    return new Promise((done) => this.canvas.toBlob(done, 'image/webp', 0.86))
   }
 
   /** Show one muscle, or all of them with 0. */
@@ -296,14 +384,8 @@ export class ExercisePlayer {
   private clear() {
     if (!this.loaded) return
     this.scene.remove(this.loaded.group)
-    this.loaded.group.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return
-      object.geometry.dispose()
-      for (const material of [object.material].flat() as THREE.Material[]) {
-        if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose()
-        material.dispose()
-      }
-    })
+    if (this.loaded.behind) this.scene.remove(this.loaded.behind)
+    release(this.loaded.group)
     this.loaded = null
   }
 
@@ -325,20 +407,22 @@ export class ExercisePlayer {
   }
 
   private skinMaterial(map: THREE.Texture) {
-    const material = new THREE.MeshStandardMaterial({ map, color: 0xcad5e1, roughness: 0.6, side: THREE.DoubleSide })
+    const material = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide })
+    this.tone(material)
     material.onBeforeCompile = (shader) => {
       for (const [name, uniform] of Object.entries(this.paint)) shader.uniforms['paint_' + name] = uniform
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float paint;\nvarying float vPaint;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint;')
+        .replace('#include <common>', '#include <common>\nattribute float paint, cover;\nvarying float vPaint, vCover;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint = paint; vCover = cover;')
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying float vPaint;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;',
+          '#include <common>\nvarying float vPaint, vCover;\nuniform vec3 paint_tint;\nuniform float paint_bias, paint_gain, paint_most;',
         )
         .replace(
           '#include <map_fragment>',
-          `#include <map_fragment>
+          `if (vCover > 0.006) discard;
+          #include <map_fragment>
           float mark = smoothstep(0.0, 1.0, clamp(paint_bias + vPaint * paint_gain, 0.0, 1.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, paint_tint, paint_most * mark);`,
         )
@@ -367,12 +451,14 @@ export class ExercisePlayer {
     const paint = body.getAttribute('paint') as THREE.BufferAttribute
     skin.weld.forEach((id, i) => paint.setX(i, weights[id]))
     paint.needsUpdate = true
+    this.marks = weights
+    this.loaded.wardrobe.tint(weights)
   }
 
   private draw() {
     if (!this.loaded) return
     this.dirty = true
-    const { skin, body, props, parts, mask } = this.loaded
+    const { skin, body, props, parts, mask, wardrobe } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
@@ -391,6 +477,8 @@ export class ExercisePlayer {
     }
     const bone = skin.headBone()
     wear(mask, bone.matrix, bone.spine)
+    wear(wardrobe.head, bone.matrix, bone.spine)
+    wardrobe.sew(skin)
     parts.forEach((part, i) => stretch(part, skin.ends, 6 * i))
     this.options.onFrame?.(this.frame)
   }
@@ -512,6 +600,18 @@ export class ExercisePlayer {
     })
     this.options.onMuscle(muscle)
   }
+}
+
+function release(root: THREE.Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    object.geometry.dispose()
+    if (object instanceof THREE.InstancedMesh) object.dispose()
+    for (const material of [object.material].flat() as THREE.Material[]) {
+      if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose()
+      material.dispose()
+    }
+  })
 }
 
 function equipment(asset: Asset<Header>) {

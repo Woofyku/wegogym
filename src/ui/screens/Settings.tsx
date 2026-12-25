@@ -73,6 +73,7 @@ export function Settings() {
         </div>
       </section>
       <a className="card row between" href={href('home')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="home" /><b>{t('My home screen')}</b></span><Icon name="chevron" size={18} /></a>
+      <a className="card row between" href={href('outfit')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="shirt" /><b>{t('My character')}</b></span><Icon name="chevron" size={18} /></a>
       <CloudSettings />
       <AiSettings />
       <section className="card flush divided">

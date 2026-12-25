@@ -1,7 +1,7 @@
 import { dec, t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { muscleLabel, setPrefix } from '../../domain/format';
-import { sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
+import { compareWithPrevious, sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { addDays } from '../../domain/planning';
 import type { Session } from '../../domain/types';
@@ -9,10 +9,11 @@ import { CloudReminder } from '../Cloud';
 import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
+import { PastWorkoutSheet } from '../PastWorkout';
 import { Plate, PlateOf } from '../PlaylistTag';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
-import { dayLabel, dayMonth, longDay, todayISO, weekRange } from '../lib/time';
+import { dayLabel, dayMonth, longDay, signed, todayISO, weekRange } from '../lib/time';
 
 const tons = (kg: number): string => `${dec((kg / 1000).toFixed(1))} t`;
 type Metric = 'volume' | 'sessions' | 'sets';
@@ -25,6 +26,7 @@ export function History() {
   const [metric, setMetric] = useState<Metric>('volume');
   const [week, setWeek] = useState<string | null>(null);
   const [shown, setShown] = useState(25);
+  const [past, setPast] = useState(false);
   const today = todayISO();
   const latest = history.reduce<string | null>((m, s) => (s.date !== null && s.date <= today && (m === null || s.date > m) ? s.date : m), null);
   const weekNow = weekStartOf(today);
@@ -40,7 +42,10 @@ export function History() {
     <div className="screen">
       <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('History')}</h1>{history.length > 0 && <span className="row" style={{ gap: 8 }}><a className="btn sm" href={href('month')}>{t('Month')}</a><a className="btn sm" href={href('year')}>{t('Year')}</a></span>}</div></header>
       {history.length === 0 ? (
-        <Empty>{t('No workout yet. Finish a workout or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>
+        <>
+          <Empty>{t('No workout yet. Finish a workout or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>
+          {data.playlists.length > 0 && <button type="button" className="btn big" onClick={() => setPast(true)}><Icon name="plus" size={18} /> {t('Add a past workout')}</button>}
+        </>
       ) : (
         <>
           <div className="chips scroll" role="group" aria-label={t('Filter by playlist')}>
@@ -59,7 +64,7 @@ export function History() {
             </div>
           </section>
 
-          <div className="sep-title">{t('Workouts')}</div>
+          <div className="row between"><span className="sep-title">{t('Workouts')}</span>{data.playlists.length > 0 && <button type="button" className="link" onClick={() => setPast(true)}>{t('Add a past workout')}</button>}</div>
           <div className="card flush divided">
             {filtered.slice(0, shown).map((s) => {
               const r = recaps.get(s.id)!;
@@ -84,6 +89,7 @@ export function History() {
           {filtered.length > shown && <button type="button" className="btn big" onClick={() => setShown((n) => n + 25)}>{t('Show more')}</button>}
         </>
       )}
+      {past && <PastWorkoutSheet onClose={() => setPast(false)} />}
       {week && <WeekSheet weekStart={week} sessions={filtered} onClose={() => setWeek(null)} />}
     </div>
   );
@@ -115,6 +121,7 @@ export function SessionDetail({ id }: { id: string }) {
   const [del, setDel] = useState(false);
   if (!s) return <div className="screen"><h1 className="page-title">{t('Workout not found')}</h1><a className="btn primary" href={href('history')}>{t('Back to history')}</a></div>;
   const r = sessionRecap(s, data.exercises, history);
+  const versus = compareWithPrevious(s, history, data.playlists);
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
   return (
     <div className="screen">
@@ -129,6 +136,17 @@ export function SessionDetail({ id }: { id: string }) {
       </section>
       </header>
       {s.source === 'app' && s.endedAt !== null && (data.settings.drive?.lastAt ?? '') < s.endedAt && <CloudReminder />}
+      {versus && (
+        <section className="card stack versus" aria-label={t('Compared with last time')}>
+          <span className="sep-title">{t('Compared with last time')} <a href={href('history', versus.previous.id)}>{versus.previous.date ? dayMonth(versus.previous.date) : t('Notebook')}</a></span>
+          {versus.changes.map((c, i) => (
+            <div key={i} className="row between">
+              <span className="meta">{byId.get(c.exerciseId)?.name}<br /><RepsWeight s={c.now} /></span>
+              <span className={`delta ${c.trend}`}>{c.by ? <>{c.by.value > 0 && <Icon name="up" size={14} stroke={2.5} />}{signed(c.by.value)} {c.by.unit === 'kg' ? t('kg') : tn(Math.abs(c.by.value), 'rep', 'reps')}</> : c.trend === 'new' ? t('Not done last time') : t('Same')}</span>
+            </div>
+          ))}
+        </section>
+      )}
       {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% {t('volume vs')} {dayMonth(r.vsPrevious.date)}</p>}
       {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
       {r.records.length > 0 && (

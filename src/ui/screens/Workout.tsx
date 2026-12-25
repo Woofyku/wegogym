@@ -5,6 +5,7 @@ import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
 import { alreadyWarm, warmupSets } from '../../domain/warmup';
+import { upTo } from '../../domain/insights';
 import { lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
@@ -36,14 +37,15 @@ import { LightWeekNote } from '../LightWeek';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
-import { dayMonth, nowISO } from '../lib/time';
+import { dayMonth, longDay, nowISO } from '../lib/time';
 
 type Result = { ok: true; session: Session } | { ok: false; error: string };
 
 export function Workout({ id }: { id: string }) {
   const store = useStore();
-  const { data, history, commitSession, toast, repo, reload } = store;
+  const { data, commitSession, toast, repo, reload } = store;
   const session = data.sessions.find((s) => s.id === id);
+  const history = useMemo(() => (session ? upTo(store.history, session) : store.history), [store.history, session]);
   const [sheet, setSheet] = useState<null | 'add' | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel'>(null);
   const [record, setRecord] = useState<LiveRecord | null>(null);
   const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
@@ -117,6 +119,7 @@ export function Workout({ id }: { id: string }) {
           <h1><PlateOf session={session} />{session.title}</h1>
           <button type="button" className="btn sm" onClick={() => setSheet('finish')}>{t('Finish')}</button>
         </div>
+        {session.startedAt === null && session.date && <span className="eyebrow past">{longDay(session.date)}</span>}
         <div className="progress" role="tablist" aria-label={t('Exercises')}>
           {session.exercises.map((e, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={t('Exercise {0}: {1}', i + 1, byId.get(e.exerciseId)?.name ?? '')} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
@@ -255,13 +258,14 @@ const isBlank = (s: SetEntry): boolean => s.weight === null && s.reps === null;
 
 function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Session; index: number; ex: Exercise; se: SessionExercise; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void }) {
   const [editing, setEditing] = useState<number | null>(null);
-  const { toast, history, data } = useStore();
+  const { toast, history: all, data } = useStore();
+  const history = useMemo(() => upTo(all, session), [all, session]);
   /** Valide une série : elle est enregistrée, le repos démarre si elle était vide, un record se fête. */
   const save = async (i: number, patch: SetPatch): Promise<boolean> => {
     const wasBlank = isBlank(se.sets[i]!);
     const r = updateSet(session, index, i, patch);
     if (!(await apply(r)) || !r.ok) return false;
-    if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null) startRest(data.settings.restSeconds);
+    if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null && session.startedAt !== null) startRest(data.settings.restSeconds);
     const best = liveRecord(history, r.session, index, i);
     if (best) onRecord(best);
     return true;

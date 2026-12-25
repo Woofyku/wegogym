@@ -15,6 +15,7 @@ import {
   type ExerciseSessionStats,
 } from './stats';
 import type { Exercise, Muscle, Plan, Playlist, Run, Session, SetEntry } from './types';
+import { playlistOf } from './playlist-editor';
 import { runProgress, type RunProgress } from './runs';
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -121,6 +122,57 @@ export function sessionRecap(s: Session, exercises: readonly Exercise[], history
     vsPrevious,
   };
 }
+
+/* ------------------------------------------------- face à la dernière fois */
+
+export interface ExerciseChange {
+  exerciseId: string;
+  /** Meilleure série de travail de la séance. */
+  now: SetEntry;
+  trend: 'up' | 'same' | 'down' | 'new';
+  /** Écart avec la dernière fois : en kilos, ou en reps quand le poids n'a pas bougé. */
+  by: { unit: 'kg' | 'reps'; value: number } | null;
+}
+export interface SessionComparison {
+  previous: { id: string; date: string | null };
+  changes: ExerciseChange[];
+}
+
+/** La série la plus lourde, puis celle qui a le plus de reps. */
+function bestSet(sets: readonly SetEntry[]): SetEntry | null {
+  const work = sets.filter((x) => x.kind === 'work' && (x.weight !== null || x.reps !== null));
+  return work.reduce<SetEntry | null>((best, x) => {
+    if (!best) return x;
+    const kg = (x.weight ?? 0) - (best.weight ?? 0);
+    return kg > 0 || (kg === 0 && (x.reps ?? 0) > (best.reps ?? 0)) ? x : best;
+  }, null);
+}
+
+/** Chaque exo face à la même séance d'avant (même playlist, carnets compris). null s'il n'y en a pas. */
+export function compareWithPrevious(s: Session, history: readonly Session[], playlists: readonly Playlist[]): SessionComparison | null {
+  const list = playlistOf(s, playlists)?.id ?? s.playlistId;
+  if (!list) return null;
+  const previous = history
+    .filter((h) => h.id !== s.id && (playlistOf(h, playlists)?.id ?? h.playlistId) === list && compareSessions(h, s) < 0)
+    .sort(compareSessions)
+    .at(-1);
+  if (!previous) return null;
+  const changes = s.exercises.flatMap((e): ExerciseChange[] => {
+    const now = bestSet(e.sets);
+    if (!now) return [];
+    const before = bestSet(previous.exercises.filter((x) => x.exerciseId === e.exerciseId).flatMap((x) => x.sets));
+    if (!before) return [{ exerciseId: e.exerciseId, now, trend: 'new', by: null }];
+    const kg = r2((now.weight ?? 0) - (before.weight ?? 0));
+    const reps = now.reps !== null && before.reps !== null ? now.reps - before.reps : 0;
+    const by = kg !== 0 ? { unit: 'kg' as const, value: kg } : reps !== 0 ? { unit: 'reps' as const, value: reps } : null;
+    return [{ exerciseId: e.exerciseId, now, trend: !by ? 'same' : by.value > 0 ? 'up' : 'down', by }];
+  });
+  return changes.length > 0 ? { previous: { id: previous.id, date: previous.date }, changes } : null;
+}
+
+/** Ce qui était connu le jour de la séance : une séance ajoutée après coup ne se compare pas au futur. */
+export const upTo = (history: readonly Session[], s: Pick<Session, 'date'>): Session[] =>
+  history.filter((h) => h.date === null || s.date === null || h.date <= s.date);
 
 /* ------------------------------------------------------------ historique */
 

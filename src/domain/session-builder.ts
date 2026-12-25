@@ -27,7 +27,8 @@ export interface StartInput {
   history: readonly Session[];
   date: string;
   id: string;
-  now: string;
+  /** Heure de départ ; null pour une séance ajoutée après coup. */
+  now: string | null;
   /** Alternative choisie par créneau : { slotId: exerciseId }. */
   choices?: Record<string, string>;
 }
@@ -87,6 +88,7 @@ export function startSession(input: StartInput): Session {
     exercises: out,
     notes: [],
     nextTime: null,
+    // séance ajoutée après coup : l'heure n'est pas connue, donc pas de durée
     startedAt: input.now,
     endedAt: null,
   };

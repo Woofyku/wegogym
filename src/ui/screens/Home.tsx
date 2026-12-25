@@ -1,6 +1,6 @@
 import { dec, t, tn } from '../../i18n';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { formatWeight, muscleLabel } from '../../domain/format';
+import { formatWeight } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
 import { addDays, setTemplateDay, setWeekDays, trainingDays } from '../../domain/planning';
@@ -17,6 +17,7 @@ import { CancelWorkout } from '../CancelWorkout';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { HomeMeals } from '../Meal';
 import { LiveModel } from '../Model3D';
+import { HomeBalance, HomeMuscles } from '../Muscles';
 import { Plate } from '../PlaylistTag';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
@@ -173,25 +174,8 @@ export function Home() {
       </>
     ),
     meals: <HomeMeals />,
-    muscles: worked.length + waiting.length > 0 && (
-      <>
-      <h2 className="section-title">{t('Muscles')}</h2>
-      <section className="card flush divided" aria-label={t('Muscles this week')}>
-        {worked.map((m) => (
-          <div key={m.muscle} className="freq">
-            <span>{muscleLabel(m.muscle)}</span>
-            <span className="pips" role="img" aria-label={tn(m.sessions, '{0} session', '{0} sessions')}>{Array.from({ length: Math.max(4, m.sessions) }, (_, i) => <i key={i} className={i < m.sessions ? 'on' : ''} />)}</span>
-          </div>
-        ))}
-        {waiting.map((m) => (
-          <div key={m} className="freq zero">
-            <span>{muscleLabel(m)}</span>
-            <span className="pips" role="img" aria-label={t('not yet this week')}>{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</span>
-          </div>
-        ))}
-      </section>
-      </>
-    ),
+    muscles: <HomeMuscles worked={worked} waiting={waiting} />,
+    balance: <HomeBalance />,
     run: <HomeRun runs={summary.runs} />,
     goals: goals.length > 0 && (
         <>

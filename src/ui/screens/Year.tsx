@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { dec, t, tn } from '../../i18n';
 import { activeYears, yearView, type YearDay } from '../../domain/year';
 import { BackButton } from '../components';
+import { Plate } from '../PlaylistTag';
 import { Icon } from '../icons';
 import { href } from '../router';
 import { useStore } from '../store';
 import { monthName, todayISO } from '../lib/time';
 
-const kind = (d: YearDay, today: string): string => [d.sessions > 0 && 'gym', d.runs > 0 && 'run', d.date === today && 'today', d.date > today && 'later'].filter(Boolean).join(' ');
+const kind = (d: YearDay, today: string): string => [d.sessions > 0 && 'gym', d.color && `c-${d.color}`, d.runs > 0 && 'run', d.date === today && 'today', d.date > today && 'later'].filter(Boolean).join(' ');
 
 /** L'année d'un coup d'œil : une case par jour ; toucher un mois ouvre son bilan. */
 export function Year({ year }: { year: string | undefined }) {
@@ -16,7 +17,8 @@ export function Year({ year }: { year: string | undefined }) {
   const now = today.slice(0, 4);
   const first = useMemo(() => activeYears(history, data.runs).at(-1) ?? now, [history, data.runs, now]);
   const key = year && /^\d{4}$/.test(year) && year <= now ? year : now;
-  const v = useMemo(() => yearView(key, history, data.runs), [key, history, data.runs]);
+  const v = useMemo(() => yearView(key, history, data.runs, data.playlists), [key, history, data.runs, data.playlists]);
+  const tagged = v.playlists.some((p) => p.color);
   return (
     <div className="screen">
       <header className="top">
@@ -29,13 +31,18 @@ export function Year({ year }: { year: string | undefined }) {
         </div>
         <h1 className="page-title">{key}</h1>
         <div className="stat3" style={{ textAlign: 'left' }} role="group" aria-label={t('Totals')}>
-          <div><b>{v.sessions}</b><span><i className="yd gym" />{v.sessions === 1 ? t('workout') : t('workouts')}</span></div>
+          <div><b>{v.sessions}</b><span>{!tagged && <i className="yd gym" />}{v.sessions === 1 ? t('workout') : t('workouts')}</span></div>
           <div><b>{v.runs}</b><span><i className="yd run" />{tn(v.runs, 'run|count', 'runs|count')}</span></div>
           <div><b>{v.bestStreak}</b><span>{tn(v.bestStreak, 'week in a row', 'weeks in a row')}</span></div>
         </div>
         {v.km > 0 && <span className="muted">{t('{0} km run', dec(v.km))}</span>}
+        {tagged && (
+          <ul className="year-lists">
+            {v.playlists.map((p) => <li key={p.id}>{p.color ? <Plate color={p.color} /> : <i className="plate plain" aria-hidden="true" />}{p.name} <b>{p.sessions}</b></li>)}
+          </ul>
+        )}
       </header>
-      <div className="year">
+      <div className={`year${tagged ? ' tagged' : ''}`}>
         {v.months.map((m) => {
           const name = monthName(m.key).replace(/ \d{4}$/, '');
           const days = (

@@ -54,7 +54,7 @@ describe('analyse statique du code source', () => {
     const asset = readFileSync(join(SRC, 'player', 'asset.ts'), 'utf8');
     expect(asset.match(/\bfetch\s*\(/g)).toHaveLength(1);
     const uses = all.filter((f) => /new ExercisePlayer\(/.test(readFileSync(f, 'utf8')));
-    expect(uses.map((f) => relative(SRC, f))).toEqual([join('ui', 'Model3D.tsx')]);
+    expect(uses.map((f) => relative(SRC, f))).toEqual([join('ui', 'lib', 'player.ts')]);
     expect(readFileSync(uses[0]!, 'utf8')).toContain('data: `${import.meta.env.BASE_URL}models`');
   });
 

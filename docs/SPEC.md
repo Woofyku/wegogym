@@ -101,6 +101,7 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 ### Descriptions et images d'exercices
 
 - Le texte d'exécution (étapes) et les muscles secondaires viennent de [free-exercise-db](https://github.com/yuhonas/free-exercise-db), **domaine public (Unlicense)**, pour ~98 exos de la bibliothèque (`scripts/build-exercise-info.mjs`).
+- **Corps debout et habits** : `scripts/build-body.mjs` fabrique le clip `body` (un groupe par muscle, ordre d'`ALL_MUSCLES`) ; `src/player/wardrobe.ts` taille les habits sur le corps, aucun fichier en plus à télécharger ; `src/ui/lib/player.ts` est la seule porte d'entrée du lecteur.
 - **Modèles 3D** : `scripts/models-map.json` relie chaque exo à un clip ; `scripts/build-models.mjs <dépôt>` copie le strict nécessaire (clips réduits au bon mouvement, 22 Mo au total) et `scripts/render-thumbs.mjs` photographie les vignettes (≈ 1 Mo). Lecteur repris tel quel dans `src/player/`, chargé après l'affichage de l'accueil ou à l'ouverture d'une fiche ; les modèles vus restent disponibles hors ligne. Approximations : EZ bar curl montré avec une barre droite, Smith machine Romanian deadlift montré à la barre libre ; Incline dumbbell shrug n'a pas de modèle.
 
 ## 4. Règles d'import
@@ -136,7 +137,12 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Force selon le poids** (`relative-strength.ts`) : meilleur 1RM estimé des 6 dernières semaines ÷ poids du corps, comparé à 3 mois plus tôt avec le poids de l'époque (pesée à 60 jours au plus). Séances datées seulement ; lesté au poids du corps, le corps compte aussi.
 - **Import Strava** : pas de connexion directe (l'API demande un abonnement Strava et une clé secrète, donc un serveur). On lit l'archive officielle (`activities.csv` par position de colonne, car ses titres suivent la langue du compte ; heures en UTC) ou un `.gpx`. Dédoublonnage par identifiant, heure de départ, puis jour + distance. **Le trajet GPS n'est jamais gardé.**
 - **Partage Android** (`share_target`) : reçu par `public/share-target.js` dans le service worker, puis écran `#/shared`. Une photo ouvre une fiche repas, un fichier Strava ouvre l'import ; rien n'est enregistré sans validation.
-- **Année** (`#/year/2026`) : une case par jour, séance (violet) et course (rond) ; toucher un mois ouvre son bilan.
+- **Année** (`#/year/2026`) : une case par jour, à la couleur de la playlist (violet tant qu'aucune playlist n'a de couleur, gris pour une séance sans couleur), et course (rond) ; séances de l'année par playlist ; toucher un mois ouvre son bilan.
+- **Fin de séance** : chaque exo face à la même playlist d'avant (carnets compris) : écart de la meilleure série de travail, en kilos, sinon en reps, sinon « Pareil » ; un exo absent la dernière fois est dit.
+- **Séance oubliée** (Historique) : jour passé + playlist, puis les séries comme d'habitude. Pas d'heure de départ, donc ni durée ni chrono de repos ; « Last » et les records ne regardent que ce qui était connu ce jour-là. Refusée tant qu'une séance est en cours.
+- **Corps de la semaine** (accueil) : mannequin debout de face et de dos, muscles d'autant plus violets qu'ils ont été travaillés (1, 2, 3 séances et plus). Sans 3D, la liste reste.
+- **Pousser / tirer** (accueil) : séries de travail sur quatre semaines, selon le muscle principal. Pousser : pecs, épaules avant et côtés, triceps. Tirer : dorsaux, haut du dos, trapèzes, arrière d'épaule, biceps.
+- **Mon personnage** (`#/outfit`) : tête, peau, haut, bas, chaussures, couvre-chef, accessoires et couleurs ; vaut pour tous les exos. Réglage de l'appareil, hors sauvegarde. Les vignettes habillées sont photographiées sur le téléphone, une par une, pour les exos affichés, et gardées dans le cache `outfit-v1`.
 - **Import** : revue des lignes douteuses.
 - **Réglages** : sauvegarde/restauration (images incluses).
 - Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
@@ -158,6 +164,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 11. ✅ Objectif de course, séance courte, échauffement calculé, semaine légère, force selon le poids
 12. ✅ Graphiques revus : escalier de records, tendance, dates réelles, lecture au doigt, barres avec valeurs
 13. ✅ Sauvegarde Google Drive
+14. ✅ Personnage à habiller, corps de la semaine, pousser / tirer, comparaison en fin de séance, année en couleurs, séance oubliée
 
 ## 8. Questions ouvertes
 

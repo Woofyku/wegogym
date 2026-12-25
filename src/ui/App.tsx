@@ -13,6 +13,7 @@ import { Exercises } from './screens/Exercises';
 import { History, SessionDetail } from './screens/History';
 import { Home } from './screens/Home';
 import { HomeEdit } from './screens/HomeEdit';
+import { OutfitEdit } from './screens/OutfitEdit';
 import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
 import { Runs } from './screens/Runs';
@@ -76,6 +77,9 @@ export function App() {
     case 'home':
       screen = <HomeEdit />;
       nav = null;
+      break;
+    case 'outfit':
+      screen = <OutfitEdit />;
       break;
     case 'body':
       screen = <Body />;

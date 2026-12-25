@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
 import { Icon } from './icons';
+import { useDressed } from './lib/dressed';
 import { href } from './router';
 import models from './models.json';
 import { useStore } from './store';
@@ -48,12 +49,15 @@ export function useUserImage(imageId: string | null): string | null {
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
-export function ExerciseImage({ ex, hero = false, className }: { ex: Exercise; hero?: boolean; className?: string }) {
+export function ExerciseImage({ ex, hero = false, className, alt }: { ex: Exercise; hero?: boolean; className?: string; alt?: string }) {
+  const { data } = useStore();
   const own = useUserImage(ex.imageId);
-  const src = own ?? exerciseImageUrl(ex);
+  const dressed = useDressed(ex.imageId ? null : exerciseModel(ex), data.settings.outfit);
+  const src = own ?? dressed.url ?? exerciseImageUrl(ex);
   const cls = className ?? (hero ? 'hero-img' : 'thumb');
   if (!src) return hero || className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
-  return <img className={cls} src={src} alt={hero ? t('{0} illustration', ex.name) : ''} loading="lazy" decoding="async" />;
+  // le temps de savoir si l'image habillée existe déjà, on ne montre pas l'autre
+  return <img ref={dressed.ref} className={cls} style={dressed.looking ? { opacity: 0 } : undefined} src={src} alt={alt ?? (hero ? t('{0} illustration', ex.name) : '')} loading="lazy" decoding="async" />;
 }
 
 /* ------------------------------------------------------------------- séries */

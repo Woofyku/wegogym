@@ -112,12 +112,15 @@ export class Skin {
   private readonly ramps = new Map<string, Float32Array>()
   private readonly joints: Joint[]
   private readonly now: Float64Array
-  private readonly spans: Uint8Array
-  private readonly bones: Uint8Array
-  private readonly bind: Float32Array
+  readonly spans: Uint8Array
+  readonly bones: Uint8Array
+  readonly bind: Float32Array
   private readonly arm: Uint8Array
-  private readonly rest: Float32Array
-  private readonly real: Float64Array
+  /** The body at rest, and how much of each vertex follows an arm (added by WE GO GYM, for the clothes). */
+  readonly rest: Float32Array
+  readonly limb: Float32Array
+  /** How far each joint has turned from its rest, as quaternions. */
+  readonly real: Float64Array
   private readonly dual: Float64Array
 
   constructor(
@@ -172,12 +175,14 @@ export class Skin {
     this.normals = new Float32Array(this.spans.length * 3)
     this.arm = new Uint8Array(this.spans.length)
     this.rest = new Float32Array(this.spans.length * 3)
+    this.limb = new Float32Array(this.spans.length)
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       va.set(0, 0, 0)
       for (let j = 0; j < this.spans[i]; j++, c++) {
         const joint = this.joints[this.bones[c]]
         const w = this.bind[4 * c + 3]
         va.add(vb.fromArray(this.bind, 4 * c).applyQuaternion(joint.rest)).addScaledVector(joint.origin, w)
+        if (/^(upper|fore|grip)/.test(joint.name)) this.limb[i] += w
         if (this.spans[i] > 1 && w > 0 && /^(upper|fore)/.test(joint.name)) this.arm[i] = 1
       }
       va.toArray(this.rest, 3 * i)
@@ -273,6 +278,12 @@ export class Skin {
     const head = this.joints.findIndex((j) => j.name === 'head')
     const index = head < 0 ? this.joints.findIndex((j) => j.name === 'spine') : head
     return { matrix: this.now.subarray(12 * index, 12 * index + 12), spine: head < 0 }
+  }
+
+  /** Matrice 3 × 4 d'une articulation dans la pose du moment (ajout WE GO GYM, pour les chaussures). */
+  bone(name: string): Float64Array {
+    const index = this.joints.findIndex((j) => j.name === name)
+    return this.now.subarray(12 * index, 12 * index + 12)
   }
 
   private depthAt(mode: string, frame: number, weights: Weights) {

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { LIBRARY } from '../../src/domain/library';
+import { ALL_MUSCLES } from '../../src/domain/stats';
 import { readClip, Skin } from '../../src/player';
 import { Asset } from '../../src/player/asset';
 import models from '../../src/ui/models.json';
@@ -20,9 +21,14 @@ describe('modèles 3D embarqués', () => {
   it('aucun modèle orphelin, chaque clip a sa vignette légère', () => {
     const lib = new Set(LIBRARY.map((e) => e.id.replace(/^lib-/, '')));
     for (const slug of Object.keys(M)) expect(lib.has(slug), slug).toBe(true);
-    expect(readdirSync(join(PUBLIC, 'models/clips')).sort()).toEqual(clips.map((c) => `${c}-male.bin`).sort());
+    expect(readdirSync(join(PUBLIC, 'models/clips')).sort()).toEqual([...clips, 'body'].map((c) => `${c}-male.bin`).sort()); // « body » : le corps debout de l'accueil
     expect(readdirSync(join(PUBLIC, 'exercises')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
     for (const c of clips) expect(statSync(join(PUBLIC, 'exercises', `${c}.webp`)).size, c).toBeLessThan(40 * 1024);
+  });
+  it('corps debout : une zone colorée par muscle, dans l’ordre de l’appli', () => {
+    const clip = readClip(buffer(join(PUBLIC, 'models/clips/body-male.bin')));
+    expect((clip.header as unknown as { muscles: string[] }).muscles).toEqual(ALL_MUSCLES);
+    expect(statSync(join(PUBLIC, 'models/clips/body-male.bin')).size).toBeLessThan(60 * 1024);
   });
   it('la licence MIT accompagne les modèles', () => {
     expect(readFileSync(join(PUBLIC, 'models/LICENSE.txt'), 'utf8')).toMatch(/MIT License[\s\S]*Mustafa Cihat Aykaş/);
