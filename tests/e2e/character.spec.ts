@@ -91,3 +91,23 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
     expect(net.errors).toEqual([]);
   });
 });
+
+test('aucun écran ne finit sous la barre du bas, et le haut du téléphone est bleu nuit sur l’accueil seulement', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await importNotebooks(page);
+  const screens = ['', 'playlists', 'exercises', 'exercises/lib-bench-press', 'history', 'month', 'week', 'year', 'runs', 'home', 'outfit', 'body', 'meals', 'start', 'settings', 'import'];
+  for (const s of screens) {
+    await page.goto(`/#/${s}`);
+    await expect(page.locator('.screen')).toBeVisible();
+    await page.waitForTimeout(150);
+    const hidden = await page.evaluate(() => {
+      window.scrollTo(0, 1e6);
+      const end = document.querySelector('.nav')?.getBoundingClientRect().top ?? innerHeight;
+      return [...document.querySelectorAll('.screen button, .screen a, .screen input, .screen p, .screen .card')]
+        .filter((e) => !e.closest('.sticky-cta') && e.getBoundingClientRect().height > 1 && e.getBoundingClientRect().bottom > end + 0.5)
+        .map((e) => e.textContent!.slice(0, 40));
+    });
+    expect(hidden, `bas de #/${s}`).toEqual([]);
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toMatch(s === '' ? /^#141a45$/ : /^#fff(fff)?$/);
+  }
+});

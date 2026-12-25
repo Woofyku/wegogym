@@ -251,7 +251,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .versus .sep-title a { color: var(--ac); white-space: nowrap; }
 .delta { display: inline-flex; align-items: center; gap: 3px; flex: none; font-weight: 600; color: var(--soft); white-space: nowrap; }
 .delta.up { color: var(--ac); font-weight: 700; }
-.mannequin { position: sticky; top: 0; z-index: 2; height: calc(min(340px, 42vh) + var(--safe-t)); margin: calc(0px - var(--safe-t)) -16px 0; padding-top: var(--safe-t); background: var(--bg); display: grid; place-items: center; }
+.mannequin { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: calc(min(348px, 43vh) + var(--safe-t)); margin: calc(0px - var(--safe-t)) -16px 0; padding-top: calc(8px + var(--safe-t)); background: var(--bg); display: grid; place-items: center; }
 .mannequin canvas { cursor: grab; }
 .wear-actions .btn { flex: 1; }
 .wear-row { display: flex; flex-direction: column; gap: 10px; padding: 14px; }

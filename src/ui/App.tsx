@@ -23,7 +23,7 @@ import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
 /** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import'];
 
 export function App() {
   const { path } = useRoute();
@@ -80,6 +80,7 @@ export function App() {
       break;
     case 'outfit':
       screen = <OutfitEdit />;
+      nav = null;
       break;
     case 'body':
       screen = <Body />;
