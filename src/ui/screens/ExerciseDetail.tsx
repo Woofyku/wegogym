@@ -14,6 +14,7 @@ import { LadderChart } from '../Chart';
 import { Model3D } from '../Model3D';
 import { PlateauCard } from '../Plateau';
 import { Icon } from '../icons';
+import { Plate } from '../PlaylistTag';
 import { back, go, href } from '../router';
 import { StrengthCard } from '../Strength';
 import { useStore } from '../store';
@@ -143,7 +144,7 @@ export function ExerciseDetail({ id }: { id: string }) {
                   await reload();
                   setSheet(null);
                   toast(t('Added to {0}', p.name));
-                }}>{p.name}{inside && <span className="muted small" style={{ marginLeft: 'auto' }}>{t('already in')}</span>}</button>
+                }}><Plate color={p.color} />{p.name}{inside && <span className="muted small" style={{ marginLeft: 'auto' }}>{t('already in')}</span>}</button>
               );
             })}
           </div>

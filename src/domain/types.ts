@@ -266,12 +266,17 @@ export interface PlaylistSlot {
   references?: SlotReference[];
 }
 
+/** Couleur qui distingue une séance d'un coup d'œil. */
+export type PlaylistColor = 'violet' | 'blue' | 'turquoise' | 'green' | 'yellow' | 'orange' | 'pink';
+
 export interface Playlist {
   id: string;
   name: string;
   slots: PlaylistSlot[];
   /** Tags de muscles affichés pour la playlist. null = déduits automatiquement des exos. */
   muscles: Muscle[] | null;
+  /** Absente = pas de couleur. */
+  color?: PlaylistColor;
   createdAt: string;
   updatedAt: string;
 }

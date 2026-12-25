@@ -10,6 +10,7 @@ import {
   removeSlot,
   renamePlaylist,
   setAlternative,
+  setPlaylistColor,
   setPlaylistMuscles,
   toggleSlotSuperset,
   addAlternative,
@@ -20,11 +21,12 @@ import {
   type EditResult,
 } from '../../domain/playlist-editor';
 import { ALL_MUSCLES } from '../../domain/stats';
-import type { Muscle, Playlist } from '../../domain/types';
+import type { Muscle, Playlist, PlaylistColor } from '../../domain/types';
 import { CancelWorkout } from '../CancelWorkout';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, Sheet } from '../components';
 import { Icon } from '../icons';
 import { go, href } from '../router';
+import { ColorRow, Plate } from '../PlaylistTag';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
@@ -46,23 +48,32 @@ export function Playlists() {
   const { data, repo, reload, toast } = useStore();
   const [menu, setMenu] = useState<Playlist | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [color, setColor] = useState<PlaylistColor | null>(null);
   const [del, setDel] = useState<Playlist | null>(null);
   const create = async () => {
     const n = (name ?? '').trim();
     if (!n) return toast(t('Give the playlist a name.'), true);
-    const p = newPlaylist(uid('pl'), n, nowISO());
+    const p = newPlaylist(uid('pl'), n, nowISO(), color);
     await repo.savePlaylist(p);
     await reload();
     setName(null);
     go('playlists', p.id);
   };
+  const paint = async (p: Playlist, c: PlaylistColor | null) => {
+    const r = setPlaylistColor(p, c, nowISO());
+    if (!r.ok) return toast(r.error, true);
+    await repo.savePlaylist(r.playlist);
+    await reload();
+    setMenu(null);
+  };
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => setName('')}><Icon name="plus" size={16} /> {t('New')}</button></div></header>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => { setColor(null); setName(''); }}><Icon name="plus" size={16} /> {t('New')}</button></div></header>
       {data.playlists.length === 0 && <Empty>{t('No playlist yet. Create one, or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>}
       <div className="stack">
         {data.playlists.map((p) => (
-          <div key={p.id} className="card row between">
+          <div key={p.id} className="card row between playlist">
+            <Plate color={p.color} />
             <a href={href('playlists', p.id)} style={{ flex: 1, textDecoration: 'none', color: 'inherit', minWidth: 0 }}>
               <h2 style={{ fontSize: 24 }}>{p.name}</h2>
               <div className="muted small" style={{ marginTop: 2 }}>{playlistMuscles(p, data.exercises).map(muscleLabel).join(' · ') || t('{0} exercises', p.slots.length)}</div>
@@ -73,6 +84,7 @@ export function Playlists() {
       </div>
       {menu && (
         <Sheet title={menu.name} onClose={() => setMenu(null)}>
+          <ColorRow value={menu.color ?? null} onPick={(c) => void paint(menu, c)} />
           <a className="opt" href={href('playlists', menu.id)}><Icon name="pencil" size={18} /> {t('Edit')}</a>
           <button type="button" className="opt" style={{ color: 'var(--danger)' }} onClick={() => { setDel(menu); setMenu(null); }}><Icon name="trash" size={18} /> {t('Delete')}</button>
         </Sheet>
@@ -81,6 +93,7 @@ export function Playlists() {
       {name !== null && (
         <Sheet title={t('New playlist')} onClose={() => setName(null)}>
           <label className="field"><span>{t('Name')}</span><input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} /></label>
+          <ColorRow value={color} onPick={setColor} />
           <button type="button" className="btn primary big" onClick={create}>{t('Create')}</button>
         </Sheet>
       )}
@@ -122,12 +135,13 @@ export function PlaylistEditor({ id }: { id: string }) {
       <header className="top">
       <div className="topbar">
         <BackButton to={href('playlists')} />
-        <button type="button" className="icon-btn" aria-label={t('Rename playlist')} onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
+        <button type="button" className="icon-btn" aria-label={t('Name and color')} onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
       </div>
-      <h1 className="page-title">{p.name}</h1>
+      <h1 className="page-title tagged"><Plate color={p.color} />{p.name}</h1>
       <div className="chips" aria-label={t('Muscles')}>
         {muscles.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
         <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> {t('Muscle')}</button>
+        {!p.color && <button type="button" className="chip dashed" onClick={() => setSheet('name')}><Icon name="plus" size={14} /> {t('Color')}</button>}
       </div>
       </header>
 
@@ -159,7 +173,7 @@ export function PlaylistEditor({ id }: { id: string }) {
       {active && <button type="button" className="btn big ghost" onClick={() => setCancel(true)}>{t('Cancel workout')}</button>}
       {active && cancel && <CancelWorkout session={active} onClose={() => setCancel(false)} onDone={() => setCancel(false)} />}
 
-      {sheet === 'name' && <RenameSheet current={p.name} onClose={() => setSheet(null)} onSave={async (n) => { if (await edit(renamePlaylist(p, n, nowISO()))) setSheet(null); }} />}
+      {sheet === 'name' && <NameSheet playlist={p} onClose={() => setSheet(null)} onSave={async (n, c) => { const r = renamePlaylist(p, n, nowISO()); if (await edit(r.ok ? setPlaylistColor(r.playlist, c, nowISO()) : r)) setSheet(null); }} />}
       {sheet === 'muscles' && <MusclesSheet current={muscles} automatic={p.muscles === null} onClose={() => setSheet(null)} onSave={async (m) => { if (await edit(setPlaylistMuscles(p, m, nowISO()))) setSheet(null); }} />}
       {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setSheet(null)} onPick={async (e) => { if (await edit(addSlot(p, data.exercises, e.id, {}, nowISO()))) setSheet(null); }} />}
 
@@ -204,12 +218,14 @@ export function PlaylistEditor({ id }: { id: string }) {
   );
 }
 
-function RenameSheet({ current, onClose, onSave }: { current: string; onClose: () => void; onSave: (n: string) => void }) {
-  const [n, setN] = useState(current);
+function NameSheet({ playlist, onClose, onSave }: { playlist: Playlist; onClose: () => void; onSave: (n: string, c: PlaylistColor | null) => void }) {
+  const [n, setN] = useState(playlist.name);
+  const [c, setC] = useState(playlist.color ?? null);
   return (
-    <Sheet title={t('Rename playlist')} onClose={onClose}>
-      <label className="field"><span>{t('Name')}</span><input className="input" value={n} maxLength={120} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(n)} /></label>
-      <button type="button" className="btn primary big" onClick={() => onSave(n)}>{t('Save')}</button>
+    <Sheet title={t('Name and color')} onClose={onClose} focusField={false}>
+      <label className="field"><span>{t('Name')}</span><input className="input" value={n} maxLength={120} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSave(n, c)} /></label>
+      <ColorRow value={c} onPick={setC} />
+      <button type="button" className="btn primary big" onClick={() => onSave(n, c)}>{t('Save')}</button>
     </Sheet>
   );
 }

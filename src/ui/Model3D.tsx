@@ -73,28 +73,39 @@ export function Model3D({ ex }: { ex: Exercise }) {
 }
 
 /**
- * En-tête de l'accueil : l'exo à faire, en mouvement et de face fixe. Toucher la figure l'arrête ou la relance.
- * Elle s'arrête toute seule dès qu'elle sort de l'écran, et reste une image si le téléphone demande moins d'animations.
+ * L'exo en mouvement, vu de face fixe (accueil). Toucher la figure l'arrête ou la relance.
+ * Elle n'est chargée qu'en arrivant à l'écran, s'arrête dès qu'elle en sort, et reste une image
+ * si le téléphone demande moins d'animations.
  */
-export function HeroModel({ ex }: { ex: Exercise }) {
+export function LiveModel({ ex }: { ex: Exercise }) {
+  const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [seen, setSeen] = useState(false);
+  const [near, setNear] = useState(false);
   const own = ex.imageId !== null;
-  const { clip, player, ready, playing, toggle } = useModel(canvas, ex, { turn: false, off: own || still() });
+  const { clip, player, ready, playing, toggle } = useModel(canvas, ex, { turn: false, off: own || still() || !near });
 
   useEffect(() => {
-    const el = canvas.current;
-    if (!ready || !playing || !el) return;
-    const seen = new IntersectionObserver(([e]) => (e!.isIntersecting ? player.current?.play() : player.current?.pause()));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [ready, playing, player]);
+    if (!box.current || !('IntersectionObserver' in window)) return;
+    const watch = new IntersectionObserver((all) => {
+      const on = all.at(-1)!.isIntersecting;
+      setSeen(on);
+      if (on) setNear(true);
+    });
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    if (seen && playing) player.current?.play();
+    else player.current?.pause();
+  }, [ready, seen, playing, player]);
 
-  if (own || !clip) return <ExerciseImage ex={ex} className="figure" />;
   return (
-    <div className={`figure${ready ? ' ready' : ''}`}>
+    <div ref={box} className={`figure${ready ? ' ready' : ''}`}>
       <ExerciseImage ex={ex} className="poster" />
-      <canvas key={clip} ref={canvas} aria-hidden="true" />
-      {ready && <button type="button" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle} />}
+      {!own && clip && <canvas key={clip} ref={canvas} aria-hidden="true" />}
+      {ready && <button type="button" aria-label={`${playing ? t('Pause animation') : t('Play animation')}, ${ex.name}`} onClick={toggle} />}
     </div>
   );
 }

@@ -5,7 +5,17 @@
  * Fonctions pures et immuables.
  */
 import { ALL_MUSCLES } from './stats';
-import type { Exercise, Muscle, Playlist, PlaylistSlot, SetEntry, SlotReference } from './types';
+import type { Exercise, Muscle, Playlist, PlaylistColor, PlaylistSlot, Session, SetEntry, SlotReference } from './types';
+
+export const PLAYLIST_COLORS: readonly PlaylistColor[] = ['violet', 'blue', 'turquoise', 'green', 'yellow', 'orange', 'pink'];
+
+/** Une séance importée vient-elle du même carnet que la playlist ? */
+export const fromDoc = (s: Pick<Session, 'id' | 'source'>, p: Pick<Playlist, 'id'>): boolean => s.source === 'import' && s.id.replace(/^se-/, '').replace(/-\d+$/, '') === p.id.replace(/^pl-/, '');
+
+/** La playlist d'une séance ; pour les anciennes séances des carnets, celle du même carnet. */
+export function playlistOf(s: Pick<Session, 'id' | 'playlistId' | 'source'>, playlists: readonly Playlist[]): Playlist | undefined {
+  return playlists.find((p) => (s.playlistId === null ? fromDoc(s, p) : p.id === s.playlistId));
+}
 
 export type EditResult = { ok: true; playlist: Playlist } | { ok: false; error: string };
 
@@ -22,8 +32,8 @@ function cleanName(name: string): { ok: true; name: string } | { ok: false; erro
   return { ok: true, name: n };
 }
 
-export function newPlaylist(id: string, name: string, now: string): Playlist {
-  return { id, name: name.trim(), slots: [], muscles: null, createdAt: now, updatedAt: now };
+export function newPlaylist(id: string, name: string, now: string, color: PlaylistColor | null = null): Playlist {
+  return { id, name: name.trim(), slots: [], muscles: null, ...(color && { color }), createdAt: now, updatedAt: now };
 }
 
 export function renamePlaylist(p: Playlist, name: string, now: string): EditResult {
@@ -193,6 +203,13 @@ export function setPlaylistMuscles(p: Playlist, muscles: readonly Muscle[] | nul
     if (new Set(muscles).size !== muscles.length) return fail('Each muscle can be added only once.');
   }
   return { ok: true, playlist: { ...p, muscles: muscles === null ? null : [...muscles], updatedAt: now } };
+}
+
+/** Choisit la couleur d'une playlist ; null l'enlève. */
+export function setPlaylistColor(p: Playlist, color: PlaylistColor | null, now: string): EditResult {
+  if (color !== null && !PLAYLIST_COLORS.includes(color)) return fail('Unknown color.');
+  const { color: _, ...rest } = p;
+  return { ok: true, playlist: { ...rest, ...(color && { color }), updatedAt: now } };
 }
 
 const MAX_REFERENCE_SETS = 20;

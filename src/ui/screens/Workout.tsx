@@ -26,6 +26,7 @@ import type { Exercise, Session, SessionExercise, SetEntry } from '../../domain/
 import { CancelWorkout } from '../CancelWorkout';
 import { ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
+import { PlateOf } from '../PlaylistTag';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
@@ -85,7 +86,7 @@ export function Workout({ id }: { id: string }) {
   if (!se) {
     return (
       <div className="screen no-nav">
-        <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => go()}><Icon name="back" /></button><h1>{session.title}</h1><span style={{ width: 44 }} /></div></header>
+        <header className="top"><div className="topbar"><button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => go()}><Icon name="back" /></button><h1><PlateOf session={session} />{session.title}</h1><span style={{ width: 44 }} /></div></header>
         <p className="muted">{t('This workout has no exercises.')}</p>
         <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>{t('Add an exercise')}</button>
         <button type="button" className="btn big ghost danger" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>
@@ -113,7 +114,7 @@ export function Workout({ id }: { id: string }) {
       <header className="top">
         <div className="topbar">
           <button type="button" className="icon-btn" aria-label={t('Back to home')} onClick={() => back([''])}><Icon name="back" /></button>
-          <h1>{session.title}</h1>
+          <h1><PlateOf session={session} />{session.title}</h1>
           <button type="button" className="btn sm" onClick={() => setSheet('finish')}>{t('Finish')}</button>
         </div>
         <div className="progress" role="tablist" aria-label={t('Exercises')}>

@@ -79,13 +79,13 @@ test.describe('annuler une séance', () => {
 });
 
 test.describe('figure de l’en-tête', () => {
-  const picture = (page: Page) => page.locator('.figure').screenshot({ animations: 'allow' });
+  const picture = (page: Page, where: string) => page.locator(where).screenshot({ animations: 'allow' });
   /** La figure change-t-elle en une seconde ? */
-  const moves = async (page: Page): Promise<boolean> => {
-    const first = await picture(page);
+  const moves = async (page: Page, where = '.next-up .figure'): Promise<boolean> => {
+    const first = await picture(page, where);
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(200);
-      if (!(await picture(page)).equals(first)) return true;
+      if (!(await picture(page, where)).equals(first)) return true;
     }
     return false;
   };
@@ -93,19 +93,19 @@ test.describe('figure de l’en-tête', () => {
   test('l’exo à faire bouge, entier au-dessus du bouton ; un toucher l’arrête et le relance', async ({ page }) => {
     const net = watchNetwork(page);
     await importNotebooks(page);
-    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.next-up .figure.ready')).toBeVisible({ timeout: 20_000 });
     const box = (sel: string) => page.locator(sel).first().boundingBox().then((b) => b!);
     const check = async () => {
-      const [figure, button] = [await box('.figure'), await box('.next-up .btn.primary')];
+      const [figure, button] = [await box('.next-up .figure'), await box('.next-up .btn.primary')];
       expect(figure.y + figure.height).toBeLessThanOrEqual(button.y); // le bouton ne coupe plus les jambes
       expect(figure.width).toBe(figure.height); // même cadrage que la vignette
     };
     await check();
     expect(await moves(page)).toBe(true);
-    await page.getByRole('button', { name: 'Pause animation' }).click();
+    await page.locator('.next-up').getByRole('button', { name: 'Pause animation' }).click();
     await page.waitForTimeout(200);
     expect(await moves(page)).toBe(false);
-    await page.getByRole('button', { name: 'Play animation' }).click();
+    await page.locator('.next-up').getByRole('button', { name: 'Play animation' }).click();
     expect(await moves(page)).toBe(true);
     // séance en cours : deux boutons sous la figure, elle reste entière
     await page.locator('.next-up .btn.primary').click();
@@ -113,15 +113,16 @@ test.describe('figure de l’en-tête', () => {
     await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
     await page.goto('/#/');
     await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible();
-    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.next-up .figure.ready')).toBeVisible({ timeout: 20_000 });
     await check();
     expect(net.errors).toEqual([]);
     expect(net.external).toEqual([]);
   });
 
   test('sortie de l’écran elle s’arrête, puis repart quand on remonte', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 420 });
     await importNotebooks(page);
-    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.next-up .figure.ready')).toBeVisible({ timeout: 20_000 });
     // chaque image commence par un effacement du canvas : on les compte
     await page.evaluate(() => {
       const w = window as unknown as { draws: number };
@@ -135,12 +136,34 @@ test.describe('figure de l’en-tête', () => {
       return page.evaluate(() => (window as unknown as { draws: number }).draws);
     };
     expect(await draws()).toBeGreaterThan(0);
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // au milieu de la page : ni l'en-tête ni la dernière séance ne sont visibles
+    await page.locator('.home-meals').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(page.locator('.next-up .figure')).not.toBeInViewport();
+    await expect(page.locator('.home-last .figure')).not.toBeInViewport();
     await page.waitForTimeout(300);
     expect(await draws()).toBe(0);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     expect(await draws()).toBeGreaterThan(0);
+  });
+
+  test('dernière séance : chargée en arrivant dessus, elle bouge, et une vignette montre un autre exo', async ({ page }) => {
+    const net = watchNetwork(page);
+    await importNotebooks(page);
+    await expect(page.locator('.next-up .figure.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.home-last .figure.ready')).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator('.home-last .figure.ready')).toBeVisible({ timeout: 20_000 });
+    expect(await moves(page, '.home-last .figure')).toBe(true);
+    const name = page.locator('.home-last .now');
+    const before = await name.textContent();
+    await page.locator('.home-last .thumbs button').nth(1).click();
+    await expect(name).not.toHaveText(before!);
+    await expect(page.locator('.home-last .figure.ready')).toBeVisible({ timeout: 20_000 });
+    expect(await moves(page, '.home-last .figure')).toBe(true);
+    await page.getByRole('link', { name: 'See the workout' }).click();
+    await expect(page.getByRole('button', { name: 'Delete workout' })).toBeVisible();
+    expect(net.errors).toEqual([]);
   });
 
   test('aller et venir ne garde pas d’anciennes figures en mémoire', async ({ page }) => {
@@ -149,7 +172,7 @@ test.describe('figure de l’en-tête', () => {
     await importNotebooks(page);
     for (let i = 0; i < 18; i++) {
       await page.goto('/#/');
-      await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.next-up .figure.ready')).toBeVisible({ timeout: 20_000 });
       await page.goto('/#/settings');
       await expect(page.locator('.figure')).toHaveCount(0);
     }
@@ -162,9 +185,9 @@ test.describe('figure de l’en-tête', () => {
       const models: string[] = [];
       page.on('request', (r) => { if (/\/models\/|\/player-/.test(r.url()) && r.serviceWorker() === null) models.push(r.url()); });
       await importNotebooks(page);
-      await expect(page.locator('.figure .poster')).toBeVisible();
+      await expect(page.locator('.next-up .figure .poster')).toBeVisible();
       await page.waitForTimeout(800);
-      await expect(page.locator('.figure.ready')).toHaveCount(0);
+      await expect(page.locator('.next-up .figure.ready')).toHaveCount(0);
       expect(models).toEqual([]);
     });
   });
@@ -197,6 +220,39 @@ test.describe('blocs du bas de l’accueil', () => {
       await expect(page.locator('.home-last .thumb').first()).toBeAttached();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
       await noViolation(page, `accueil ${theme}`);
+    }
+  });
+});
+
+test.describe('couleurs des playlists', () => {
+  test.use({ reducedMotion: 'reduce', viewport: { width: 360, height: 780 } });
+  test('posées en deux touchers, vues sur l’accueil, l’historique et la séance, de jour et de nuit', async ({ page }) => {
+    await importNotebooks(page);
+    await page.goto('/#/playlists');
+    for (const [name, color] of [['ARMS', 'Violet'], ['PEKDO', 'Yellow'], ['WE GO GYM', 'Turquoise']]) {
+      await page.getByRole('button', { name: `Actions for ${name}` }).click();
+      await page.getByRole('dialog').getByRole('button', { name: color!, exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await page.reload();
+    await expect(page.locator('.playlist .plate')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Actions for ARMS' }).click();
+    await noViolation(page, 'choix de la couleur');
+    await page.goto('/#/');
+    await page.getByRole('button', { name: 'Start a workout' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /ARMS/ }).click();
+    await expect(page.locator('.topbar h1 .c-violet')).toBeVisible();
+    for (const theme of ['Light', 'Night']) {
+      await page.goto('/#/settings');
+      await page.getByRole('button', { name: theme, exact: true }).click();
+      await page.goto('/#/');
+      await expect(page.locator('.next-up .c-violet')).toBeVisible();
+      await expect(page.locator('.home-last .c-turquoise')).toBeAttached();
+      await noViolation(page, `accueil ${theme}`);
+      await page.goto('/#/history');
+      await expect(page.locator('.list-row .c-turquoise').first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      await noViolation(page, `historique ${theme}`);
     }
   });
 });

@@ -7,7 +7,7 @@ import type { Repo } from '../../src/data/repo';
 import type { Run } from '../../src/domain/types';
 import { setLang } from '../../src/i18n';
 import { mkSession, mkSet } from '../helpers/factories';
-import { freshRepo, mount } from '../helpers/ui';
+import { freshRepo, mount, seededRepo } from '../helpers/ui';
 
 const BENCH = 'lib-bench-press';
 const SUN = '2026-06-07';
@@ -192,8 +192,10 @@ describe('blocs du bas de l’accueil', () => {
     const body = screen.getByRole('link', { name: /81\s*kg/ });
     expect(body).toHaveAttribute('href', '#/body');
     expect(body.querySelector('svg path')).not.toBeNull();
-    const last = screen.getByRole('link', { name: /1 sets · 0\.5 t/ });
-    expect(last.querySelectorAll('img')).toHaveLength(1);
+    const last = screen.getByRole('region', { name: 'Last workout' });
+    expect(last).toHaveTextContent('1 sets · 0.5 t');
+    expect(last.querySelectorAll('.figure img')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'See the workout' })).toHaveAttribute('href', '#/history/s0');
   });
   it('rien de noté : pas de courbe ni de barres inventées', async () => {
     mount(await setup(0));
@@ -211,5 +213,53 @@ describe('blocs du bas de l’accueil', () => {
     await user.type(screen.getByLabelText('Distance in kilometres'), '7,5');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('region', { name: 'Running' })).toHaveTextContent('7.5km1 of 2 runs'));
+  });
+});
+
+describe('couleur des playlists', () => {
+  const colors = (el: Element) => [...el.querySelectorAll('.plate')].map((x) => x.className);
+  it('choisie depuis le menu, elle suit la séance partout, carnets compris', async () => {
+    const repo = await seededRepo();
+    mount(repo, '#/playlists');
+    await user.click(await screen.findByRole('button', { name: 'Actions for PEKDO' }));
+    await user.click(screen.getByRole('button', { name: 'Orange' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await repo.listPlaylists()).filter((p) => p.color).map((p) => [p.name, p.color])).toEqual([['PEKDO', 'orange']]);
+    expect(colors(document.body)).toEqual(['plate c-orange']);
+    window.location.hash = '#/history';
+    const chip = await screen.findByRole('button', { name: 'PEKDO' });
+    expect(colors(chip)).toEqual(['plate c-orange']);
+    const rows = [...document.querySelectorAll('.list-row')];
+    for (const r of rows) expect(colors(r)).toEqual(/PEKDO/.test(r.textContent!) ? ['plate c-orange'] : []);
+  });
+  it('dans la playlist : nom et couleur ensemble, puis enlevée', async () => {
+    const repo = await seededRepo();
+    const id = (await repo.listPlaylists()).find((p) => p.name === 'PEKDO')!.id;
+    const color = async () => (await repo.listPlaylists()).find((p) => p.id === id)!.color;
+    mount(repo, `#/playlists/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Color' }));
+    await user.click(screen.getByRole('button', { name: 'Green' }));
+    expect(screen.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await color()).toBe('green'));
+    await user.click(screen.getByRole('button', { name: 'Name and color' }));
+    await user.click(screen.getByRole('button', { name: 'No color' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await color()).toBeUndefined());
+  });
+  it('gardée par la sauvegarde ; une couleur inconnue est refusée, un ancien fichier reste lisible', async () => {
+    const repo = await seededRepo();
+    const [first] = await repo.listPlaylists();
+    await repo.savePlaylist({ ...first!, color: 'pink' });
+    const file = JSON.parse(await repo.exportBackup());
+    const other = freshRepo();
+    expect((await other.importBackup(JSON.stringify(file), 'replace')).ok).toBe(true);
+    expect((await other.listPlaylists()).find((p) => p.id === first!.id)!.color).toBe('pink');
+    const at = file.playlists.findIndex((p: { id: string }) => p.id === first!.id);
+    file.playlists[at].color = 'url(x)';
+    expect((await other.importBackup(JSON.stringify(file), 'replace')).ok).toBe(false);
+    delete file.playlists[at].color;
+    expect((await other.importBackup(JSON.stringify({ ...file, version: 10 }), 'replace')).ok).toBe(true);
+    expect((await other.listPlaylists()).find((p) => p.id === first!.id)!.color).toBeUndefined();
   });
 });

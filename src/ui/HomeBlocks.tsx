@@ -7,6 +7,8 @@ import { weeklyKm } from '../domain/runs';
 import { ExerciseImage } from './components';
 import { Icon } from './icons';
 import { dayMonth, signed, todayISO } from './lib/time';
+import { LiveModel } from './Model3D';
+import { PlateOf } from './PlaylistTag';
 import { RaceGoalRow } from './RaceGoal';
 import { href } from './router';
 import { RunSheet } from './Run';
@@ -46,7 +48,7 @@ export function HomeBody() {
     const all = data.body.filter((e) => e.weightKg !== null).sort((a, b) => a.date.localeCompare(b.date));
     const end = all.length > 0 ? dayNumber(all.at(-1)!.date) : 0;
     const pts = all.filter((e) => end - dayNumber(e.date) <= 90);
-    if (pts.length < 3) return null;
+    if (pts.length < 2) return null;
     const kg = pts.map((e) => e.weightKg!);
     const [min, max, from] = [Math.min(...kg), Math.max(...kg), dayNumber(pts[0]!.date)];
     return pts.map((e) => [6 + ((dayNumber(e.date) - from) / Math.max(1, end - from)) * 308, 8 + (max === min ? 0.5 : (max - e.weightKg!) / (max - min)) * 56] as const);
@@ -73,18 +75,31 @@ export function HomeBody() {
   );
 }
 
-/** Dernière séance : ses exos en images. */
+/** Dernière séance : un de ses exos en mouvement ; toucher une vignette montre un autre exo. */
 export function HomeLast({ last }: { last: NonNullable<HomeSummary['lastSession']> }) {
   const { data, history } = useStore();
+  const [picked, setPicked] = useState(0);
+  const session = history.find((s) => s.id === last.id);
   const byId = new Map(data.exercises.map((e) => [e.id, e]));
-  const done = (history.find((s) => s.id === last.id)?.exercises ?? []).filter((e) => e.sets.length > 0).flatMap((e) => byId.get(e.exerciseId) ?? []);
+  const done = [...new Set((session?.exercises ?? []).filter((e) => e.sets.length > 0).map((e) => e.exerciseId))].flatMap((id) => byId.get(id) ?? []);
+  const shown = done[picked] ?? done[0];
   return (
     <>
-      <h2 className="section-title">{t('Last workout')}<span className="muted small" style={{ fontWeight: 500 }}>{dayMonth(last.date)}</span></h2>
-      <a className="card home-last" href={href('history', last.id)}>
-        <span className="row between"><b>{last.title}</b><span className="sub">{last.recap.workSets} {t('sets')} · {dec((last.recap.volume / 1000).toFixed(1))} t</span></span>
-        {done.length > 0 && <span className="thumbs">{done.slice(0, 5).map((ex, i) => <ExerciseImage key={i} ex={ex} />)}{done.length > 5 && <b>+{done.length - 5}</b>}</span>}
-      </a>
+      <h2 className="section-title">{t('Last workout')}<a href={href('history', last.id)}>{t('See the workout')}</a></h2>
+      <section className="card home-last" aria-label={t('Last workout')}>
+        <div className="info">
+          <span className="sub">{dayMonth(last.date)}</span>
+          <b className="tagged">{session && <PlateOf session={session} />}{last.title}</b>
+          <span className="sub">{last.recap.workSets} {t('sets')} · {dec((last.recap.volume / 1000).toFixed(1))} t</span>
+          {shown && <span className="now">{shown.name}</span>}
+        </div>
+        {shown && <LiveModel key={shown.id} ex={shown} />}
+        {done.length > 1 && (
+          <div className="thumbs">
+            {done.map((ex, i) => <button key={ex.id} type="button" aria-label={ex.name} aria-pressed={ex === shown} onClick={() => setPicked(i)}><ExerciseImage ex={ex} /></button>)}
+          </div>
+        )}
+      </section>
     </>
   );
 }

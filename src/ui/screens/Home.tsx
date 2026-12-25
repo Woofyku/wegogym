@@ -10,13 +10,14 @@ import { isLightWeek } from '../../domain/light-week';
 import { monthOf, shiftMonth } from '../../domain/month';
 import { plateaus } from '../../domain/plateau';
 import { currentExercise } from '../../domain/session-builder';
-import { playlistMuscles } from '../../domain/playlist-editor';
+import { playlistMuscles, playlistOf } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { weekReview, weekToReview } from '../../domain/week-review';
 import { CancelWorkout } from '../CancelWorkout';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { HomeMeals } from '../Meal';
-import { HeroModel } from '../Model3D';
+import { LiveModel } from '../Model3D';
+import { Plate } from '../PlaylistTag';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
 import { LightWeekCard } from '../LightWeek';
@@ -89,6 +90,7 @@ export function Home() {
 
   const week = summary.week;
   const quota = summary.quota;
+  const weekColors = data.playlists.some((p) => p.color);
 
   const blocks: Record<HomeBlock, ReactNode> = {
     first: summary.nextPreview.length > 0 && (
@@ -135,15 +137,17 @@ export function Home() {
         <div className="week">
           {week.days.map((d) => {
             const first = d.planned[0];
-            const trained = history.some((s) => s.date === d.date);
-            const status = first?.status ?? (trained ? 'done' : d.date === today ? 'today' : null);
+            const done = history.find((s) => s.date === d.date);
+            const status = first?.status ?? (done ? 'done' : d.date === today ? 'today' : null);
             const chosen = trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
-            const name = first ? data.playlists.find((p) => p.id === first.playlistId)?.name : undefined;
+            const playlist = first ? data.playlists.find((p) => p.id === first.playlistId) : done && playlistOf(done, data.playlists);
+            const name = first ? playlist?.name : undefined;
             const state = status === 'done' ? 'done' : status === 'today' ? 'today' : chosen || status === 'upcoming' ? 'upcoming' : status === 'missed' ? 'missed' : 'none';
             return (
               <div key={d.date} className={`d${d.date === today ? ' today' : ''}`}>
                 <span>{weekdayInitials()[d.weekday]}</span>
                 <span className={`dot-state ${state}`} role="img" aria-label={`${dayOfMonth(d.date)}: ${t(`${state}|day`)}${name ? `, ${name}` : ''}`}>{dayOfMonth(d.date)}</span>
+                {weekColors && <span className="day-plate"><Plate color={playlist?.color} /></span>}
                 {week.days.some((x) => x.planned.length > 0) && <span className="plan-name">{name ?? ''}</span>}
               </div>
             );
@@ -213,9 +217,9 @@ export function Home() {
             <>
               <div className="stage">
                 <span className="day">{hero.eyebrow}</span>
-                <h2 className={hero.title.length > 9 ? 'long' : ''}>{hero.title}</h2>
+                <h2 className={`tagged${hero.title.length > 9 ? ' long' : ''}`}><Plate color={data.playlists.find((p) => p.id === hero.playlistId)?.color} />{hero.title}</h2>
                 <span className="muted">{hero.sub}</span>
-                {heroEx && <HeroModel ex={heroEx} />}
+                {heroEx && <LiveModel ex={heroEx} />}
               </div>
               <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
                 <Icon name="play" size={18} /> {hero.cta}
@@ -234,7 +238,7 @@ export function Home() {
                 <span className="day">{weekdayShort(today)} {dayOfMonth(today)}</span>
                 <h2 className="long">{t('Ready when you are')}</h2>
                 <span className="muted">{data.playlists.length === 0 ? t('Import your notebooks or create a playlist to begin.') : t('Nothing planned.')}</span>
-                {heroEx && <HeroModel ex={heroEx} />}
+                {heroEx && <LiveModel ex={heroEx} />}
               </div>
               {data.playlists.length > 0 ? (
                 <button type="button" className="btn primary big" onClick={() => setSheet('start')}><Icon name="play" size={18} /> {t('Start a workout')}</button>
@@ -285,7 +289,7 @@ export function Home() {
           <div className="stack">
             {data.playlists.map((p) => (
               <button key={p.id} type="button" className="opt" onClick={() => { setSheet(null); void start(p.id); }}>
-                <Icon name="play" size={16} /> {p.name} <span className="muted small" style={{ marginLeft: 'auto' }}>{p.slots.length} {t('exercises')}</span>
+                {p.color ? <Plate color={p.color} /> : <Icon name="play" size={16} />} {p.name} <span className="muted small" style={{ marginLeft: 'auto' }}>{p.slots.length} {t('exercises')}</span>
               </button>
             ))}
           </div>

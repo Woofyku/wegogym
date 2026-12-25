@@ -3,17 +3,18 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type Run, type Session, type Shoe } from '../domain/types';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type PlaylistColor, type Run, type Session, type Shoe } from '../domain/types';
 import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES, SOURCES } from '../domain/meals';
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
+import { PLAYLIST_COLORS } from '../domain/playlist-editor';
 import { emptyPlan } from '../domain/planning';
 import { RACE_KM } from '../domain/race-goal';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 10 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
+/** v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 11 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -116,6 +117,8 @@ export const PlaylistSchema = z
       .max(18)
       .refine((a) => new Set(a).size === a.length, 'duplicate muscle')
       .nullable(),
+    /** Absente avant la v11, ou sans couleur. */
+    color: z.enum(PLAYLIST_COLORS as [PlaylistColor, ...PlaylistColor[]]).optional(),
     createdAt: text(40),
     updatedAt: text(40),
   })

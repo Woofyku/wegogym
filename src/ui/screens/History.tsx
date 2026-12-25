@@ -9,6 +9,7 @@ import { CloudReminder } from '../Cloud';
 import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
+import { Plate, PlateOf } from '../PlaylistTag';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { dayLabel, dayMonth, longDay, todayISO, weekRange } from '../lib/time';
@@ -44,7 +45,7 @@ export function History() {
         <>
           <div className="chips scroll" role="group" aria-label={t('Filter by playlist')}>
             <button type="button" className={`chip${pl === 'all' ? ' on' : ' outline'}`} aria-pressed={pl === 'all'} onClick={() => setPl('all')}>{t('All')}</button>
-            {data.playlists.map((p) => <button key={p.id} type="button" className={`chip${pl === p.id ? ' on' : ' outline'}`} aria-pressed={pl === p.id} onClick={() => setPl(p.id)}>{p.name}</button>)}
+            {data.playlists.map((p) => <button key={p.id} type="button" className={`chip${pl === p.id ? ' on' : ' outline'}`} aria-pressed={pl === p.id} onClick={() => setPl(p.id)}><Plate color={p.color} />{p.name}</button>)}
           </div>
           <section className="card" aria-label={t('Weekly totals')}>
             <div className="sep-title" style={{ marginBottom: 8 }}>{t(WEEKLY[metric])}</div>
@@ -64,6 +65,7 @@ export function History() {
               const r = recaps.get(s.id)!;
               return (
                 <a key={s.id} className="list-row" href={href('history', s.id)}>
+                  <PlateOf session={s} />
                   <span className="meta">
                     <span className="eyebrow">{s.date ? longDay(s.date) : t('Notebook · no date')}</span><br />
                     <span className="name" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{s.title}</span>
@@ -98,7 +100,7 @@ function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessio
       {d.sessions.map(({ session, recap }) => (
         <a key={session.id} href={href('history', session.id)} className="card stack" style={{ textDecoration: 'none', color: 'inherit', gap: 6 }}>
           <span className="eyebrow">{session.date ? dayLabel(session.date) : ''}</span>
-          <b style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{session.title}</b>
+          <b className="tagged" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}><PlateOf session={session} />{session.title}</b>
           <span className="muted small">{recap.exerciseCount} {t('exercises')} · {recap.workSets} {t('sets')} · {tons(recap.volume)}</span>
           {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} /></span>)}</span></span>)}
         </a>
@@ -118,7 +120,7 @@ export function SessionDetail({ id }: { id: string }) {
     <div className="screen">
       <header className="top">
       <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label={t('Delete workout')} onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
-      <h1 className="page-title">{s.title}</h1>
+      <h1 className="page-title tagged"><PlateOf session={s} />{s.title}</h1>
       <span className="muted" style={{ marginTop: -6 }}>{s.date ? longDay(s.date) : t('Notebook')}</span>
       <section className="stat3" style={{ textAlign: 'left' }} aria-label={t('Recap')}>
         <div><b>{r.durationMin ?? '–'}</b><span>{t('min')}</span></div>

@@ -6,12 +6,15 @@ import {
   makeDefaultAlternative,
   moveSlot,
   newPlaylist,
+  PLAYLIST_COLORS,
   playlistMuscles,
+  playlistOf,
   promoteAlternative,
   removeAlternative,
   removeSlot,
   renamePlaylist,
   setAlternative,
+  setPlaylistColor,
   setPlaylistMuscles,
   toggleSlotSuperset,
 } from '../../src/domain/playlist-editor';
@@ -176,5 +179,33 @@ describe('tags de muscles d’une playlist', () => {
   it('refuse un muscle inconnu ou en double', () => {
     expect(setPlaylistMuscles(pl(), ['nope' as never], NOW)).toMatchObject({ ok: false });
     expect(setPlaylistMuscles(pl(), ['lats', 'lats'], NOW)).toMatchObject({ ok: false });
+  });
+});
+
+describe('couleur d’une playlist', () => {
+  const p = mkPlaylist('pl-pekdo', [['a']]);
+  it('se choisit, se change et s’enlève sans toucher au reste ni à l’original', () => {
+    const blue = setPlaylistColor(p, 'blue', 'T1');
+    expect(blue).toEqual({ ok: true, playlist: { ...p, color: 'blue', updatedAt: 'T1' } });
+    if (!blue.ok) return;
+    expect(setPlaylistColor(blue.playlist, 'pink', 'T2')).toMatchObject({ playlist: { color: 'pink' } });
+    const none = setPlaylistColor(blue.playlist, null, 'T3');
+    expect(none.ok && 'color' in none.playlist).toBe(false);
+    expect('color' in p).toBe(false);
+  });
+  it('refuse une couleur inconnue', () => {
+    expect(setPlaylistColor(p, 'red' as never, 'T')).toEqual({ ok: false, error: 'Unknown color.' });
+  });
+  it('sept couleurs différentes, une par playlist des carnets ; une nouvelle playlist peut naître avec la sienne', () => {
+    expect(new Set(PLAYLIST_COLORS).size).toBe(7);
+    expect(newPlaylist('x', 'Legs', 'T', 'green').color).toBe('green');
+    expect('color' in newPlaylist('x', 'Legs', 'T')).toBe(false);
+  });
+  it('une séance retrouve sa playlist : par son identifiant, ou par son carnet pour l’historique importé', () => {
+    const all = [p, mkPlaylist('pl-arms', [['a']])];
+    expect(playlistOf({ id: 's1', playlistId: 'pl-arms', source: 'app' }, all)?.id).toBe('pl-arms');
+    expect(playlistOf({ id: 'se-pekdo-3', playlistId: null, source: 'import' }, all)?.id).toBe('pl-pekdo');
+    expect(playlistOf({ id: 'se-pekdo-3', playlistId: null, source: 'app' }, all)).toBeUndefined();
+    expect(playlistOf({ id: 's2', playlistId: 'supprimee', source: 'app' }, all)).toBeUndefined();
   });
 });

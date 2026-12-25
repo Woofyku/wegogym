@@ -8,6 +8,7 @@
 import { formatSetParts } from '../format';
 import { LIBRARY, RENAMED } from '../library';
 import { nameKey } from '../names';
+import { fromDoc } from '../playlist-editor';
 import type { Exercise, Playlist, PlaylistSlot, Session, SessionExercise, SetEntry, SlotReference } from '../types';
 import { onLadder } from '../weights';
 import { importDocuments, type ImportInput, type ImportResult } from './importer';
@@ -100,7 +101,6 @@ function withAliases(e: Exercise, names: readonly string[]): Exercise {
 }
 
 /** Le même document donne `se-<doc>-n` et `pl-<doc>`. */
-const fromDoc = (s: Session, p: Playlist): boolean => s.source === 'import' && s.id.replace(/^se-/, '').replace(/-\d+$/, '') === p.id.replace(/^pl-/, '');
 
 export function cleanData(d: DataSet): DataSet {
   const nameOf = new Map(d.exercises.map((e) => [e.id, e.name]));
