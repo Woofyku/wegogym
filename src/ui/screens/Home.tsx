@@ -17,6 +17,7 @@ import { weekReview, weekToReview } from '../../domain/week-review';
 import { CancelWorkout } from '../CancelWorkout';
 import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
 import { HomeMeals } from '../Meal';
+import { HeroModel } from '../Model3D';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
 import { LightWeekCard } from '../LightWeek';
@@ -234,12 +235,14 @@ export function Home() {
           <a className="icon-btn" href={href('settings')} aria-label={t('Settings')}><Icon name="sliders" /></a>
         </div>
         <section className="next-up" aria-label={t('Next workout')}>
-          {heroEx && <ExerciseImage ex={heroEx} className="model3d" />}
           {hero ? (
             <>
-              <span className="day">{hero.eyebrow}</span>
-              <h2 className={hero.title.length > 9 ? 'long' : ''}>{hero.title}</h2>
-              <span className="muted">{hero.sub}</span>
+              <div className="stage">
+                <span className="day">{hero.eyebrow}</span>
+                <h2 className={hero.title.length > 9 ? 'long' : ''}>{hero.title}</h2>
+                <span className="muted">{hero.sub}</span>
+                {heroEx && <HeroModel ex={heroEx} />}
+              </div>
               <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
                 <Icon name="play" size={18} /> {hero.cta}
               </button>
@@ -253,9 +256,12 @@ export function Home() {
             </>
           ) : (
             <>
-              <span className="day">{weekdayShort(today)} {dayOfMonth(today)}</span>
-              <h2 className="long">{t('Ready when you are')}</h2>
-              <span className="muted">{data.playlists.length === 0 ? t('Import your notebooks or create a playlist to begin.') : t('Nothing planned.')}</span>
+              <div className="stage">
+                <span className="day">{weekdayShort(today)} {dayOfMonth(today)}</span>
+                <h2 className="long">{t('Ready when you are')}</h2>
+                <span className="muted">{data.playlists.length === 0 ? t('Import your notebooks or create a playlist to begin.') : t('Nothing planned.')}</span>
+                {heroEx && <HeroModel ex={heroEx} />}
+              </div>
               {data.playlists.length > 0 ? (
                 <button type="button" className="btn primary big" onClick={() => setSheet('start')}><Icon name="play" size={18} /> {t('Start a workout')}</button>
               ) : (

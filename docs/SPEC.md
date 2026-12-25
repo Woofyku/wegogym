@@ -45,7 +45,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Apparence | **Claire par défaut**, Nuit, ou Comme le téléphone (réglages) |
 | Interface | sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Une barre de semaine ouvre le récap de la semaine ; sa valeur est écrite dessus. Les courbes (`Plot`) se lisent en **glissant le doigt** ou aux flèches du clavier. **Exo** : le record monte en escalier sur les paliers, les séances plus légères sont des points dessous. **Poids du corps et allure** : dès 8 mesures, une tendance (moyenne pondérée par la distance en jours) et les mesures en points ; axe en dates réelles |
-| Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. Embarqués, aucun appel à un autre site. Le mannequin porte un **masque de cheval** (`scripts/build-horse.mjs`, `src/player/horse.ts`) |
+| Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. **En-tête de l'accueil** (`HeroModel`) : l'exo à faire, entier et en mouvement, caméra fixe ; un toucher l'arrête, il s'arrête aussi hors de l'écran, et reste une image si le téléphone demande moins d'animations. Embarqués, aucun appel à un autre site. Le mannequin porte un **masque de cheval** (`scripts/build-horse.mjs`, `src/player/horse.ts`) |
 | Design | Charte **G « Midnight »** : bleu nuit + violet, sur fond blanc, aplats sans dégradé, nuit au choix, cartes arrondies (voir `design/CHARTE.md`) |
 | Hébergement | GitHub + GitHub Pages, CI |
 
@@ -100,7 +100,7 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 ### Descriptions et images d'exercices
 
 - Le texte d'exécution (étapes) et les muscles secondaires viennent de [free-exercise-db](https://github.com/yuhonas/free-exercise-db), **domaine public (Unlicense)**, pour ~98 exos de la bibliothèque (`scripts/build-exercise-info.mjs`).
-- **Modèles 3D** : `scripts/models-map.json` relie chaque exo à un clip ; `scripts/build-models.mjs <dépôt>` copie le strict nécessaire (clips réduits au bon mouvement, 22 Mo au total) et `scripts/render-thumbs.mjs` photographie les vignettes (≈ 1 Mo). Lecteur repris tel quel dans `src/player/`, chargé à l'ouverture d'une fiche ; les modèles vus restent disponibles hors ligne. Approximations : EZ bar curl montré avec une barre droite, Smith machine Romanian deadlift montré à la barre libre ; Incline dumbbell shrug n'a pas de modèle.
+- **Modèles 3D** : `scripts/models-map.json` relie chaque exo à un clip ; `scripts/build-models.mjs <dépôt>` copie le strict nécessaire (clips réduits au bon mouvement, 22 Mo au total) et `scripts/render-thumbs.mjs` photographie les vignettes (≈ 1 Mo). Lecteur repris tel quel dans `src/player/`, chargé après l'affichage de l'accueil ou à l'ouverture d'une fiche ; les modèles vus restent disponibles hors ligne. Approximations : EZ bar curl montré avec une barre droite, Smith machine Romanian deadlift montré à la barre libre ; Incline dumbbell shrug n'a pas de modèle.
 
 ## 4. Règles d'import
 

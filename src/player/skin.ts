@@ -106,7 +106,7 @@ export class Skin {
   readonly ends: Float32Array
   readonly propJoints: number[]
 
-  private readonly depth: Float32Array
+  readonly depth: Float32Array
   private readonly timings = new Map<string, Float32Array>()
   private readonly paths = new Map<string, Path>()
   private readonly ramps = new Map<string, Float32Array>()

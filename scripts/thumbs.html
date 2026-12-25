@@ -9,11 +9,7 @@
   const frames = (n) => new Promise((r) => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
   window.show = async (clip, shares) => {
     await player.load(clip, 'male', shares);
-    // l'image la plus parlante : au milieu de l'effort (le mouvement entre sa position de départ et sa fin)
-    const depth = player.loaded.skin.depth;
-    let best = 0;
-    depth.forEach((d, i) => { if (Math.abs(d - 0.62) < Math.abs(depth[best] - 0.62)) best = i; });
-    player.seek(best);
+    player.showEffort(); // l'image la plus parlante : au milieu de l'effort
     await frames(3);
   };
   window.player_ = () => player;

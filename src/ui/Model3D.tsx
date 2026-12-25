@@ -1,18 +1,17 @@
 import { t } from '../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Exercise } from '../domain/types';
-import { exerciseImageUrl, exerciseModel } from './components';
+import { ExerciseImage, exerciseImageUrl, exerciseModel } from './components';
 import { Icon } from './icons';
 
 const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Mouvement de l'exo en 3D, muscles colorés selon leur part de travail ; on le tourne du doigt.
- * La vignette reste affichée tant que le modèle n'est pas prêt (ou s'il ne peut pas l'être :
- * pas de WebGL, jamais ouvert avant de passer hors ligne…).
+ * Charge le modèle d'un exo dans un canvas et le fait bouger.
+ * Tant qu'il n'est pas prêt (ou s'il ne peut pas l'être : pas de WebGL, jamais ouvert avant de passer
+ * hors ligne…), `ready` reste faux et la vignette reste affichée.
  */
-export function Model3D({ ex }: { ex: Exercise }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+function useModel(canvas: RefObject<HTMLCanvasElement | null>, ex: Exercise, { turn, off = false }: { turn: boolean; off?: boolean }) {
   const player = useRef<{ play(): void; pause(): void } | null>(null);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(true);
@@ -21,20 +20,21 @@ export function Model3D({ ex }: { ex: Exercise }) {
 
   useEffect(() => {
     setReady(false);
-    if (!model || !canvas.current || !('WebGL2RenderingContext' in window)) return;
+    if (off || !model || !canvas.current || !('WebGL2RenderingContext' in window)) return;
     let live = true;
     let dispose = () => {};
-    // chargé seulement quand on ouvre une fiche : le reste de l'appli n'attend pas la 3D
+    // chargé à part : le reste de l'appli n'attend pas la 3D
     void import('../player')
       .then(async ({ ExercisePlayer }) => {
         if (!live || !canvas.current) return;
         const accent = getComputedStyle(document.documentElement).getPropertyValue('--muscle').trim();
-        const p = new ExercisePlayer(canvas.current, { data: `${import.meta.env.BASE_URL}models`, accent });
+        const p = new ExercisePlayer(canvas.current, { data: `${import.meta.env.BASE_URL}models`, accent, turn });
         dispose = () => p.dispose();
         // glisser de côté tourne le modèle, glisser vers le haut ou le bas fait défiler la page
         p['controls'].enableZoom = false;
         canvas.current.style.touchAction = 'pan-y';
         if (!(await p.load(model.clip, 'male', model.shares)) || !live) return;
+        if (!turn) p.showEffort(); // la même pose que la vignette : elle se met à bouger sans saut
         if (still()) p.pause();
         player.current = p;
         setPlaying(!still());
@@ -47,20 +47,54 @@ export function Model3D({ ex }: { ex: Exercise }) {
       dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clip]);
+  }, [clip, off]);
 
-  const poster = exerciseImageUrl(ex);
-  if (!model || !poster) return null;
   const toggle = () => {
     if (playing) player.current?.pause();
     else player.current?.play();
     setPlaying(!playing);
   };
+  return { clip, player, ready, playing, toggle };
+}
+
+/** Mouvement de l'exo en 3D, muscles colorés selon leur part de travail ; on le tourne du doigt. */
+export function Model3D({ ex }: { ex: Exercise }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { clip, ready, playing, toggle } = useModel(canvas, ex, { turn: true });
+  const poster = exerciseImageUrl(ex);
+  if (!clip || !poster) return null;
   return (
     <div className={`model${ready ? ' ready' : ''}`}>
       <img src={poster} alt={t('{0} illustration', ex.name)} decoding="async" />
       <canvas key={clip} ref={canvas} aria-hidden="true" />
       {ready && <button type="button" className="icon-btn" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={18} /></button>}
+    </div>
+  );
+}
+
+/**
+ * En-tête de l'accueil : l'exo à faire, en mouvement et de face fixe. Toucher la figure l'arrête ou la relance.
+ * Elle s'arrête toute seule dès qu'elle sort de l'écran, et reste une image si le téléphone demande moins d'animations.
+ */
+export function HeroModel({ ex }: { ex: Exercise }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const own = ex.imageId !== null;
+  const { clip, player, ready, playing, toggle } = useModel(canvas, ex, { turn: false, off: own || still() });
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!ready || !playing || !el) return;
+    const seen = new IntersectionObserver(([e]) => (e!.isIntersecting ? player.current?.play() : player.current?.pause()));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [ready, playing, player]);
+
+  if (own || !clip) return <ExerciseImage ex={ex} className="figure" />;
+  return (
+    <div className={`figure${ready ? ' ready' : ''}`}>
+      <ExerciseImage ex={ex} className="poster" />
+      <canvas key={clip} ref={canvas} aria-hidden="true" />
+      {ready && <button type="button" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle} />}
     </div>
   );
 }

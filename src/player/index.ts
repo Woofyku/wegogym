@@ -26,6 +26,8 @@ export interface PlayerOptions {
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
   onFrame?: (frame: number) => void
+  /** false keeps the camera still. */
+  turn?: boolean
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
 }
@@ -73,6 +75,8 @@ export class ExercisePlayer {
   private loaded: Loaded | null = null
   private request: AbortController | null = null
   private raf = 0
+  /** Something moved since the last picture: with a fixed camera, nothing changes between two frames of the clip. */
+  private dirty = true
   private last = 0
   private clock = 0
   private running = true
@@ -107,7 +111,10 @@ export class ExercisePlayer {
       this.move = null
       this.controls.autoRotate = false
     })
-    this.controls.addEventListener('change', () => this.wake())
+    this.controls.addEventListener('change', () => {
+      this.dirty = true
+      this.wake()
+    })
     this.size = new ResizeObserver(() => this.resize())
     this.size.observe(canvas)
     let down = [0, 0]
@@ -199,7 +206,7 @@ export class ExercisePlayer {
     this.muscle = 0
     this.opacity = opacity.map((o) => 0.8 * o)
     this.home = this.view(this.loaded.camera)
-    this.controls.autoRotate = !still()
+    this.controls.autoRotate = !still() && this.options.turn !== false
     this.look(this.home)
     this.draw()
     this.repaint()
@@ -222,6 +229,17 @@ export class ExercisePlayer {
     this.clock = ((Math.round(frame) % this.frames) + this.frames) % this.frames
     this.draw()
     this.wake()
+  }
+
+  /** The most telling frame, well into the effort: the one the thumbnails show. */
+  showEffort() {
+    const depth = this.loaded?.skin.depth
+    if (!depth) return
+    let best = 0
+    depth.forEach((d, i) => {
+      if (Math.abs(d - 0.62) < Math.abs(depth[best]! - 0.62)) best = i
+    })
+    this.seek(best)
   }
 
   /** Show one muscle, or all of them with 0. */
@@ -271,6 +289,8 @@ export class ExercisePlayer {
     this.clear()
     for (const skin of this.skins.values()) void skin.then((t) => t.dispose())
     this.renderer.dispose()
+    // the browser only keeps a few contexts alive: give this one back at once
+    if (!this.canvas.isConnected) this.renderer.forceContextLoss()
   }
 
   private clear() {
@@ -351,6 +371,7 @@ export class ExercisePlayer {
 
   private draw() {
     if (!this.loaded) return
+    this.dirty = true
     const { skin, body, props, parts, mask } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
@@ -417,7 +438,8 @@ export class ExercisePlayer {
       if (stale) this.draw()
       if (this.running && !this.mistake && !this.move) this.controls.update(dt)
     }
-    this.renderer.render(this.scene, this.camera)
+    if (this.dirty || !this.running || this.move) this.renderer.render(this.scene, this.camera)
+    this.dirty = false
     if (this.loaded && (this.running || this.change || this.move)) this.wake()
     else this.last = 0
   }
@@ -448,6 +470,7 @@ export class ExercisePlayer {
     const { clientWidth, clientHeight } = this.canvas
     if (!clientWidth || !clientHeight) return
     this.renderer.setSize(clientWidth, clientHeight, false)
+    this.dirty = true // setting the size clears the canvas
     this.camera.aspect = clientWidth / clientHeight
     this.camera.updateProjectionMatrix()
     const header = this.loaded?.skin.clip.header

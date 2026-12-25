@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { importNotebooks, noViolation, watchNetwork } from './helpers';
 
 test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
@@ -75,5 +75,97 @@ test.describe('annuler une séance', () => {
     await expect(page.getByRole('region', { name: 'Next workout' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Resume workout' })).toHaveCount(0);
     expect(net.errors).toEqual([]);
+  });
+});
+
+test.describe('figure de l’en-tête', () => {
+  const picture = (page: Page) => page.locator('.figure').screenshot({ animations: 'allow' });
+  /** La figure change-t-elle en une seconde ? */
+  const moves = async (page: Page): Promise<boolean> => {
+    const first = await picture(page);
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(200);
+      if (!(await picture(page)).equals(first)) return true;
+    }
+    return false;
+  };
+
+  test('l’exo à faire bouge, entier au-dessus du bouton ; un toucher l’arrête et le relance', async ({ page }) => {
+    const net = watchNetwork(page);
+    await importNotebooks(page);
+    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    const box = (sel: string) => page.locator(sel).first().boundingBox().then((b) => b!);
+    const check = async () => {
+      const [figure, button] = [await box('.figure'), await box('.next-up .btn.primary')];
+      expect(figure.y + figure.height).toBeLessThanOrEqual(button.y); // le bouton ne coupe plus les jambes
+      expect(figure.width).toBe(figure.height); // même cadrage que la vignette
+    };
+    await check();
+    expect(await moves(page)).toBe(true);
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    await page.waitForTimeout(200);
+    expect(await moves(page)).toBe(false);
+    await page.getByRole('button', { name: 'Play animation' }).click();
+    expect(await moves(page)).toBe(true);
+    // séance en cours : deux boutons sous la figure, elle reste entière
+    await page.locator('.next-up .btn.primary').click();
+    await page.getByRole('dialog').getByRole('button', { name: /ARMS/ }).click();
+    await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+    await page.goto('/#/');
+    await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible();
+    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    await check();
+    expect(net.errors).toEqual([]);
+    expect(net.external).toEqual([]);
+  });
+
+  test('sortie de l’écran elle s’arrête, puis repart quand on remonte', async ({ page }) => {
+    await importNotebooks(page);
+    await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+    // chaque image commence par un effacement du canvas : on les compte
+    await page.evaluate(() => {
+      const w = window as unknown as { draws: number };
+      w.draws = 0;
+      const own = WebGL2RenderingContext.prototype.clear;
+      WebGL2RenderingContext.prototype.clear = function (...a) { w.draws++; own.apply(this, a); };
+    });
+    const draws = async () => {
+      await page.evaluate(() => { (window as unknown as { draws: number }).draws = 0; });
+      await page.waitForTimeout(700);
+      return page.evaluate(() => (window as unknown as { draws: number }).draws);
+    };
+    expect(await draws()).toBeGreaterThan(0);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+    expect(await draws()).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
+    expect(await draws()).toBeGreaterThan(0);
+  });
+
+  test('aller et venir ne garde pas d’anciennes figures en mémoire', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => { if (/WebGL contexts/.test(m.text())) warnings.push(m.text()); });
+    await importNotebooks(page);
+    for (let i = 0; i < 18; i++) {
+      await page.goto('/#/');
+      await expect(page.locator('.figure.ready')).toBeVisible({ timeout: 20_000 });
+      await page.goto('/#/settings');
+      await expect(page.locator('.figure')).toHaveCount(0);
+    }
+    expect(warnings).toEqual([]);
+  });
+
+  test.describe('téléphone réglé sur moins d’animations', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('une image fixe, sans charger la 3D', async ({ page }) => {
+      const models: string[] = [];
+      page.on('request', (r) => { if (/\/models\/|\/player-/.test(r.url()) && r.serviceWorker() === null) models.push(r.url()); });
+      await importNotebooks(page);
+      await expect(page.locator('.figure .poster')).toBeVisible();
+      await page.waitForTimeout(800);
+      await expect(page.locator('.figure.ready')).toHaveCount(0);
+      expect(models).toEqual([]);
+    });
   });
 });
