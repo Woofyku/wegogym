@@ -18,5 +18,10 @@ export default defineConfig({
     launchOptions: { executablePath, args: ['--no-sandbox'] },
   },
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'], browserName: 'chromium' } }],
-  webServer: { command: 'npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort', url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI, timeout: 180_000, env: { VITE_GOOGLE_CLIENT_ID: '123456-e2e.apps.googleusercontent.com' } },
+  webServer: [
+    { command: 'npm run build -- --bypass-lock && npx vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock', url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI, timeout: 180_000, env: { VITE_GOOGLE_CLIENT_ID: '123456-e2e.apps.googleusercontent.com', VITE_FRIENDS_URL: '' } },
+    // le même site avec un serveur d'amis (tests/e2e/friends-live.spec.ts), et ce serveur
+    { command: 'npx vite build --outDir .live --bypass-lock && npx vite preview --outDir .live --host 127.0.0.1 --port 4174 --strictPort --bypass-lock', url: 'http://127.0.0.1:4174', reuseExistingServer: !process.env.CI, timeout: 180_000, env: { VITE_FRIENDS_URL: 'http://127.0.0.1:8788' } },
+    { command: 'node server/main.ts', url: 'http://127.0.0.1:8788/health', reuseExistingServer: !process.env.CI, env: { DATA: ':memory:', HOST: '127.0.0.1', PORT: '8788', ORIGIN: 'http://127.0.0.1:4174' } },
+  ],
 });

@@ -8,6 +8,7 @@ import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
 import { emptyPlan } from '../domain/planning';
 import type { Friend, Profile } from '../domain/friends';
+import { mergeLive, type LiveFriend } from '../domain/friends-live';
 import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, Run, Session, Shoe } from '../domain/types';
 
 export interface AppData {
@@ -52,6 +53,8 @@ export interface Store {
   dropSession: (id: string) => Promise<void>;
   /** Change mon profil (créé, avec son identifiant, à la première fois). */
   saveProfile: (patch: Partial<Omit<Profile, 'id'>>) => Promise<Profile>;
+  /** Range ce que le serveur d'amis a donné ; rend les prénoms des nouveaux et de ceux ajoutés à une séance. */
+  mergeFriends: (live: readonly LiveFriend[]) => Promise<{ added: string[]; joined: string[] }>;
   /** Change un ou plusieurs réglages, tout de suite à l'écran puis en base. */
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
   toast: (text: string, error?: boolean) => void;
@@ -92,8 +95,13 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   }, [repo]);
 
   const reload = useCallback(async () => {
-    await queue.current;
-    setData(await load());
+    for (;;) {
+      const before = queue.current;
+      await before;
+      const fresh = await load();
+      // modifié pendant la lecture (les amis arrivent en arrière-plan) : ce qu'on a lu est déjà vieux
+      if (queue.current === before) return setData(fresh);
+    }
   }, [load]);
 
   const settled = useCallback(async () => { await queue.current; }, []);
@@ -175,6 +183,24 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo],
   );
 
+  const mergeFriends = useCallback(
+    async (live: readonly LiveFriend[]) => {
+      let done = { added: [] as string[], joined: [] as string[], changed: false };
+      // dans la file des enregistrements : part de ce qui vient d'être écrit, jamais d'un écran en retard
+      queue.current = queue.current.then(async () => {
+        const [friends, sessions, profile] = await Promise.all([repo.listFriends(), repo.listSessions(), repo.getProfile()]);
+        const m = mergeLive({ meId: profile?.id ?? '', friends, history: sessions.filter(isFinished), live, now: new Date().toISOString() });
+        for (const f of m.friends) await repo.saveFriend(f);
+        for (const s of m.sessions) await repo.saveSession(s);
+        done = { added: m.added.map((f) => f.name), joined: m.joined, changed: m.friends.length + m.sessions.length > 0 };
+      }).catch(() => toast(t('Could not save.'), true));
+      await queue.current;
+      if (done.changed) await reload();
+      return done;
+    },
+    [repo, reload, toast],
+  );
+
   if (fatal) {
     return (
       <div className="app">
@@ -190,6 +216,6 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = data.sessions.filter(isFinished);
   const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveProfile, saveSettings, toast, toasts };
+  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveProfile, mergeFriends, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

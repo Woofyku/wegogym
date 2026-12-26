@@ -2,7 +2,9 @@
 import { compareSessions, setVolume, weekStartOf } from './stats';
 import { RANK_GROUPS, stepOf, type Rank, type Scale } from './rank';
 import { sessionRecap } from './insights';
-import type { Exercise, Partner, Session, SetEntry } from './types';
+import type { Exercise, Partner, Session, SetEntry, SharedSession } from './types';
+
+export type { SharedSession };
 
 export const NAME_MAX = 30;
 export const PARTNERS_MAX = 9;
@@ -20,18 +22,8 @@ export interface Profile {
   name: string;
   /** Barème des grades ; null = pas encore choisi. */
   scale: Scale | null;
-}
-
-export interface SharedSession {
-  title: string;
-  date: string | null;
-  minutes: number | null;
-  sets: number;
-  volume: number;
-  /** Prénoms des autres. */
-  with: string[];
-  /** Meilleure série de chaque exo. */
-  lifts: { name: string; reps: number | null; weight: number | null }[];
+  /** Mot de passe tiré au hasard pour le serveur d'amis ; absent tant qu'on ne s'en sert pas. */
+  secret?: string;
 }
 
 /** Ce qui voyage dans un lien. Jamais le poids du corps : les grades par muscle ne sont donnés qu'à la marche près. */
@@ -46,7 +38,10 @@ export interface Card {
   steps: (number | null)[];
   week: { start: string; sessions: number; volume: number };
   session: SharedSession | null;
+  /** Sa clé sur le serveur d'amis : la connaître permet de devenir son ami. Absente d'un lien sans serveur. */
+  key?: string;
 }
+/** Un ami enregistré. */
 export type Friend = Card;
 
 /** Un prénom à l'écran : espaces repliés, sans caractère invisible qui retourne le texte, longueur bornée ; vide si rien d'utilisable. */
@@ -55,7 +50,7 @@ export const cleanName = (s: string): string => [...s.replace(/\s+/g, ' ').repla
 const best = (sets: readonly SetEntry[]): SetEntry | null =>
   sets.filter((x) => x.kind === 'work' && (x.weight !== null || x.reps !== null)).reduce<SetEntry | null>((b, x) => (!b || (x.weight ?? 0) > (b.weight ?? 0) || ((x.weight ?? 0) === (b.weight ?? 0) && (x.reps ?? 0) > (b.reps ?? 0)) ? x : b), null);
 
-export function sharedSession(s: Session, exercises: readonly Exercise[]): SharedSession {
+export function sharedSession(s: Session, exercises: readonly Exercise[], most = SHARED_LIFTS): SharedSession {
   const r = sessionRecap(s, exercises, []);
   const names = new Map(exercises.map((e) => [e.id, e.name]));
   return {
@@ -66,7 +61,7 @@ export function sharedSession(s: Session, exercises: readonly Exercise[]): Share
     sets: r.workSets,
     volume: Math.min(VOLUME_MAX, Math.round(r.volume)),
     with: (s.partners ?? []).map((p) => p.name),
-    lifts: s.exercises.flatMap((e) => { const b = best(e.sets); return b ? [{ name: names.get(e.exerciseId) ?? '', reps: b.reps, weight: b.weight }] : []; }).filter((l) => l.name !== '').slice(0, SHARED_LIFTS),
+    lifts: s.exercises.flatMap((e) => { const b = best(e.sets); return b ? [{ name: names.get(e.exerciseId) ?? '', reps: b.reps, weight: b.weight }] : []; }).filter((l) => l.name !== '').slice(0, most),
   };
 }
 
@@ -94,7 +89,8 @@ export function myCard(i: { profile: Profile; rank: Rank | null; history: readon
 /** Une carte reçue remplace celle qu'on a, sauf si elle est plus vieille. Une date dans le futur devient maintenant. */
 export function receive(known: Friend | undefined, card: Card, now: string): Friend {
   const at = card.at > now ? now : card.at;
-  return known && known.at > at ? known : { ...card, at };
+  const key = card.key ?? known?.key;
+  return { ...(known && known.at > at ? known : { ...card, at }), ...(key !== undefined && { key }) };
 }
 
 /* -------------------------------------------------------------- classement */
@@ -116,8 +112,8 @@ export function together(s: Session): { mine: number; total: number | null } {
   return { mine, total: others.some((v) => v === null) ? null : others.reduce<number>((n, v) => n + v!, mine) };
 }
 
-/** Remplace la liste des autres ; vide, la séance redevient en solo. Doublons et noms vides retirés. */
-export function setPartners(s: Session, partners: readonly Partner[]): Session {
+/** Remplace la liste des autres ; vide, la séance redevient en solo. Doublons et noms vides retirés. `removed` : amis enlevés à la main. */
+export function setPartners(s: Session, partners: readonly Partner[], removed: readonly string[] = []): Session {
   const seen = new Set<string>();
   const list = partners.flatMap((p): Partner[] => {
     const name = cleanName(p.name);
@@ -125,18 +121,20 @@ export function setPartners(s: Session, partners: readonly Partner[]): Session {
     if (name === '' || seen.has(key)) return [];
     seen.add(key);
     const volume = p.volume !== null && Number.isFinite(p.volume) && p.volume > 0 ? Math.min(VOLUME_MAX, Math.round(p.volume)) : null;
-    return [{ name, ...(p.friendId !== undefined && { friendId: p.friendId }), volume }];
+    return [{ name, ...(p.friendId !== undefined && { friendId: p.friendId }), volume, ...(p.workout && { workout: p.workout }) }];
   }).slice(0, PARTNERS_MAX);
-  const { partners: _, ...alone } = s;
-  return list.length > 0 ? { ...alone, partners: list } : alone;
+  const { partners: _, without: before, ...alone } = s;
+  const without = [...new Set([...(before ?? []), ...removed])].filter((x) => !seen.has(x)).slice(-FRIENDS_MAX);
+  return { ...alone, ...(list.length > 0 && { partners: list }), ...(without.length > 0 && { without }) };
 }
 
 /** Cet ami était là : l'ajoute, ou complète son poids. */
 export function addFriendTo(s: Session, card: Card): Session {
   const others = s.partners ?? [];
-  const volume = card.session && card.session.date === s.date && card.session.volume > 0 ? card.session.volume : null;
+  const workout = card.session && s.date !== null && card.session.date === s.date ? card.session : null;
+  const volume = workout && workout.volume > 0 ? workout.volume : null;
   const at = others.findIndex((p) => p.friendId === card.id || (p.friendId === undefined && cleanName(p.name).toLowerCase() === cleanName(card.name).toLowerCase()));
-  const next: Partner = { name: card.name, friendId: card.id, volume: volume ?? others[at]?.volume ?? null };
+  const next: Partner = { name: card.name, friendId: card.id, volume: volume ?? others[at]?.volume ?? null, ...((workout ?? others[at]?.workout) && { workout: workout ?? others[at]!.workout! }) };
   return setPartners(s, at < 0 ? [...others, next] : others.map((p, i) => (i === at ? next : p)));
 }
 

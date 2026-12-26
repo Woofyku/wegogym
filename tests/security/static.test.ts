@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { FRIENDS_URL, friendsOrigin } from '../../src/data/friends-url';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const files = (dir: string): string[] =>
@@ -43,7 +44,7 @@ describe('analyse statique du code source', () => {
   it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
       // seule exception : le lecteur 3D lit les fichiers de modèles livrés avec l'appli (voir le test suivant)
-      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts')].includes(relative(SRC, f))) continue;
+      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts'), join('data', 'friends-server.ts')].includes(relative(SRC, f))) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
@@ -79,6 +80,16 @@ describe('analyse statique du code source', () => {
   it('la CSP n’ouvre que les services des repas et Google Drive', () => {
     const csp = readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8').match(/connect-src ([^;]+);/)![1]!;
     expect(csp.split(' ')).toEqual(["'self'", 'https://api.anthropic.com', 'https://world.openfoodfacts.org', 'https://images.openfoodfacts.org', 'https://www.googleapis.com']);
+  });
+
+  it('le serveur d’amis : une seule adresse, vérifiée, ajoutée à la CSP ; son secret ne va que là', () => {
+    const config = readFileSync(join(SRC, '..', 'vite.config.ts'), 'utf8');
+    expect(config).toContain('const friends = friendsOrigin(');
+    expect(config).toContain("friends ? `googleapis.com ${friends};` : '$&'");
+    expect(friendsOrigin(FRIENDS_URL || undefined)).toBe(FRIENDS_URL || null);
+    const client = readFileSync(join(SRC, 'data', 'friends-server.ts'), 'utf8');
+    expect(client.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(all.filter((f) => /Bearer \$\{secret\}/.test(readFileSync(f, 'utf8'))).map((f) => relative(SRC, f))).toEqual([join('data', 'friends-server.ts')]);
   });
 
   it('Google Drive : le seul dossier privé de l’appli, jamais le jeton dans la base ou une sauvegarde', () => {

@@ -531,7 +531,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(12);
+    expect(raw.version).toBe(13);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

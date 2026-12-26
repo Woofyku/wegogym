@@ -101,7 +101,8 @@ describe('séance à plusieurs', () => {
   it('la carte d’un ami complète son poids, sans doublon avec le prénom déjà noté', () => {
     const noted = setPartners(s, [{ name: 'léo', volume: null }, { name: 'Sam', volume: 300 }]);
     const shared = { title: 'Push', date: '2026-12-24', minutes: 60, sets: 12, volume: 4200, with: [], lifts: [] };
-    expect(addFriendTo(noted, friend({ session: shared })).partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4200 }, { name: 'Sam', volume: 300 }]);
+    expect(addFriendTo(noted, friend({ session: shared })).partners![0]!.workout).toEqual(shared);
+    expect(addFriendTo(noted, friend({ session: shared })).partners!.map(({ workout: _, ...p }) => p)).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4200 }, { name: 'Sam', volume: 300 }]);
     expect(addFriendTo(s, friend({ session: { ...shared, date: '2026-12-23' } })).partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: null }]);
   });
   it('compte les séances ensemble et retient les habitués qui ne sont pas des amis', () => {

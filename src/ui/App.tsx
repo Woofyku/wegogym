@@ -12,6 +12,7 @@ import { ExerciseDetail } from './screens/ExerciseDetail';
 import { Exercises } from './screens/Exercises';
 import { History, SessionDetail } from './screens/History';
 import { Home } from './screens/Home';
+import { FriendsSync } from './friends-sync';
 import { FriendLink, FriendsScreen } from './screens/Friends';
 import { HomeEdit } from './screens/HomeEdit';
 import { OutfitEdit } from './screens/OutfitEdit';
@@ -126,6 +127,7 @@ export function App() {
         <main>{screen}</main>
         {nav !== null && <BottomNav current={nav} />}
       </CloudProvider>
+      <FriendsSync />
       <Toasts />
     </div>
   );

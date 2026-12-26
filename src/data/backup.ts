@@ -8,6 +8,7 @@ import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { PLAYLIST_COLORS } from '../domain/playlist-editor';
+import { LOG_LIFTS, LOG_MAX, type LogEntry } from '../domain/friends-live';
 import { FRIENDS_MAX, NAME_MAX, PARTNERS_MAX, SHARED_LIFTS, VOLUME_MAX, cleanName, type Friend, type Profile } from '../domain/friends';
 import { emptyPlan } from '../domain/planning';
 import { RACE_KM } from '../domain/race-goal';
@@ -15,8 +16,8 @@ import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
 /** v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 12 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+export const BACKUP_VERSION = 13 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -128,13 +129,28 @@ export const PlaylistSchema = z
 
 /** Un prénom : déjà propre (ni espaces en trop, ni caractère de contrôle), jamais vide. */
 const personName = text(NAME_MAX * 2, 1).refine((s) => cleanName(s) === s, 'invalid name');
+/** Clé ou secret du serveur d'amis : 32 octets en base64url. */
+export const friendToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'invalid key');
 const kilos = z.number().int().min(0).max(VOLUME_MAX);
 
 export const ProfileSchema = z
-  .object({ id, name: z.union([z.literal(''), personName]), scale: z.enum(SCALES as unknown as [Scale, ...Scale[]]).nullable() })
+  .object({ id, name: z.union([z.literal(''), personName]), scale: z.enum(SCALES as unknown as [Scale, ...Scale[]]).nullable(), /** Absent avant la v13, ou sans serveur d'amis. */ secret: friendToken.optional() })
   .strict();
 
-/** La carte d'un ami, reçue par un lien : entrée NON FIABLE. */
+const sharedWorkout = (lifts: number) =>
+  z
+    .object({
+      title: text(160),
+      date: isoDate.nullable(),
+      minutes: z.number().int().min(0).max(1440).nullable(),
+      sets: z.number().int().min(0).max(1000),
+      volume: kilos,
+      with: z.array(personName).max(PARTNERS_MAX),
+      lifts: z.array(z.object({ name: text(120, 1), reps: z.number().int().min(0).max(1000).nullable(), weight: z.number().finite().min(0).max(1000).nullable() }).strict()).max(lifts),
+    })
+    .strict();
+
+/** La carte d'un ami, reçue par un lien ou du serveur : entrée NON FIABLE. */
 export const FriendSchema = z
   .object({
     id,
@@ -143,20 +159,14 @@ export const FriendSchema = z
     score: z.number().finite().min(0).max(6).nullable(),
     steps: z.array(z.number().int().min(0).max(LAST_STEP).nullable()).length(RANK_GROUPS.length),
     week: z.object({ start: isoDate, sessions: z.number().int().min(0).max(50), volume: z.number().int().min(0).max(10 * VOLUME_MAX) }).strict(),
-    session: z
-      .object({
-        title: text(160),
-        date: isoDate.nullable(),
-        minutes: z.number().int().min(0).max(1440).nullable(),
-        sets: z.number().int().min(0).max(1000),
-        volume: kilos,
-        with: z.array(personName).max(PARTNERS_MAX),
-        lifts: z.array(z.object({ name: text(120, 1), reps: z.number().int().min(0).max(1000).nullable(), weight: z.number().finite().min(0).max(1000).nullable() }).strict()).max(SHARED_LIFTS),
-      })
-      .strict()
-      .nullable(),
+    session: sharedWorkout(SHARED_LIFTS).nullable(),
+    /** Absente avant la v13, ou d'un lien sans serveur. */
+    key: friendToken.optional(),
   })
   .strict();
+
+/** Les séances récentes d'un ami, données par le serveur : entrée NON FIABLE. */
+export const FriendLogSchema: z.ZodType<LogEntry[]> = z.array(sharedWorkout(LOG_LIFTS).extend({ date: isoDate, startedAt: z.iso.datetime().nullable(), endedAt: z.iso.datetime().nullable(), tags: z.array(id).max(PARTNERS_MAX) })).max(LOG_MAX);
 
 export const SessionSchema = z
   .object({
@@ -189,7 +199,9 @@ export const SessionSchema = z
     endedAt: text(40).nullable(),
     position: z.number().int().min(0).max(100).optional(),
     /** Absent avant la v12, et d'une séance faite seul. */
-    partners: z.array(z.object({ name: personName, friendId: id.optional(), volume: kilos.nullable() }).strict()).min(1).max(PARTNERS_MAX).optional(),
+    partners: z.array(z.object({ name: personName, friendId: id.optional(), volume: kilos.nullable(), workout: sharedWorkout(LOG_LIFTS).optional() }).strict()).min(1).max(PARTNERS_MAX).optional(),
+    /** Absent avant la v13. */
+    without: z.array(id).min(1).max(FRIENDS_MAX).optional(),
   })
   .strict();
 

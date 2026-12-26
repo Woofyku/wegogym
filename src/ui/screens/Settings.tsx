@@ -7,6 +7,7 @@ import type { ImportInput, ImportResult } from '../../domain/import/importer';
 import { AiSettings } from '../AiSettings';
 import { CloudSettings } from '../Cloud';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
+import { leaveFriends } from '../../data/friends-server';
 import { Icon } from '../icons';
 import { go, href } from '../router';
 import { useStore } from '../store';
@@ -94,7 +95,7 @@ export function Settings() {
           <button type="button" className="btn danger big" onClick={() => void restore('replace')}>{t('Replace my data')}</button>
         </Sheet>
       )}
-      {wipe && <ConfirmSheet title={t('Delete everything?')} text={t('All workouts, playlists and settings are erased from this phone. Export a backup first if unsure.')} confirm={t('Delete all my data')} onClose={() => setWipe(false)} onConfirm={async () => { await repo.wipeAll(); await repo.ensureLibrary(); await repo.setSetting('seeded', true); await reload(); setWipe(false); toast(t('All data deleted')); go(); }} />}
+      {wipe && <ConfirmSheet title={t('Delete everything?')} text={t('All workouts, playlists and settings are erased from this phone. Export a backup first if unsure.')} confirm={t('Delete all my data')} onClose={() => setWipe(false)} onConfirm={async () => { if (data.profile?.secret) void leaveFriends(data.profile.secret); await repo.wipeAll(); await repo.ensureLibrary(); await repo.setSetting('seeded', true); await reload(); setWipe(false); toast(t('All data deleted')); go(); }} />}
     </div>
   );
 }

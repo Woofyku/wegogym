@@ -1,11 +1,12 @@
 import { t, tn } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { decodeCard, findPayload } from '../../data/friend-link';
+import { friendsUrl, leaveFriends, newSecret } from '../../data/friends-server';
 import { addFriendTo, leaderboard, myCard, receive, withFriend, type Board, type Card, type Friend } from '../../domain/friends';
 import { RANK_GROUP_LABEL, RANK_GROUPS, stepOf } from '../../domain/rank';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
-import { SharedWorkout, ShareSheet, tonnes } from '../Friends';
+import { NameSheet, SharedWorkout, ShareSheet, tonnes } from '../Friends';
 import { Icon } from '../icons';
 import { dayMonth, nowISO, todayISO, toISODate } from '../lib/time';
 import { gradeName, RankPlate, useRank } from '../Rank';
@@ -24,10 +25,10 @@ function useMyCard(): Card {
 
 /** Le classement entre amis. Chaque carte date du dernier lien reçu. */
 export function FriendsScreen() {
-  const { data, repo, reload, toast } = useStore();
+  const { data, repo, reload, saveProfile, saveSettings, toast } = useStore();
   const me = useMyCard();
   const [by, setBy] = useState<Board>('grade');
-  const [sheet, setSheet] = useState<'share' | 'paste' | null>(null);
+  const [sheet, setSheet] = useState<'share' | 'paste' | 'leave' | null>(null);
   const [open, setOpen] = useState<Friend | null>(null);
   const [del, setDel] = useState<Friend | null>(null);
   const [pasted, setPasted] = useState('');
@@ -60,6 +61,7 @@ export function FriendsScreen() {
         })}
       </ol>
       <button type="button" className="btn big ghost" onClick={() => { setPasted(''); setSheet('paste'); }}><Icon name="link" size={18} /> {t('Paste a link I received')}</button>
+      {friendsUrl() && data.profile?.secret && <button type="button" className="btn big ghost" onClick={() => setSheet('leave')}>{t('Stop sharing')}</button>}
       {sheet === 'share' && <ShareSheet onClose={() => setSheet(null)} />}
       {sheet === 'paste' && (
         <Sheet title={t('Paste a link I received')} onClose={() => setSheet(null)}>
@@ -68,7 +70,18 @@ export function FriendsScreen() {
         </Sheet>
       )}
       {open && <FriendSheet friend={open} me={me} onClose={() => setOpen(null)} onRemove={() => { setDel(open); setOpen(null); }} />}
-      {del && <ConfirmSheet title={t('Remove {0}?', del.name)} text={t('Your workouts together stay in your history.')} confirm={t('Remove this friend')} onClose={() => setDel(null)} onConfirm={async () => { await repo.deleteFriend(del.id); await reload(); setDel(null); }} />}
+      {del && <ConfirmSheet title={t('Remove {0}?', del.name)} text={t('Your workouts together stay in your history.')} confirm={t('Remove this friend')} onClose={() => setDel(null)} onConfirm={async () => {
+        // d'abord noté à retirer : le serveur ne le ramène pas
+        if (del.key !== undefined) await saveSettings({ friendsDropped: [...data.settings.friendsDropped, del.key] });
+        await repo.deleteFriend(del.id);
+        await reload();
+        setDel(null);
+      }} />}
+      {sheet === 'leave' && <ConfirmSheet title={t('Stop sharing?')} text={t('Your stats are erased from the friends server. Your friends keep what they already received.')} confirm={t('Stop sharing')} onClose={() => setSheet(null)} onConfirm={async () => {
+        if (!(await leaveFriends(data.profile!.secret!))) return toast(t('The friends server does not answer. Try again later.'), true);
+        await saveProfile({ secret: undefined });
+        setSheet(null);
+      }} />}
     </div>
   );
 }
@@ -104,7 +117,8 @@ function FriendSheet({ friend, me, onClose, onRemove }: { friend: Friend; me: Ca
 
 /** Arrivée par le lien d'un ami : on montre sa carte, rien n'est gardé sans un « oui ». */
 export function FriendLink({ payload }: { payload: string }) {
-  const { data, history, repo, reload, commitSession, toast } = useStore();
+  const { data, history, repo, reload, commitSession, saveProfile, saveSettings, toast } = useStore();
+  const [naming, setNaming] = useState(false);
   const [card, setCard] = useState<Card | null | 'wait'>('wait');
   const [there, setThere] = useState<boolean | null>(null);
   useEffect(() => {
@@ -133,7 +147,14 @@ export function FriendLink({ payload }: { payload: string }) {
   const already = same?.partners?.some((p) => p.friendId === card.id || p.name.toLowerCase() === card.name.toLowerCase()) ?? false;
   const named = card.session?.with.some((n) => n.toLowerCase() === data.profile?.name.toLowerCase()) ?? false;
   const joined = there ?? (already || named);
-  const accept = async () => {
+  const live = friendsUrl() !== null && card.key !== undefined;
+  const accept = async (named = false) => {
+    if (live && !named && !data.profile?.name) return setNaming(true);
+    setNaming(false);
+    if (live) {
+      if (!data.profile?.secret) await saveProfile({ secret: newSecret() });
+      if (data.settings.friendsDropped.includes(card.key!)) await saveSettings({ friendsDropped: data.settings.friendsDropped.filter((k) => k !== card.key) });
+    }
     const r = await repo.saveFriend(receive(known, card, nowISO()));
     if (!r.ok) return toast(r.error, true);
     if (same && joined) await commitSession(addFriendTo(same, card));
@@ -153,6 +174,7 @@ export function FriendLink({ payload }: { payload: string }) {
       {same && <label className="card toggle"><span>{t('We trained together')}<br /><span className="muted small">{same.title}</span></span><input type="checkbox" checked={joined} onChange={(e) => setThere(e.target.checked)} /></label>}
       <button type="button" className="btn primary big" onClick={() => void accept()}>{known ? t('Update {0}', card.name) : t('Add to my friends')}</button>
       <a className="btn big ghost" href={href()}>{t('Not now')}</a>
+      {naming && <NameSheet onClose={() => setNaming(false)} onDone={() => void accept(true)} />}
     </div>
   );
 }

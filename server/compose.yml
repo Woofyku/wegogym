@@ -1,0 +1,29 @@
+name: wegogym
+services:
+  friends:
+    build: .
+    restart: unless-stopped
+    environment:
+      ORIGIN: ${ORIGIN:-https://woofyku.github.io}
+      PEOPLE_MAX: ${PEOPLE_MAX:-500}
+    # visible du VPS seulement : c'est le relais HTTPS (ci-dessous, ou le tien) qui parle au dehors
+    ports: ["127.0.0.1:${PORT:-8787}:8787"]
+    volumes: [friends:/data]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { options: { max-size: 5m, max-file: "2" } }
+
+  # certificat HTTPS automatique ; seulement si rien n'occupe déjà les ports 80 et 443
+  https:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to friends:8787
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    depends_on: [friends]
+
+volumes:
+  friends:
+  caddy:

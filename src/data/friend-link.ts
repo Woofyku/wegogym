@@ -21,12 +21,14 @@ async function deflate(data: Uint8Array): Promise<Uint8Array> {
 const pack = (c: Card): unknown[] => [
   VERSION, c.id, c.name, Math.floor(Date.parse(c.at) / 1000), c.score, c.steps, [c.week.start, c.week.sessions, c.week.volume],
   c.session && [c.session.title, c.session.date, c.session.minutes, c.session.sets, c.session.volume, c.session.with, c.session.lifts.map((l) => [l.name, l.reps, l.weight])],
+  // les versions sans serveur d'amis ignorent ce dernier morceau
+  ...(c.key !== undefined ? [c.key] : []),
 ];
 
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 
 function unpack(x: unknown): Card | null {
-  const [version, id, name, at, score, steps, week, session] = list(x);
+  const [version, id, name, at, score, steps, week, session, key] = list(x);
   if (version !== VERSION || typeof at !== 'number' || !(at >= 0 && at < 1e11)) return null;
   const [start, sessions, volume] = list(week);
   const [title, date, minutes, sets, total, others, lifts] = list(session);
@@ -34,6 +36,7 @@ function unpack(x: unknown): Card | null {
     id, name, at: new Date(at * 1000).toISOString(), score, steps,
     week: { start, sessions, volume },
     session: session === null ? null : { title, date, minutes, sets, volume: total, with: others, lifts: list(lifts).map((l) => { const [n, reps, weight] = list(l); return { name: n, reps, weight }; }) },
+    ...(key !== undefined && { key }),
   });
   return r.success ? (r.data as Card) : null;
 }

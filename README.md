@@ -20,6 +20,8 @@ Repas : l'analyse des photos est coupée tant qu'on n'a pas mis sa propre clé C
 
 Google Drive : sauvegarde facultative, directement du téléphone vers un dossier privé du Drive de l'utilisateur, sans serveur. L'appli ne voit rien d'autre dans le Drive. Déconnecter l'appli depuis le compte Google efface ce dossier.
 
+Amis en direct : facultatif, avec le petit serveur du dossier [`server/`](server/README.md) à installer chez soi. Sans lui, les amis passent par des liens.
+
 Langue (français / anglais) et apparence (claire / nuit / comme le téléphone) : dans les réglages. Sans choix, la langue suit celle du téléphone et l'apparence est claire.
 
 Masque de cheval des modèles 3D : `node scripts/build-horse.mjs`, à relancer après `scripts/build-models.mjs` (qui vide `public/models`), puis refaire les vignettes.

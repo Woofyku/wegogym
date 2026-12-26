@@ -12,6 +12,9 @@ import { StoreProvider } from '../../src/ui/store';
 import { allFixtures } from '../helpers/fixtures';
 import { mkSession, mkSet } from '../helpers/factories';
 import { freshRepo, mount } from '../helpers/ui';
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import { keyOf, newSecret, syncFriends } from '../../src/data/friends-server';
 
 const BENCH = 'lib-bench-press';
 const TODAY = '2026-06-10';
@@ -103,14 +106,17 @@ describe('séance à plusieurs', () => {
     const sheet = screen.getByRole('dialog', { name: 'Who was there?' });
     // l'ami a partagé la séance du même jour : son total est déjà là
     await user.click(within(sheet).getByRole('button', { name: 'Léo' }));
-    expect(within(sheet).getByLabelText('Total lifted by Léo, in kilograms')).toHaveValue('4000');
+    expect(within(sheet).queryByLabelText('Total lifted by Léo, in kilograms')).toBeNull();
+    expect(within(sheet).getByText('4.0 t')).toBeInTheDocument();
     await user.type(within(sheet).getByLabelText('First name'), 'Sam');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
     const card = await region('Together');
-    expect(card).toHaveTextContent('You0.9 tLéo4.0 tSamAdd their weight');
+    expect(within(card).getByRole('row', { name: /Duration/ })).toHaveTextContent('Duration60 min55 min–');
+    expect(within(card).getByRole('row', { name: /Volume/ })).toHaveTextContent('Volume0.9 t4.0 tAdd');
+    expect(within(card).getByRole('row', { name: /Bench press/ })).toHaveTextContent('Bench press5×905×90–');
     expect(card).not.toHaveTextContent('Total lifted');
 
-    await user.click(within(card).getByRole('button', { name: 'Add their weight' }));
+    await user.click(within(card).getByRole('button', { name: 'Add the weight of Sam' }));
     await user.type(screen.getByLabelText('Total lifted by Sam, in kilograms'), 'abc');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Check the weight: numbers only.')).toBeInTheDocument();
@@ -118,7 +124,7 @@ describe('séance à plusieurs', () => {
     await user.type(screen.getByLabelText('Total lifted by Sam, in kilograms'), '3 100');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(await region('Together')).toHaveTextContent('Total lifted8.0 t'));
-    expect((await repo.getSession('new'))!.partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4000 }, { name: 'Sam', volume: 3100 }]);
+    expect((await repo.getSession('new'))!.partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4000, workout: leo().session }, { name: 'Sam', volume: 3100 }]);
   });
   it('l’historique dit avec qui ; tout retirer rend la séance en solo', async () => {
     const repo = await setup();
@@ -190,7 +196,7 @@ describe('recevoir un lien', () => {
     await user.click(screen.getByRole('button', { name: 'Add to my friends' }));
     const board = await screen.findByRole('list', { name: 'Ranking' });
     expect(within(board).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^1LéoPlatinum/), expect.stringMatching(/^2You/)]);
-    expect((await repo.getSession('new'))!.partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4000 }]);
+    expect((await repo.getSession('new'))!.partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4000, workout: leo().session }]);
 
     await user.click(screen.getByRole('tab', { name: 'This week' }));
     expect(within(board).getAllByRole('listitem')[0]).toHaveTextContent('3 workouts12.0 t');
@@ -244,5 +250,62 @@ describe('recevoir un lien', () => {
     };
     expect(await start(`#/friend/${await encodeCard(leo())}`)).toBe(0);
     expect(await start('')).toBeGreaterThan(10);
+  });
+});
+
+describe('serveur d’amis', () => {
+  it('sans adresse de serveur : aucun appel, aucun secret, et le lien ne porte pas de clé', async () => {
+    const net = vi.spyOn(globalThis, 'fetch');
+    const copied: string[] = [];
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (x: ShareData) => void copied.push(x.url!) });
+    const repo = await setup({ name: 'Wolf' });
+    await repo.saveProfile({ id: 'moi-12345678', name: 'Wolf', scale: null, secret: newSecret() });
+    mount(repo, '#/friends');
+    await user.click(await screen.findByRole('button', { name: 'Invite a friend' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send the link' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Send the link' }));
+    expect((await decodeCard(findPayload(copied[0]!)!))!.key).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Stop sharing' })).toBeNull();
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(net).not.toHaveBeenCalled();
+    net.mockRestore();
+  });
+  it('un ami arrive tout seul avec sa séance ; retiré, il ne revient pas', async () => {
+    // le vrai programme, comme sur le VPS (SQLite ne se charge pas dans la page simulée)
+    const server = spawn(process.execPath, [join(__dirname, '..', '..', 'server', 'main.ts')], { env: { ...process.env, DATA: ':memory:', HOST: '127.0.0.1', PORT: '0' }, stdio: ['ignore', 'pipe', 'ignore'] });
+    const port = await new Promise<string>((ok) => server.stdout.on('data', (x: Buffer) => { const p = /:(\d+) for/.exec(String(x)); if (p) ok(p[1]!); }));
+    vi.stubEnv('VITE_FRIENDS_URL', `http://127.0.0.1:${port}`);
+    try {
+      const [mine, his] = [newSecret(), newSecret()];
+      const myKey = await keyOf(mine);
+      const { at: _, ...card } = leo();
+      const { with: w, ...session } = card.session!;
+      // Léo a ouvert mon lien et m'a mis dans sa séance du 9
+      await syncFriends(his, { card, log: [{ ...session, date: session.date!, with: w, startedAt: null, endedAt: null, tags: ['moi-12345678'] }], friends: { [myKey]: 0 }, drop: [] });
+      const repo = await setup({ name: 'Wolf' });
+      await repo.saveProfile({ id: 'moi-12345678', name: 'Wolf', scale: null, secret: mine });
+      mount(repo, '#/history/new');
+      expect(await screen.findByText('Léo is in your friends', {}, { timeout: 4000 })).toBeInTheDocument();
+      expect(await screen.findByText('Léo trained with you')).toBeInTheDocument();
+      expect(within(await region('Together')).getByRole('row', { name: /Bench press/ })).toHaveTextContent('5×905×90');
+      expect(await repo.listFriends()).toMatchObject([{ id: 'leo-12345678', key: await keyOf(his) }]);
+
+      window.location.hash = '#/friends';
+      await user.click(within(await screen.findByRole('list', { name: 'Ranking' })).getByRole('button', { name: /Léo/ }));
+      await user.click(screen.getByRole('button', { name: 'Remove this friend' }));
+      await user.click(screen.getByRole('button', { name: 'Remove this friend' }));
+      await waitFor(async () => expect(await repo.getSetting('friendsDropped', null)).toEqual([]), { timeout: 4000 });
+      expect(await repo.listFriends()).toEqual([]);
+      expect((await syncFriends(his, { card, log: [], friends: { [myKey]: 0 }, drop: [] }))!.keys).toEqual([]);
+
+      // je garde nos séances, et j'efface mes traces du serveur
+      expect((await repo.getSession('new'))!.partners).toHaveLength(1);
+      await user.click(await screen.findByRole('button', { name: 'Stop sharing' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop sharing' }));
+      await waitFor(async () => expect((await repo.getProfile())!.secret).toBeUndefined());
+    } finally {
+      vi.unstubAllEnvs();
+      server.kill();
+    }
   });
 });

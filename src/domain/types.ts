@@ -296,6 +296,19 @@ export interface SessionExercise {
   nextTime: string | null;
 }
 
+/** Une séance telle que les autres la voient. */
+export interface SharedSession {
+  title: string;
+  date: string | null;
+  minutes: number | null;
+  sets: number;
+  volume: number;
+  /** Prénoms des autres. */
+  with: string[];
+  /** Meilleure série de chaque exo. */
+  lifts: { name: string; reps: number | null; weight: number | null }[];
+}
+
 /** Quelqu'un avec qui la séance a été faite. */
 export interface Partner {
   name: string;
@@ -303,6 +316,8 @@ export interface Partner {
   friendId?: string;
   /** Poids total qu'il a soulevé, en kilos ; null si on ne le sait pas. */
   volume: number | null;
+  /** Sa séance ce jour-là, reçue du serveur d'amis. */
+  workout?: SharedSession;
 }
 
 export interface Session {
@@ -326,6 +341,8 @@ export interface Session {
   position?: number;
   /** Faite à plusieurs : les autres. Absent = seul. */
   partners?: Partner[];
+  /** Amis retirés de cette séance à la main : ils n'y reviennent pas tout seuls. */
+  without?: string[];
 }
 
 export type MealTag = 'protein' | 'veg' | 'carbs' | 'drink';
