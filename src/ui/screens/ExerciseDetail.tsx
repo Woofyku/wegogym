@@ -16,6 +16,7 @@ import { PlateauCard } from '../Plateau';
 import { Icon } from '../icons';
 import { Plate } from '../PlaylistTag';
 import { back, go, href } from '../router';
+import { ExerciseRank } from '../Rank';
 import { StrengthCard } from '../Strength';
 import { useStore } from '../store';
 import { dayMonth, nowISO, todayISO } from '../lib/time';
@@ -90,6 +91,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         </section>
       )}
 
+      <ExerciseRank exerciseId={id} />
       <StrengthCard exerciseId={id} />
 
       {plateau && <PlateauCard plateau={plateau} nameOf={(x) => data.exercises.find((e) => e.id === x)?.name ?? ''} />}

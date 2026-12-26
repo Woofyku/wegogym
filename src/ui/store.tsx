@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
 import { emptyPlan } from '../domain/planning';
+import type { Friend, Profile } from '../domain/friends';
 import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, Run, Session, Shoe } from '../domain/types';
 
 export interface AppData {
@@ -22,6 +23,10 @@ export interface AppData {
   /** Du plus récent au plus ancien ; les photos se lisent une par une avec `repo.getImage`. */
   meals: Meal[];
   intakes: Intake[];
+  /** Cartes reçues des amis. */
+  friends: Friend[];
+  /** null tant que rien n'a été choisi ni partagé. */
+  profile: Profile | null;
   settings: Settings;
 }
 
@@ -45,6 +50,8 @@ export interface Store {
   commitSession: (s: Session) => Promise<void>;
   /** Efface une séance, après les écritures en attente : elle ne peut pas réapparaître. */
   dropSession: (id: string) => Promise<void>;
+  /** Change mon profil (créé, avec son identifiant, à la première fois). */
+  saveProfile: (patch: Partial<Omit<Profile, 'id'>>) => Promise<Profile>;
   /** Change un ou plusieurs réglages, tout de suite à l'écran puis en base. */
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
   toast: (text: string, error?: boolean) => void;
@@ -58,6 +65,9 @@ export const useStore = (): Store => {
   if (!s) throw new Error('useStore outside <StoreProvider>');
   return s;
 };
+
+/** Court, pour tenir dans un lien : 12 caractères au hasard. */
+const randomId = (): string => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9)))).replace(/\+/g, '-').replace(/\//g, '_');
 
 const isFinished = (s: Session): boolean => s.source === 'import' || s.endedAt !== null;
 
@@ -75,10 +85,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const current = useRef<Settings | null>(null);
 
   const load = useCallback(async (): Promise<AppData> => {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), repo.listShoes(), loadSettings(repo)]);
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), repo.listShoes(), repo.listFriends(), repo.getProfile(), loadSettings(repo)]);
     current.current = settings;
     applyLook(settings);
-    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, shoes, settings };
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, shoes, friends, profile, settings };
   }, [repo]);
 
   const reload = useCallback(async () => {
@@ -96,7 +106,9 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
         await repo.migrate();
         // premier lancement : import automatique des carnets embarqués (une seule fois)
         if (seed && seed.length > 0 && !(await repo.getSetting('seeded', false))) {
-          if ((await repo.listSessions()).length === 0) await repo.applyImport(importNotebooks(seed));
+          // arrivé par le lien d'un ami : ce n'est pas le téléphone du carnet, l'appli démarre vide
+          const invited = window.location.hash.startsWith('#/friend/');
+          if (!invited && (await repo.listSessions()).length === 0) await repo.applyImport(importNotebooks(seed));
           await repo.setSetting('seeded', true);
         }
         const d = await load();
@@ -152,6 +164,17 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo],
   );
 
+  const saveProfile = useCallback(
+    async (patch: Partial<Omit<Profile, 'id'>>) => {
+      const known = await repo.getProfile();
+      const next: Profile = { ...(known ?? { id: randomId(), name: '', scale: null }), ...patch };
+      await repo.saveProfile(next);
+      setData((d) => (d ? { ...d, profile: next } : d));
+      return next;
+    },
+    [repo],
+  );
+
   if (fatal) {
     return (
       <div className="app">
@@ -167,6 +190,6 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = data.sessions.filter(isFinished);
   const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveSettings, toast, toasts };
+  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveProfile, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

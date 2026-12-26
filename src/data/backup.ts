@@ -8,13 +8,15 @@ import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { PLAYLIST_COLORS } from '../domain/playlist-editor';
+import { FRIENDS_MAX, NAME_MAX, PARTNERS_MAX, SHARED_LIFTS, VOLUME_MAX, cleanName, type Friend, type Profile } from '../domain/friends';
 import { emptyPlan } from '../domain/planning';
 import { RACE_KM } from '../domain/race-goal';
+import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 11 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+/** v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 12 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -124,6 +126,38 @@ export const PlaylistSchema = z
   })
   .strict();
 
+/** Un prénom : déjà propre (ni espaces en trop, ni caractère de contrôle), jamais vide. */
+const personName = text(NAME_MAX * 2, 1).refine((s) => cleanName(s) === s, 'invalid name');
+const kilos = z.number().int().min(0).max(VOLUME_MAX);
+
+export const ProfileSchema = z
+  .object({ id, name: z.union([z.literal(''), personName]), scale: z.enum(SCALES as unknown as [Scale, ...Scale[]]).nullable() })
+  .strict();
+
+/** La carte d'un ami, reçue par un lien : entrée NON FIABLE. */
+export const FriendSchema = z
+  .object({
+    id,
+    name: personName,
+    at: z.iso.datetime(),
+    score: z.number().finite().min(0).max(6).nullable(),
+    steps: z.array(z.number().int().min(0).max(LAST_STEP).nullable()).length(RANK_GROUPS.length),
+    week: z.object({ start: isoDate, sessions: z.number().int().min(0).max(50), volume: z.number().int().min(0).max(10 * VOLUME_MAX) }).strict(),
+    session: z
+      .object({
+        title: text(160),
+        date: isoDate.nullable(),
+        minutes: z.number().int().min(0).max(1440).nullable(),
+        sets: z.number().int().min(0).max(1000),
+        volume: kilos,
+        with: z.array(personName).max(PARTNERS_MAX),
+        lifts: z.array(z.object({ name: text(120, 1), reps: z.number().int().min(0).max(1000).nullable(), weight: z.number().finite().min(0).max(1000).nullable() }).strict()).max(SHARED_LIFTS),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
 export const SessionSchema = z
   .object({
     id,
@@ -154,6 +188,8 @@ export const SessionSchema = z
     startedAt: text(40).nullable(),
     endedAt: text(40).nullable(),
     position: z.number().int().min(0).max(100).optional(),
+    /** Absent avant la v12, et d'une séance faite seul. */
+    partners: z.array(z.object({ name: personName, friendId: id.optional(), volume: kilos.nullable() }).strict()).min(1).max(PARTNERS_MAX).optional(),
   })
   .strict();
 
@@ -311,6 +347,9 @@ const BackupSchema = z
     intakes: z.array(IntakeSchema).max(20000).default([]),
     /** Absent avant la v9. */
     shoes: z.array(ShoeSchema).max(SHOES_MAX).default([]),
+    /** Absents avant la v12. */
+    friends: z.array(FriendSchema).max(FRIENDS_MAX).default([]),
+    profile: ProfileSchema.nullable().default(null),
   })
   .strict();
 
@@ -328,6 +367,8 @@ export interface Backup {
   meals: Meal[];
   intakes: Intake[];
   shoes: Shoe[];
+  friends: Friend[];
+  profile: Profile | null;
 }
 
 export interface BackupMedia {
@@ -337,7 +378,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[]; friends?: Friend[]; profile?: Profile | null },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -354,6 +395,8 @@ export function createBackup(
     meals: data.meals ?? [],
     intakes: data.intakes ?? [],
     shoes: data.shoes ?? [],
+    friends: data.friends ?? [],
+    profile: data.profile ?? null,
   };
 }
 
@@ -399,6 +442,7 @@ export function parseBackup(raw: string): ParseResult {
     ['meals', data.meals],
     ['supplements', data.intakes],
     ['shoes', data.shoes],
+    ['friends', data.friends],
     ['images', data.media],
   ] as const) {
     const d = dupes(list.map((x) => x.id));

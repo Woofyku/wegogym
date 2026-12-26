@@ -30,11 +30,11 @@ test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
     await page.goto('/#/home');
     const rows = page.locator('.home-row');
     await expect(rows.first()).toContainText('First exercises');
-    const from = (await rows.nth(3).boundingBox())!;
+    const from = (await rows.nth(4).boundingBox())!;
     const to = (await rows.nth(0).boundingBox())!;
     await page.mouse.move(from.x + 180, from.y + from.height / 2);
     await page.mouse.down();
-    await expect(rows.nth(3)).toHaveClass(/held/);
+    await expect(rows.nth(4)).toHaveClass(/held/);
     await page.mouse.move(from.x + 180, to.y + 4, { steps: 8 });
     await page.mouse.up();
     await expect(rows.first()).toContainText('Meals');

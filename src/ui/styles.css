@@ -30,6 +30,14 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
+:root {
+  --t-bronze: #b46a34;
+  --t-silver: #9aa1b4;
+  --t-gold: #e2ab1c;
+  --t-platinum: #45b4b6;
+  --t-diamond: #3f8cf4;
+  --t-unicorn: #7c3aed;
+}
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0f1017;
@@ -384,6 +392,56 @@ a.opt { color: inherit; text-decoration: none; }
 .colors .plate { align-self: center; width: 16px; height: 36px; border-radius: 6px; }
 .colors [aria-pressed='true'] { border-color: var(--ac); background: var(--tint); }
 .divided > .list-row + .list-row { border-top: 1px solid var(--line); }
+
+/* -------- grades et amis : le grade est un disque de fonte vu de face -------- */
+.rank-plate { flex: none; display: block; overflow: visible; }
+.rank-plate .disc { fill: var(--t); }
+.rank-plate .rim { fill: none; stroke: rgb(20 26 69 / 0.22); stroke-width: 3; }
+.rank-plate .hub { fill: var(--card); stroke: rgb(20 26 69 / 0.22); stroke-width: 3; }
+.rank-plate .mark { fill: #fff; }
+.rank-plate .horn path { fill: #fff; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.rank-plate .horn .twist { fill: none; stroke: var(--t); stroke-width: 3.5; stroke-linecap: round; }
+.rank-plate.none .disc { fill: none; stroke: var(--edge); stroke-width: 4; stroke-dasharray: 11 8; }
+.rank-plate.none .hub { fill: none; stroke: var(--edge); }
+.t-bronze { --t: var(--t-bronze); } .t-silver { --t: var(--t-silver); } .t-gold { --t: var(--t-gold); }
+.t-platinum { --t: var(--t-platinum); } .t-diamond { --t: var(--t-diamond); } .t-unicorn { --t: var(--t-unicorn); }
+.rank-bar { display: flex; align-items: center; gap: 10px; }
+.rank-bar .bar { flex: 1; }
+.rank-bar .small { white-space: nowrap; }
+.home-rank { display: flex; align-items: center; gap: 16px; color: inherit; text-decoration: none; }
+.home-rank .meta, .rank-link .meta, .partner .meta, .versus .meta { flex: 1; min-width: 0; }
+.home-rank .meta { display: flex; flex-direction: column; gap: 10px; }
+.home-rank b { font-size: 26px; line-height: 1; font-weight: 800; font-stretch: var(--wide); }
+.rank-link { color: inherit; text-decoration: none; }
+.rank-link b { font-size: 17px; font-weight: 800; font-stretch: var(--wide); }
+.rank-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px 0 6px; text-align: center; }
+.rank-hero > b, .rank-hero h1 { font-size: 34px; line-height: 1.05; font-weight: 800; font-stretch: var(--wide); overflow-wrap: anywhere; }
+.rank-hero .rank-bar { width: 100%; }
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); font-size: 11px; color: var(--soft); }
+.ladder li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border-radius: 14px; }
+.ladder [aria-current] { background: var(--surface2); color: var(--ink); font-weight: 700; }
+.list-row .grade { white-space: nowrap; }
+.rank-sub { display: flex; justify-content: space-between; gap: 10px; }
+.rank-sub > :last-child { white-space: nowrap; }
+.rank-sub .ref-set { white-space: nowrap; }
+.board { list-style: none; margin: 0; }
+.board > li { padding: 0; }
+.board .me { background: var(--tint); }
+.board .pos { width: 22px; text-align: center; font-weight: 800; font-stretch: var(--wide); font-size: 18px; }
+.qr { background: #fff; border-radius: 18px; border: 1px solid var(--line); width: min(280px, 100%); aspect-ratio: 1; align-self: center; flex: none; overflow: hidden; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.qr path { fill: #141a45; }
+.qr-name { align-self: center; gap: 4px; margin: -6px 0; font-size: 17px; }
+.pair .btn { flex: 1; }
+.total { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 700; }
+.total .wt { font-size: 24px; }
+.partner .input { width: 108px; flex: none; }
+.partner b { overflow-wrap: anywhere; }
+.duel { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; text-align: center; gap: 8px; }
+.duel .who { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.versus-row { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; gap: 8px; text-align: center; color: var(--soft); }
+.versus-row .ahead { color: var(--ink); font-weight: 700; }
+.btn.danger-text { color: var(--danger); }
 
 /* -------- graphiques -------- */
 .chart { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }

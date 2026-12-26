@@ -1,10 +1,11 @@
 /** Accueil à la main : quels blocs, dans quel ordre. Fonctions pures. */
-export const HOME_BLOCKS = ['first', 'stuck', 'week', 'meals', 'muscles', 'balance', 'run', 'goals', 'body', 'last'] as const;
+export const HOME_BLOCKS = ['first', 'stuck', 'week', 'rank', 'meals', 'muscles', 'balance', 'run', 'goals', 'body', 'last'] as const;
 export type HomeBlock = (typeof HOME_BLOCKS)[number];
 export const HOME_BLOCK_LABEL = {
   first: 'First exercises',
   stuck: 'Stuck exercises',
   week: 'This week',
+  rank: 'My grade',
   meals: 'Meals',
   muscles: 'Muscles',
   balance: 'Push and pull',

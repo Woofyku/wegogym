@@ -10,7 +10,9 @@ import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
 import { PastWorkoutSheet } from '../PastWorkout';
+import { PartnersSheet, ShareSheet, TogetherCard, withNames } from '../Friends';
 import { Plate, PlateOf } from '../PlaylistTag';
+import { RankUpCard } from '../Rank';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { dayLabel, dayMonth, longDay, signed, todayISO, weekRange } from '../lib/time';
@@ -74,11 +76,12 @@ export function History() {
                   <span className="meta">
                     <span className="eyebrow">{s.date ? longDay(s.date) : t('Notebook · no date')}</span><br />
                     <span className="name" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{s.title}</span>
+                    {s.partners && <><br /><span className="sub">{withNames(s.partners.map((p) => p.name))}</span></>}
                   </span>
                   <span style={{ textAlign: 'right' }}>
                     {r.records.length > 0 && <span className="trophy" aria-label={tn(r.records.length, '{0} record', '{0} records')}><Icon name="trophy" size={16} /> </span>}
                     {r.volume > 0 && <b>{tons(r.volume)}</b>}
-                    {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{r.vsPrevious.volumePct}%</div>}
+                    {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{dec(r.vsPrevious.volumePct)}%</div>}
                   </span>
                   <Icon name="chevron" size={18} />
                 </a>
@@ -119,6 +122,7 @@ export function SessionDetail({ id }: { id: string }) {
   const { data, history, repo, reload, toast } = useStore();
   const s = data.sessions.find((x) => x.id === id);
   const [del, setDel] = useState(false);
+  const [sheet, setSheet] = useState<'partners' | 'share' | null>(null);
   if (!s) return <div className="screen"><h1 className="page-title">{t('Workout not found')}</h1><a className="btn primary" href={href('history')}>{t('Back to history')}</a></div>;
   const r = sessionRecap(s, data.exercises, history);
   const versus = compareWithPrevious(s, history, data.playlists);
@@ -136,6 +140,12 @@ export function SessionDetail({ id }: { id: string }) {
       </section>
       </header>
       {s.source === 'app' && s.endedAt !== null && (data.settings.drive?.lastAt ?? '') < s.endedAt && <CloudReminder />}
+      <TogetherCard session={s} onEdit={() => setSheet('partners')} />
+      <div className="row pair">
+        {!s.partners && <button type="button" className="btn" onClick={() => setSheet('partners')}><Icon name="users" size={18} /> {t('With someone')}</button>}
+        <button type="button" className="btn" onClick={() => setSheet('share')}><Icon name="share" size={18} /> {t('Share|workout')}</button>
+      </div>
+      <RankUpCard session={s} />
       {versus && (
         <section className="card stack versus" aria-label={t('Compared with last time')}>
           <span className="sep-title">{t('Compared with last time')} <a href={href('history', versus.previous.id)}>{versus.previous.date ? dayMonth(versus.previous.date) : t('Notebook')}</a></span>
@@ -147,7 +157,7 @@ export function SessionDetail({ id }: { id: string }) {
           ))}
         </section>
       )}
-      {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{r.vsPrevious.volumePct}% {t('volume vs')} {dayMonth(r.vsPrevious.date)}</p>}
+      {r.vsPrevious && r.vsPrevious.volumePct !== null && <p className="muted small" style={{ margin: 0 }}>{r.vsPrevious.volumePct >= 0 ? '+' : ''}{dec(r.vsPrevious.volumePct)}% {t('volume vs')} {dayMonth(r.vsPrevious.date)}</p>}
       {r.muscles.length > 0 && <div className="chips">{r.muscles.map((m) => <span key={m.muscle} className="chip">{muscleLabel(m.muscle)} · {m.sets}</span>)}</div>}
       {r.records.length > 0 && (
         <section className="card stack" aria-label={t('Records')}>
@@ -171,6 +181,8 @@ export function SessionDetail({ id }: { id: string }) {
       ))}
       {s.notes.map((n, i) => <p key={i} className="card muted" style={{ margin: 0 }}>{n}</p>)}
       {del && <ConfirmSheet title={t('Delete this workout?')} text={t('It disappears from your history and your statistics.')} confirm={t('Delete workout')} onClose={() => setDel(false)} onConfirm={async () => { await repo.deleteSession(s.id); await reload(); toast(t('Workout deleted')); go('history'); }} />}
+      {sheet === 'partners' && <PartnersSheet session={s} onClose={() => setSheet(null)} />}
+      {sheet === 'share' && <ShareSheet session={s} onClose={() => setSheet(null)} />}
       <button type="button" className="btn big ghost" onClick={() => back(['history'])}>{t('Close')}</button>
     </div>
   );

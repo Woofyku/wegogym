@@ -32,6 +32,8 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Compléments | Créatine et shaker de whey, oui ou non par jour ; un toucher sur l'accueil, semaine modifiable dans le journal |
 | Protection des données | L'appli demande au navigateur un stockage **persistant** dès la première séance ; **envoi en un geste** par le menu de partage du téléphone (Drive, iCloud, mail ; en `.txt` quand le navigateur refuse le `.json`, sinon téléchargement) ; rappel sur l'accueil à partir de 3 séances ou 10 repas non sauvegardés (et 14 jours après la dernière sauvegarde), « Later » = 7 jours |
 | Google Drive | Facultatif (Réglages). Connexion par redirection Google (`response_type=token`), **sans serveur ni secret** ; accès au seul **dossier privé de l'appli** (`drive.appdata`), valable une heure et gardé en `sessionStorage`. Envoi seul à la fin d'une séance si l'accès est valable, sinon rappel et **un appui** (accueil, récap de séance). **5 versions** gardées. Une version venue d'un autre téléphone ou d'avant une réinstallation n'est **jamais écrasée sans demander** : fusionner, remplacer ou garder ce téléphone. Au retour de Google, l'appli peut redémarrer, être restée ouverte derrière (seule l'adresse change) ou finir dans une autre fenêtre : les trois sont gérés. Un échec reste affiché dans la carte, avec le code de Google. Identifiant public dans `src/ui/lib/google.ts` (`cloud.ts`, `drive.ts`, `Cloud.tsx`) |
+| Grades | Six paliers (Bronze, Argent, Or, Platine, Diamant, Licorne), trois divisions chacun sauf la Licorne (`rank.ts`). Note d'un exo = meilleur 1RM estimé ÷ poids du corps, placée entre cinq seuils publics (plus fort que 5, 20, 50, 80 et 95 % des pratiquants) ; barème hommes ou femmes, **toujours choisi, jamais deviné**. Global = moyenne de six groupes de muscles, un groupe jamais travaillé compte zéro |
+| Amis | **Sans serveur ni compte** : une carte (prénom, grades, semaine, une séance) voyage dans un lien `#/friend/…` ou son QR code, après le `#`, donc jamais envoyée à l'hébergeur. Elle date du jour de l'envoi. **Le poids du corps n'y est jamais**, et le score y est arrondi à la demi-division |
 | Raccourcis | Appui long sur l'icône (Android) : **Start workout** (`#/start` : reprend, sinon lance la séance prévue, sinon ouvre les playlists), **Log a meal** et **Log body weight** |
 | Notation des séries | **Affichage** : un tableau à deux colonnes **Reps** et **Weight kg** (poids en large, violet), repère à gauche (**W** warm-up, **D** drop set, numéro = série de travail), icônes modifier / supprimer à droite ; sur une ligne, `12 × 45`. **Lecture** des carnets : le parseur lit toujours `reps xpoids` (`12 x45`). Jamais de `*` |
 | Alternative `OR` | **Référence seulement** : elle ne fait jamais partie de la séance ni du nombre d'exos, on peut juste y basculer. Chaque exo d'un créneau peut porter des **séries de référence** (type, reps, poids, nom facultatif), reprises du carnet à l'import. Choisie parmi les exos existants ; la première est l'alternative par défaut |
@@ -92,10 +94,12 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 - **SetEntry** : warm-up/travail, poids, reps (ou fourchette), approx, dégressive, tags, note.
 - **BodyEntry** : une mesure par jour (`body-AAAA-MM-JJ`), poids facultatif et tours en cm.
 - **Meal** : date, heure, cases cochées, nom facultatif (repas habituel), photo facultative. La photo est redessinée à 900 px maximum avant d'être enregistrée (WebP, ou JPEG si le téléphone n'écrit pas le WebP), ce qui retire aussi le lieu et les autres données cachées ; elle est effacée avec son repas. `detail` et `product` sont facultatifs. Sans photo, un repas habituel montre la dernière du même nom.
+- **Friend** : la dernière carte reçue d'une personne, reconnue par un identifiant au hasard (200 au plus). **Profile** (table `meta`, dans la sauvegarde) : mon identifiant, mon prénom, mon barème.
+- **Session.partners** : les autres personnes présentes (9 au plus), leur poids total ou `null`, leur lien avec un ami. Absent = séance en solo.
 - **Intake** : compléments d'un jour (`intake-AAAA-MM-JJ`), créatine et whey.
 - **Réglages de l'appareil** (chrono, barres, dates de sauvegarde, blocs de l'accueil, **clé Claude**) : table `meta`, hors sauvegarde.
 - **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG). Conservé pour d'éventuelles images personnelles, mais non mis en avant : les illustrations viennent de l'appli.
-- **Sauvegarde** : JSON **version 7** (exos, playlists, séances, images, planning, courses, mensurations, repas, compléments ; 60 Mo max, dont 45 Mo d'images : au-delà, les photos de repas les plus anciennes restent sur le téléphone et l'appli dit combien ; une fusion ne les efface pas ; les fichiers v3 à v6 restent lisibles, les v3 passent par le nettoyage des noms), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
+- **Sauvegarde** : JSON **version 12** (exos, playlists, séances, images, planning, courses, chaussures, mensurations, repas, compléments, amis et profil ; 60 Mo max, dont 45 Mo d'images : au-delà, les photos de repas les plus anciennes restent sur le téléphone et l'appli dit combien ; une fusion ne les efface pas ; les fichiers v3 à v11 restent lisibles, les v3 passent par le nettoyage des noms), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
 - Charge = le poids saisi (plus de calcul de poids poulie).
 
 ### Descriptions et images d'exercices
@@ -143,6 +147,9 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Corps de la semaine** (accueil) : mannequin debout de face et de dos, muscles d'autant plus violets qu'ils ont été travaillés (1, 2, 3 séances et plus). Sans 3D, la liste reste.
 - **Pousser / tirer** (accueil) : séries de travail sur quatre semaines, selon le muscle principal. Pousser : pecs, épaules avant et côtés, triceps. Tirer : dorsaux, haut du dos, trapèzes, arrière d'épaule, biceps.
 - **Mon personnage** (`#/outfit`) : tête, peau, haut, bas, chaussures, couvre-chef, accessoires et couleurs ; vaut pour tous les exos. Réglage de l'appareil, hors sauvegarde. Les vignettes habillées sont photographiées sur le téléphone, une par une, pour les exos affichés, et gardées dans le cache `outfit-v1`.
+- **Mon grade** (`#/rank`) : le global, le chemin jusqu'à la marche suivante, les six groupes avec la série qui donne leur grade et les kilos qui manquent. Historique entier, carnets compris (sans date : poids de la première pesée). 12 reps au plus ; ni échauffement, ni excentrique, ni série assistée. Aussi sur l'accueil, la fiche d'un exo et en fin de séance (« Nouveaux grades »).
+- **À plusieurs** (fin de séance) : qui était là, le poids total de chacun, et le total ensemble quand tous sont connus. Un ami qui a partagé sa séance du même jour a son poids déjà rempli.
+- **Amis** (`#/friends`) : classement par grade ou par volume de la semaine, face à face muscle par muscle, séances faites ensemble. Un lien reçu montre la carte, rien n'est gardé sans validation. Sur un téléphone neuf, ouvrir le lien d'un ami démarre l'appli vide, sans les carnets embarqués.
 - **Import** : revue des lignes douteuses.
 - **Réglages** : sauvegarde/restauration (images incluses).
 - Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
@@ -165,6 +172,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 12. ✅ Graphiques revus : escalier de records, tendance, dates réelles, lecture au doigt, barres avec valeurs
 13. ✅ Sauvegarde Google Drive
 14. ✅ Personnage à habiller, corps de la semaine, pousser / tirer, comparaison en fin de séance, année en couleurs, séance oubliée
+15. ✅ Grades selon le poids du corps, séances à plusieurs, amis par lien ou QR code
 
 ## 8. Questions ouvertes
 

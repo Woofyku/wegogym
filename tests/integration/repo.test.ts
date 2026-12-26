@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import type { Card } from '../../src/domain/friends';
 import type { Meal } from '../../src/domain/types';
 import Dexie from 'dexie';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -429,6 +430,65 @@ describe('chaussures', () => {
   });
 });
 
+describe('amis, profil, séances à plusieurs', () => {
+  const card = (id: string, at: string, score = 2): Card => ({ id, name: 'Léo', at, score, steps: [6, 5, null, 3, 2, 1], week: { start: '2026-12-21', sessions: 2, volume: 9000 }, session: { title: 'Push', date: '2026-12-24', minutes: 60, sets: 12, volume: 4200, with: ['Wolf'], lifts: [{ name: 'Bench press', reps: 8, weight: 80 }] } });
+  const [OLD, NEW] = ['2026-12-20T10:00:00.000Z', '2026-12-25T10:00:00.000Z'];
+  const me = { id: 'moi-12345678', name: 'Wolf', scale: 'women' as const };
+  it('tout part dans la sauvegarde et revient', async () => {
+    await repo.ensureLibrary();
+    await repo.saveProfile(me);
+    await repo.saveFriend(card('leo', NEW));
+    const s = { ...mkSession('a', '2026-12-24', ['lib-bench-press']), partners: [{ name: 'Léo', friendId: 'leo', volume: 4200 }, { name: 'Sam', volume: null }] };
+    await repo.saveSession(s);
+    const file = await repo.exportBackup();
+    const other = createRepo(new WegogymDB(freshDbName()));
+    expect((await other.importBackup(file, 'replace')).ok).toBe(true);
+    expect([await other.getProfile(), await other.listFriends(), await other.getSession('a')]).toEqual([me, [card('leo', NEW)], s]);
+    await other.wipeAll();
+    expect([await other.getProfile(), await other.listFriends()]).toEqual([null, []]);
+  });
+  it('fusion : la carte la plus récente gagne, et mon profil reste le mien', async () => {
+    await repo.ensureLibrary();
+    await repo.saveProfile(me);
+    await repo.saveFriend(card('leo', NEW, 3));
+    await repo.saveFriend(card('sam', OLD, 1));
+    const other = createRepo(new WegogymDB(freshDbName()));
+    await other.ensureLibrary();
+    await other.saveProfile({ id: 'autre-123', name: 'Autre', scale: 'men' });
+    await other.saveFriend(card('leo', OLD, 1));
+    await other.saveFriend(card('sam', NEW, 4));
+    await other.saveFriend(card('zoe', OLD, 2));
+    expect((await repo.importBackup(await other.exportBackup(), 'merge')).ok).toBe(true);
+    expect((await repo.listFriends()).map((f) => [f.id, f.score])).toEqual([['leo', 3], ['sam', 4], ['zoe', 2]]);
+    expect(await repo.getProfile()).toEqual(me);
+  });
+  it('200 amis au plus, mais un ami connu se met toujours à jour', async () => {
+    for (let i = 0; i < 200; i++) await repo.saveFriend(card(`a${i}`, OLD));
+    expect(await repo.saveFriend(card('un-de-plus', OLD))).toEqual({ ok: false, error: 'Your friends list is full.' });
+    expect(await repo.saveFriend(card('a7', NEW, 5))).toEqual({ ok: true });
+    expect(await repo.listFriends()).toHaveLength(200);
+    await repo.deleteFriend('a7');
+    expect(await repo.saveFriend(card('un-de-plus', OLD))).toEqual({ ok: true });
+  });
+  it('une sauvegarde v11 (sans amis) se restaure ; une carte abîmée n’est pas enregistrée', async () => {
+    const { friends: _f, profile: _p, ...v11 } = JSON.parse(await repo.exportBackup());
+    expect(await repo.importBackup(JSON.stringify({ ...v11, version: 11 }), 'replace')).toMatchObject({ ok: true });
+    await expect(repo.saveFriend({ ...card('x', NEW), steps: [99, 0, 0, 0, 0, 0] })).rejects.toThrow();
+    await db.meta.put({ key: 'profile', value: { id: 3 } });
+    expect(await repo.getProfile()).toBeNull();
+  });
+  it('un téléphone en base v7 garde ses séances et gagne une liste d’amis vide', async () => {
+    const name = freshDbName();
+    const old = new Dexie(name);
+    old.version(7).stores({ exercises: 'id, name, muscle, libraryId', playlists: 'id, name, updatedAt', sessions: 'id, date, playlistId, importIndex', media: 'id', runs: 'id, date', body: 'id, date', meta: 'key', meals: 'id, date', intakes: 'id, date', shoes: 'id' });
+    await old.table('sessions').add(mkSession('a', '2026-12-01', ['e1']));
+    old.close();
+    const now = createRepo(new WegogymDB(name));
+    expect(await now.listSessions()).toEqual([mkSession('a', '2026-12-01', ['e1'])]);
+    expect(await now.listFriends()).toEqual([]);
+  });
+});
+
 describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   /** L'état d'un appareil installé avant le nettoyage : anciens noms, exos du carnet tels quels. */
   async function oldDevice() {
@@ -471,7 +531,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(11);
+    expect(raw.version).toBe(12);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

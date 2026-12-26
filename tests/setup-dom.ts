@@ -11,6 +11,12 @@ if (typeof window !== 'undefined') {
 
   // jsdom n'a pas ces API : valeurs neutres suffisantes pour les tests de composants
   if (!('scrollTo' in Element.prototype)) Object.defineProperty(Element.prototype, 'scrollTo', { value: () => {} });
+  if (!('stream' in Blob.prototype)) {
+    Object.defineProperty(Blob.prototype, 'stream', { value(this: Blob) {
+      const read = () => this.arrayBuffer();
+      return new ReadableStream({ async start(c) { c.enqueue(new Uint8Array(await read())); c.close(); } });
+    } });
+  }
   if (!window.matchMedia) {
     window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
   }

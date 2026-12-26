@@ -12,10 +12,12 @@ import { ExerciseDetail } from './screens/ExerciseDetail';
 import { Exercises } from './screens/Exercises';
 import { History, SessionDetail } from './screens/History';
 import { Home } from './screens/Home';
+import { FriendLink, FriendsScreen } from './screens/Friends';
 import { HomeEdit } from './screens/HomeEdit';
 import { OutfitEdit } from './screens/OutfitEdit';
 import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
+import { RankScreen } from './screens/Rank';
 import { Runs } from './screens/Runs';
 import { Shared } from './screens/Shared';
 import { Week } from './screens/Week';
@@ -23,7 +25,7 @@ import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
 /** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend'];
 
 export function App() {
   const { path } = useRoute();
@@ -89,6 +91,18 @@ export function App() {
     case 'meals':
       screen = <Meals />;
       nav = '';
+      break;
+    case 'rank':
+      screen = <RankScreen />;
+      nav = '';
+      break;
+    case 'friends':
+      screen = <FriendsScreen />;
+      nav = '';
+      break;
+    case 'friend':
+      screen = <FriendLink payload={b ?? ''} />;
+      nav = null;
       break;
     case 'start':
       screen = <QuickStart />;

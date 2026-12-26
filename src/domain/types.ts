@@ -296,6 +296,15 @@ export interface SessionExercise {
   nextTime: string | null;
 }
 
+/** Quelqu'un avec qui la séance a été faite. */
+export interface Partner {
+  name: string;
+  /** Son identifiant si c'est un ami enregistré. */
+  friendId?: string;
+  /** Poids total qu'il a soulevé, en kilos ; null si on ne le sait pas. */
+  volume: number | null;
+}
+
 export interface Session {
   id: string;
   title: string;
@@ -315,6 +324,8 @@ export interface Session {
   endedAt: string | null;
   /** Séance en cours : index de l'exo affiché, pour reprendre au même endroit. Retiré à la fin. */
   position?: number;
+  /** Faite à plusieurs : les autres. Absent = seul. */
+  partners?: Partner[];
 }
 
 export type MealTag = 'protein' | 'veg' | 'carbs' | 'drink';

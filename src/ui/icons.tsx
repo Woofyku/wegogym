@@ -43,6 +43,7 @@ const PATHS: Record<string, ReactNode> = {
   dice: (<><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></>),
   barcode: (<path d="M4 6v12M7.5 6v12M10.5 6v12M14 6v12M16.5 6v12M20 6v12" />),
   meal: (<><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3" /><path d="M17 21v-7M17 14c-2 0-3-2-3-5.5S15.5 3 17 3z" /></>),
+  users: (<><circle cx="9" cy="8" r="3.4" /><path d="M2.5 20c.4-4 2.9-6 6.5-6s6.1 2 6.5 6" /><path d="M15.5 4.9a3.4 3.4 0 0 1 0 6.200M17.5 14.3c2.3.7 3.7 2.600 4 5.700" /></>),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
 };
 

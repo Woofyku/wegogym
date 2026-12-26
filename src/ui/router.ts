@@ -5,7 +5,15 @@ export interface Route {
   path: string[];
 }
 
-const parse = (hash: string): Route => ({ path: hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent) });
+/** Un morceau d'adresse mal écrit (lien reçu, abîmé) reste tel quel au lieu de bloquer l'appli. */
+const decoded = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+const parse = (hash: string): Route => ({ path: hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decoded) });
 
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));

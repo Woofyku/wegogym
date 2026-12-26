@@ -18,6 +18,7 @@ import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components
 import { HomeMeals } from '../Meal';
 import { LiveModel } from '../Model3D';
 import { HomeBalance, HomeMuscles } from '../Muscles';
+import { HomeRank } from '../Rank';
 import { Plate } from '../PlaylistTag';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
@@ -173,6 +174,7 @@ export function Home() {
       </section>
       </>
     ),
+    rank: <HomeRank />,
     meals: <HomeMeals />,
     muscles: <HomeMuscles worked={worked} waiting={waiting} />,
     balance: <HomeBalance />,

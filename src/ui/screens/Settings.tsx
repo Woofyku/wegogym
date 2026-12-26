@@ -72,6 +72,7 @@ export function Settings() {
           {REST_CHOICES.map((n) => <button key={n} type="button" className={`chip${data.settings.restSeconds === n ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === n} onClick={() => void saveSettings({ restSeconds: n })}>{clock(n)}</button>)}
         </div>
       </section>
+      <a className="card row between" href={href('friends')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="users" /><b>{t('Friends')}</b></span><Icon name="chevron" size={18} /></a>
       <a className="card row between" href={href('home')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="home" /><b>{t('My home screen')}</b></span><Icon name="chevron" size={18} /></a>
       <a className="card row between" href={href('outfit')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="shirt" /><b>{t('My character')}</b></span><Icon name="chevron" size={18} /></a>
       <CloudSettings />
