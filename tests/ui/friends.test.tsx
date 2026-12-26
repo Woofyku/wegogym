@@ -12,6 +12,7 @@ import { StoreProvider } from '../../src/ui/store';
 import { allFixtures } from '../helpers/fixtures';
 import { mkSession, mkSet } from '../helpers/factories';
 import { freshRepo, mount } from '../helpers/ui';
+import { gradeName } from '../../src/ui/Rank';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { keyOf, newSecret, syncFriends } from '../../src/data/friends-server';
@@ -66,6 +67,10 @@ describe('mon grade', () => {
     // le groupe travaillé porte l'exo qui le note, les autres disent quoi faire
     expect(screen.getByRole('link', { name: /Chest.*Bench press/ })).toHaveAttribute('href', `#/exercises/${BENCH}`);
     expect(screen.getByText(/^Squat, /)).toBeInTheDocument();
+    // l'image suit le grade ; un muscle sans grade n'en a pas
+    const shown = gradeName(Number(/badges\/(\d+)-/.exec((await region('My grade')).querySelector('img')!.src)![1]));
+    expect((await region('My grade')).querySelector('b')).toHaveTextContent(shown);
+    expect(document.querySelectorAll('.list-row .rank-badge.none').length).toBeGreaterThan(0);
     const before = (await region('My grade')).textContent;
     await user.click(screen.getByRole('button', { name: 'Men' }));
     await waitFor(async () => expect((await region('My grade')).textContent).not.toBe(before));

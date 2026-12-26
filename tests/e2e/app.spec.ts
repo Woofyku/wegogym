@@ -247,6 +247,8 @@ test.describe('modèle 3D', () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('.model.ready')).toBeVisible({ timeout: 20_000 });
+    // les badges aussi, même jamais vus
+    expect(await page.evaluate(async () => (await Promise.all(Array.from({ length: 16 }, (_, s) => fetch(`badges/${s}-512.webp`)))).map((r) => r.headers.get('content-type')))).toEqual(Array(16).fill('image/webp'));
     expect(net.errors).toEqual([]);
     expect(net.external).toEqual([]);
   });

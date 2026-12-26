@@ -15,20 +15,12 @@ export function gradeName(step: number): string {
   return g.division === null ? t(TIER_LABEL[g.tier]) : `${t(TIER_LABEL[g.tier])} ${ROMAN[g.division]}`;
 }
 
-/** Le grade dessiné comme un disque de fonte vu de face : la couleur du palier, un à trois crans pour la division, une corne pour la licorne. Toujours à côté du nom. */
-export function RankPlate({ step, size = 40 }: { step: number | null; size?: number }) {
-  const g = step === null ? null : gradeAt(step);
-  const marks = g?.division ? 4 - g.division : 0;
-  return (
-    <svg className={`rank-plate ${g ? `t-${g.tier}` : 'none'}`} width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      <circle className="disc" cx="50" cy="50" r={g ? 48 : 46} />
-      {g && <circle className="rim" cx="50" cy="50" r="38" />}
-      {g?.tier === 'unicorn' ? (
-        <g className="horn"><path d="M50 12L65 78H35Z" /><path className="twist" d="M44.5 37l9 5M41.5 50l14.5 8M38 65l20 11" /></g>
-      ) : <circle className="hub" cx="50" cy="50" r="13" />}
-      {Array.from({ length: marks }, (_, i) => <rect key={i} className="mark" x="45.5" y="69" width="9" height="13" rx="3" transform={`rotate(${(i - (marks - 1) / 2) * -30} 50 50)`} />)}
-    </svg>
-  );
+const badge = (step: number, side: number): string => `${import.meta.env.BASE_URL}badges/${step}-${side}.webp`;
+
+/** Le grade en image : un cheval de métal dont la corne grandit à chaque palier, un disque de plus sur la barre à chaque division (scripts/build-badges.mjs). Toujours à côté du nom. Sans grade, un rond vide. */
+export function RankBadge({ step, size }: { step: number | null; size: number }) {
+  if (step === null) return <span className="rank-badge none" style={{ width: size, height: size }} aria-hidden="true" />;
+  return <img className="rank-badge" src={badge(step, 512)} srcSet={`${badge(step, 176)} 176w, ${badge(step, 512)} 512w`} sizes={`${size}px`} width={size} height={size} alt="" draggable={false} />;
 }
 
 /** Mon grade ; `rank` est null sans barème choisi ou sans pesée. */
@@ -59,7 +51,7 @@ export function HomeRank() {
       <h2 className="section-title">{t('My grade')}<a href={href('friends')}>{t('Friends')}</a></h2>
       {!r ? <a className="btn" href={href('rank')}><Icon name="trophy" size={18} /> {t('Find out my grade')}</a> : (
         <a className="card home-rank" href={href('rank')}>
-          <RankPlate step={stepOf(r.score)} size={84} />
+          <RankBadge step={stepOf(r.score)} size={104} />
           <span className="meta"><b>{gradeName(stepOf(r.score))}</b><RankBar score={r.score} /></span>
         </a>
       )}
@@ -76,7 +68,7 @@ export function ExerciseRank({ exerciseId }: { exerciseId: string }) {
   if (!e) return null;
   return (
     <a className="card row rank-link" href={href('rank')} aria-label={t('Grade')}>
-      <RankPlate step={stepOf(e.score)} size={44} />
+      <RankBadge step={stepOf(e.score)} size={56} />
       <span className="meta"><b>{gradeName(stepOf(e.score))}</b><br /><span className="muted small">{toNext(e)}</span></span>
       <Icon name="chevron" size={18} />
     </a>
@@ -100,7 +92,7 @@ export function RankUpCard({ session }: { session: Session }) {
       <span className="sep-title">{t('New grades')}</span>
       {lines.map((l) => (
         <div key={l.id} className="row">
-          <RankPlate step={l.to} size={36} />
+          <RankBadge step={l.to} size={64} />
           <span className="meta">{l.name}<br /><b>{gradeName(l.to)}</b>{l.from !== null && <span className="muted small"> {t('(was')} {gradeName(l.from)})</span>}</span>
         </div>
       ))}

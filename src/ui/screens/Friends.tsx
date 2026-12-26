@@ -9,7 +9,7 @@ import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { NameSheet, SharedWorkout, ShareSheet, tonnes } from '../Friends';
 import { Icon } from '../icons';
 import { dayMonth, nowISO, todayISO, toISODate } from '../lib/time';
-import { gradeName, RankPlate, useRank } from '../Rank';
+import { gradeName, RankBadge, useRank } from '../Rank';
 import { go, href } from '../router';
 import { useStore } from '../store';
 
@@ -51,7 +51,7 @@ export function FriendsScreen() {
           const row = (
             <>
               <span className="pos">{i + 1}</span>
-              <RankPlate step={c.score === null ? null : stepOf(c.score)} size={40} />
+              <RankBadge step={c.score === null ? null : stepOf(c.score)} size={52} />
               <span className="meta"><span className="name">{mine ? t('You|person') : c.name}</span><br /><span className="sub">{by === 'grade' ? (c.score === null ? t('No grade yet') : gradeName(stepOf(c.score))) : fresh ? tn(c.week.sessions, '{0} workout', '{0} workouts') : t('Seen on {0}', dayMonth(toISODate(new Date(c.at))))}</span></span>
               {by === 'week' && <b>{fresh ? tonnes(c.week.volume) : '–'}</b>}
               {!mine && <Icon name="chevron" size={18} />}
@@ -93,7 +93,7 @@ function FriendSheet({ friend, me, onClose, onRemove }: { friend: Friend; me: Ca
   const grade = (step: number | null | undefined): string => (step == null ? '–' : gradeName(step));
   const who = (c: Card, name: string) => {
     const step = c.score === null ? null : stepOf(c.score);
-    return <span className="who"><RankPlate step={step} size={64} /><b>{name}</b><span className="muted small">{step === null ? t('No grade yet') : gradeName(step)}</span></span>;
+    return <span className="who"><RankBadge step={step} size={88} /><b>{name}</b><span className="muted small">{step === null ? t('No grade yet') : gradeName(step)}</span></span>;
   };
   return (
     <Sheet title={friend.name} onClose={onClose}>
@@ -166,7 +166,7 @@ export function FriendLink({ payload }: { payload: string }) {
     <div className="screen no-nav">
       <header className="top"><div className="topbar"><BackButton to={href('friends')} /></div></header>
       <section className="rank-hero" aria-label={card.name}>
-        <RankPlate step={card.score === null ? null : stepOf(card.score)} size={132} />
+        <RankBadge step={card.score === null ? null : stepOf(card.score)} size={176} />
         <h1>{card.name}</h1>
         <span className="muted">{card.score === null ? t('No grade yet') : gradeName(stepOf(card.score))}</span>
       </section>

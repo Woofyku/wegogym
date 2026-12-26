@@ -3,6 +3,13 @@ import { importNotebooks, noViolation, watchNetwork } from './helpers';
 
 test.use({ reducedMotion: 'reduce' });
 
+/** Chaque badge de l'écran est vraiment dessiné. */
+async function badgesDrawn(page: Page, least: number): Promise<void> {
+  const badges = page.locator('img.rank-badge');
+  expect(await badges.count()).toBeGreaterThanOrEqual(least);
+  for (const b of await badges.all()) await expect.poll(() => b.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+}
+
 /** Lit le QR code affiché, sans le cadre arrondi autour de sa marge blanche. */
 async function scanQr(page: Page): Promise<string> {
   const box = (await page.locator('.qr').boundingBox())!;
@@ -40,6 +47,7 @@ for (const theme of ['Light', 'Night']) {
     await page.getByRole('button', { name: 'See my grade' }).click();
     const mine = page.getByRole('region', { name: 'My grade' });
     await expect(mine).toContainText(/Bronze|Silver|Gold|Platinum|Diamond/);
+    await badgesDrawn(page, 8); // le mien, les six paliers, au moins un muscle
     await noViolation(page, 'mon grade');
     const grade = (await mine.locator('b').textContent())!;
 
@@ -74,6 +82,7 @@ for (const theme of ['Light', 'Night']) {
     await expect(friend.getByRole('heading', { name: 'Wolf' })).toBeVisible();
     await expect(friend.getByRole('region', { name: 'Wolf' })).toContainText(grade);
     await expect(friend.getByRole('region', { name: 'Workout' })).toContainText('with Léo and Sam');
+    await badgesDrawn(friend, 1);
     await noViolation(friend, 'carte reçue');
     await friend.getByRole('button', { name: 'Add to my friends' }).click();
     await expect(friend.getByRole('list', { name: 'Ranking' }).getByRole('listitem').first()).toContainText(`Wolf${grade}`);

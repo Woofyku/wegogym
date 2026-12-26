@@ -5,7 +5,7 @@ import { gradedNames, RANK_GROUP_LABEL, SCALES, stepOf, TIER_LABEL, TIERS, type 
 import { BackButton, RepsWeight } from '../components';
 import { Icon } from '../icons';
 import { todayISO } from '../lib/time';
-import { gradeName, RankBar, RankPlate, toNext, useRank } from '../Rank';
+import { gradeName, RankBar, RankBadge, toNext, useRank } from '../Rank';
 import { href } from '../router';
 import { useStore } from '../store';
 
@@ -57,18 +57,18 @@ export function RankScreen() {
       {r && step !== null ? (
         <>
           <section className="rank-hero" aria-label={t('My grade')}>
-            <RankPlate step={step} size={132} />
+            <RankBadge step={step} size={208} />
             <b>{gradeName(step)}</b>
             <RankBar score={r.score} />
           </section>
           <ol className="ladder" aria-label={t('Grades')}>
-            {TIERS.map((tier, i) => <li key={tier} aria-current={i === Math.floor(step / 3) ? 'step' : undefined}><RankPlate step={i === 5 ? 15 : i * 3 + 2} size={32} />{t(TIER_LABEL[tier])}</li>)}
+            {TIERS.map((tier, i) => <li key={tier} aria-current={i === Math.floor(step / 3) ? 'step' : undefined}><RankBadge step={i === 5 ? 15 : i * 3 + 2} size={48} />{t(TIER_LABEL[tier])}</li>)}
           </ol>
           <div className="card flush divided">
             {r.groups.map(({ group, best }) => {
               const body = (
                 <>
-                  <RankPlate step={best && stepOf(best.score)} size={44} />
+                  <RankBadge step={best && stepOf(best.score)} size={56} />
                   <span className="meta">
                     <span className="row between"><span className="name">{t(`${RANK_GROUP_LABEL[group]}|rank`)}</span>{best && <b className="grade">{gradeName(stepOf(best.score))}</b>}</span>
                     {best ? <span className="sub rank-sub"><span>{nameOf(best.exerciseId)} <RepsWeight s={best.set} /></span><span>{toNext(best)}</span></span> : <span className="sub">{gradedNames(group).slice(0, 2).join(', ')}…</span>}
