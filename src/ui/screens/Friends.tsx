@@ -54,10 +54,10 @@ export function FriendsScreen() {
               <RankBadge step={c.score === null ? null : stepOf(c.score)} size={52} />
               <span className="meta"><span className="name">{mine ? t('You|person') : c.name}</span><br /><span className="sub">{by === 'grade' ? (c.score === null ? t('No grade yet') : gradeName(stepOf(c.score))) : fresh ? tn(c.week.sessions, '{0} workout', '{0} workouts') : t('Seen on {0}', dayMonth(toISODate(new Date(c.at))))}</span></span>
               {by === 'week' && <b>{fresh ? tonnes(c.week.volume) : '–'}</b>}
-              {!mine && <Icon name="chevron" size={18} />}
+              <Icon name="chevron" size={18} />
             </>
           );
-          return <li key={c.id} className={mine ? 'me' : undefined}>{mine ? <div className="list-row">{row}</div> : <button type="button" className="list-row" onClick={() => setOpen(c)}>{row}</button>}</li>;
+          return <li key={c.id} className={mine ? 'me' : undefined}>{mine ? <a className="list-row" href={href('profile')}>{row}</a> : <button type="button" className="list-row" onClick={() => setOpen(c)}>{row}</button>}</li>;
         })}
       </ol>
       <button type="button" className="btn big ghost" onClick={() => { setPasted(''); setSheet('paste'); }}><Icon name="link" size={18} /> {t('Paste a link I received')}</button>

@@ -52,7 +52,8 @@ export interface Store {
   /** Efface une séance, après les écritures en attente : elle ne peut pas réapparaître. */
   dropSession: (id: string) => Promise<void>;
   /** Change mon profil (créé, avec son identifiant, à la première fois). */
-  saveProfile: (patch: Partial<Omit<Profile, 'id'>>) => Promise<Profile>;
+  /** `photo` : une nouvelle photo ; pour l'enlever, `photoId: undefined`. */
+  saveProfile: (patch: Partial<Omit<Profile, 'id'>>, photo?: Uint8Array) => Promise<Profile>;
   /** Range ce que le serveur d'amis a donné ; rend les prénoms des nouveaux et de ceux ajoutés à une séance. */
   mergeFriends: (live: readonly LiveFriend[]) => Promise<{ added: string[]; joined: string[] }>;
   /** Change un ou plusieurs réglages, tout de suite à l'écran puis en base. */
@@ -173,10 +174,9 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   );
 
   const saveProfile = useCallback(
-    async (patch: Partial<Omit<Profile, 'id'>>) => {
+    async (patch: Partial<Omit<Profile, 'id'>>, photo?: Uint8Array) => {
       const known = await repo.getProfile();
-      const next: Profile = { ...(known ?? { id: randomId(), name: '', scale: null }), ...patch };
-      await repo.saveProfile(next);
+      const next = await repo.saveProfile({ ...(known ?? { id: randomId(), name: '', scale: null }), ...patch }, photo);
       setData((d) => (d ? { ...d, profile: next } : d));
       return next;
     },

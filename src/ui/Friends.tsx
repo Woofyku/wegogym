@@ -25,20 +25,20 @@ function shareText(s: SharedSession | null, step: number | null): string {
   return lines.join('\n');
 }
 
-/** Mon prénom, demandé une fois. */
+/** Mon pseudo, demandé une fois. */
 export function NameSheet({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const { data, saveProfile, toast } = useStore();
   const [name, setName] = useState(data.profile?.name ?? '');
   const save = async () => {
     const clean = cleanName(name);
-    if (clean === '') return toast(t('Enter your name.'), true);
+    if (clean === '') return toast(t('Enter your nickname.'), true);
     await saveProfile({ name: clean });
     onDone();
   };
   return (
-    <Sheet title={t('Your name')} onClose={onClose}>
+    <Sheet title={t('Your nickname')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <label className="field"><span>{t('How your friends see you')}</span><input className="input" value={name} maxLength={NAME_MAX} autoComplete="given-name" onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span>{t('How your friends see you')}</span><input className="input" value={name} maxLength={NAME_MAX} autoComplete="nickname" onChange={(e) => setName(e.target.value)} /></label>
         <button type="submit" className="btn primary big">{t('Next')}</button>
       </form>
     </Sheet>
@@ -96,7 +96,7 @@ export function ShareSheet({ session, onClose }: { session?: Session; onClose: (
       <div className="qr">
         {ready?.qr && <svg viewBox={`-4 -4 ${ready.qr.size + 8} ${ready.qr.size + 8}`} role="img" aria-label={t('QR code of your link')} shapeRendering="crispEdges"><path d={ready.qr.d} /></svg>}
       </div>
-      <span className="row qr-name"><b>{known}</b><button type="button" className="icon-btn plain" aria-label={t('Change my name')} onClick={() => setNaming(true)}><Icon name="pencil" size={18} /></button></span>
+      <span className="row qr-name"><b>{known}</b><button type="button" className="icon-btn plain" aria-label={t('Change my nickname')} onClick={() => setNaming(true)}><Icon name="pencil" size={18} /></button></span>
       <button type="button" className="btn primary big" disabled={!ready} onClick={() => void send()}><Icon name="share" size={20} /> {t('Send the link')}</button>
       <button type="button" className="btn big ghost" disabled={!ready} onClick={() => void copy()}><Icon name="link" size={18} /> {t('Copy the link')}</button>
     </Sheet>

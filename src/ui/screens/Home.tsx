@@ -18,6 +18,7 @@ import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components
 import { HomeMeals } from '../Meal';
 import { LiveModel } from '../Model3D';
 import { HomeBalance, HomeMuscles } from '../Muscles';
+import { MyAvatar } from '../Avatar';
 import { HomeRank } from '../Rank';
 import { Plate } from '../PlaylistTag';
 import { Icon, Mark } from '../icons';
@@ -196,7 +197,10 @@ export function Home() {
       <header className="top hero">
         <div className="topbar">
           <div className="brand"><Mark /> WE GO GYM</div>
-          <a className="icon-btn" href={href('settings')} aria-label={t('Settings')}><Icon name="sliders" /></a>
+          <span className="row top-links">
+            <a className="icon-btn" href={href('profile')} aria-label={t('My profile')}><MyAvatar size={42} /></a>
+            <a className="icon-btn" href={href('settings')} aria-label={t('Settings')}><Icon name="sliders" /></a>
+          </span>
         </div>
         <section className="next-up" aria-label={t('Next workout')}>
           {hero ? (

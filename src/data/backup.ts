@@ -11,13 +11,14 @@ import { PLAYLIST_COLORS } from '../domain/playlist-editor';
 import { LOG_LIFTS, LOG_MAX, type LogEntry } from '../domain/friends-live';
 import { FRIENDS_MAX, NAME_MAX, PARTNERS_MAX, SHARED_LIFTS, VOLUME_MAX, cleanName, type Friend, type Profile } from '../domain/friends';
 import { emptyPlan } from '../domain/planning';
+import { AIMS, BIO_MAX, BIRTH_MIN, GYM_MAX, HEIGHT_MAX, HEIGHT_MIN, SINCE_MIN, cleanBio, cleanLine } from '../domain/profile';
 import { RACE_KM } from '../domain/race-goal';
 import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 13 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;
+/** v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 14 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -134,7 +135,21 @@ export const friendToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'invalid key'
 const kilos = z.number().int().min(0).max(VOLUME_MAX);
 
 export const ProfileSchema = z
-  .object({ id, name: z.union([z.literal(''), personName]), scale: z.enum(SCALES as unknown as [Scale, ...Scale[]]).nullable(), /** Absent avant la v13, ou sans serveur d'amis. */ secret: friendToken.optional() })
+  .object({
+    id,
+    name: z.union([z.literal(''), personName]),
+    scale: z.enum(SCALES as unknown as [Scale, ...Scale[]]).nullable(),
+    /** Absent avant la v13, ou sans serveur d'amis. */
+    secret: friendToken.optional(),
+    /** Tout ce qui suit : absent avant la v14, ou jamais rempli. */
+    bio: text(BIO_MAX * 2, 1).refine((s) => cleanBio(s) === s, 'invalid description').optional(),
+    photoId: id.optional(),
+    birthDate: isoDate.refine((s) => s >= BIRTH_MIN, 'too old').optional(),
+    heightCm: z.number().int().min(HEIGHT_MIN).max(HEIGHT_MAX).optional(),
+    aim: z.enum(AIMS).optional(),
+    gym: text(GYM_MAX * 2, 1).refine((s) => cleanLine(s, GYM_MAX) === s, 'invalid name').optional(),
+    since: z.number().int().min(SINCE_MIN).max(2200).optional(),
+  })
   .strict();
 
 const sharedWorkout = (lifts: number) =>
@@ -482,6 +497,9 @@ export function parseBackup(raw: string): ParseResult {
   for (const m of data.meals) {
     if (m.imageId !== null && !mediaIds.has(m.imageId)) return { ok: false, error: `Meal “${m.id}” references an unknown image: ${m.imageId}.` };
   }
+
+  const photo = data.profile?.photoId;
+  if (photo !== undefined && !mediaIds.has(photo)) return { ok: false, error: `Your profile references an unknown image: ${photo}.` };
 
   const shoeIds = new Set(data.shoes.map((s) => s.id));
   for (const r of data.runs) {

@@ -16,7 +16,7 @@ import { readShot, type Shot } from './lib/shot';
 import { timeOf, toISODate, todayISO, uid } from './lib/time';
 
 /** Appareil photo et galerie. `inputs` est à poser dans l'écran, `camera` et `gallery` s'appellent au toucher d'un bouton. */
-export function usePhotoPicker(onShot: (s: Shot) => void): { inputs: ReactNode; camera: () => void; gallery: () => void; busy: boolean } {
+export function usePhotoPicker(onShot: (s: Shot) => void, side: 'environment' | 'user' = 'environment'): { inputs: ReactNode; camera: () => void; gallery: () => void; busy: boolean } {
   const { toast } = useStore();
   const cam = useRef<HTMLInputElement>(null);
   const gal = useRef<HTMLInputElement>(null);
@@ -36,7 +36,7 @@ export function usePhotoPicker(onShot: (s: Shot) => void): { inputs: ReactNode; 
   };
   const inputs = (
     <>
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden aria-label={t('Camera')} onChange={(e) => void read(e.currentTarget, false)} />
+      <input ref={cam} type="file" accept="image/*" capture={side} hidden aria-label={t('Camera')} onChange={(e) => void read(e.currentTarget, false)} />
       <input ref={gal} type="file" accept="image/*" hidden aria-label={t('Gallery')} onChange={(e) => void read(e.currentTarget, true)} />
     </>
   );
@@ -53,7 +53,7 @@ export function PhotoButtons({ picker }: { picker: ReturnType<typeof usePhotoPic
   );
 }
 
-function useBytesUrl(bytes: Uint8Array | null): string | null {
+export function useBytesUrl(bytes: Uint8Array | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!bytes) return setUrl(null);

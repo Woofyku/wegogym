@@ -18,6 +18,7 @@ import { HomeEdit } from './screens/HomeEdit';
 import { OutfitEdit } from './screens/OutfitEdit';
 import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
+import { ProfileEdit, ProfileScreen } from './screens/Profile';
 import { RankScreen } from './screens/Rank';
 import { Runs } from './screens/Runs';
 import { Shared } from './screens/Shared';
@@ -26,7 +27,7 @@ import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
 /** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend', 'profile'];
 
 export function App() {
   const { path } = useRoute();
@@ -96,6 +97,10 @@ export function App() {
     case 'rank':
       screen = <RankScreen />;
       nav = '';
+      break;
+    case 'profile':
+      screen = b === 'edit' ? <ProfileEdit /> : <ProfileScreen />;
+      nav = b === 'edit' ? null : '';
       break;
     case 'friends':
       screen = <FriendsScreen />;

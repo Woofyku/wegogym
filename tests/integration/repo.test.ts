@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import type { Card } from '../../src/domain/friends';
+import type { Card, Profile } from '../../src/domain/friends';
 import type { Meal } from '../../src/domain/types';
 import Dexie from 'dexie';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -462,6 +462,54 @@ describe('amis, profil, séances à plusieurs', () => {
     expect((await repo.listFriends()).map((f) => [f.id, f.score])).toEqual([['leo', 3], ['sam', 4], ['zoe', 2]]);
     expect(await repo.getProfile()).toEqual(me);
   });
+  it('photo de profil : une seule à la fois, sauvegardée et restaurée avec le reste', async () => {
+    const full: Profile = { ...me, bio: 'Push\npull', birthDate: '1998-03-14', heightCm: 178, aim: 'muscle', gym: 'Basic-Fit', since: 2021 };
+    const first = await repo.saveProfile(full, JPEG);
+    expect((await repo.getImage(first.photoId!))!.data).toEqual(JPEG);
+    const second = await repo.saveProfile(first, PNG);
+    expect(await db.media.count()).toBe(1);
+    expect(await repo.getProfile()).toEqual({ ...full, photoId: second.photoId });
+    // une image déguisée est refusée, et rien ne change
+    await expect(repo.saveProfile(second, SVG)).rejects.toThrow('Unsupported image format');
+    expect(await repo.getProfile()).toEqual(second);
+
+    const file = await repo.exportBackup();
+    const other = createRepo(new WegogymDB(freshDbName()));
+    expect(await other.importBackup(file, 'replace')).toMatchObject({ ok: true });
+    expect(await other.getProfile()).toEqual(second);
+    expect((await other.getImage(second.photoId!))!.data).toEqual(PNG);
+
+    const bare = await repo.saveProfile({ ...second, photoId: undefined });
+    expect([bare.photoId, await db.media.count()]).toEqual([undefined, 0]);
+  });
+  it('fusion : ma photo reste, celle du fichier ne traîne pas ; sans photo ici, je prends la sienne', async () => {
+    const other = createRepo(new WegogymDB(freshDbName()));
+    const theirs = await other.saveProfile({ id: 'autre-123', name: 'Autre', scale: 'men', heightCm: 180 }, PNG);
+    const file = await other.exportBackup();
+    const mine = await repo.saveProfile(me, JPEG);
+    expect((await repo.importBackup(file, 'merge')).ok).toBe(true);
+    expect(await repo.getProfile()).toEqual({ ...mine, heightCm: 180 });
+    expect((await db.media.toArray()).map((m) => m.id)).toEqual([mine.photoId]);
+    await repo.saveProfile({ ...mine, photoId: undefined });
+    expect((await repo.importBackup(file, 'merge')).ok).toBe(true);
+    expect(await repo.getProfile()).toMatchObject({ id: me.id, name: 'Wolf', photoId: theirs.photoId });
+    expect((await db.media.toArray()).map((m) => m.id)).toEqual([theirs.photoId]);
+  });
+  it('remplacer par un fichier d’avant les profils : le mien reste, photo comprise', async () => {
+    const mine = await repo.saveProfile(me, JPEG);
+    const { friends: _f, profile: _p, ...v11 } = JSON.parse(await createRepo(new WegogymDB(freshDbName())).exportBackup());
+    expect(await repo.importBackup(JSON.stringify({ ...v11, version: 11 }), 'replace')).toMatchObject({ ok: true });
+    expect(await repo.getProfile()).toEqual(mine);
+    expect((await repo.getImage(mine.photoId!))!.data).toEqual(JPEG);
+  });
+  it('la sauvegarde reste lisible si la photo n’est plus là ou n’y tient pas', async () => {
+    const mine = await repo.saveProfile(me, JPEG);
+    const { json } = await repo.exportAll(10);
+    expect(JSON.parse(json)).toMatchObject({ version: 14, media: [], profile: me });
+    expect(JSON.parse(json).profile).not.toHaveProperty('photoId');
+    await db.media.delete(mine.photoId!);
+    expect(await createRepo(new WegogymDB(freshDbName())).importBackup(await repo.exportBackup(), 'replace')).toMatchObject({ ok: true });
+  });
   it('200 amis au plus, mais un ami connu se met toujours à jour', async () => {
     for (let i = 0; i < 200; i++) await repo.saveFriend(card(`a${i}`, OLD));
     expect(await repo.saveFriend(card('un-de-plus', OLD))).toEqual({ ok: false, error: 'Your friends list is full.' });
@@ -531,7 +579,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(13);
+    expect(raw.version).toBe(14);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

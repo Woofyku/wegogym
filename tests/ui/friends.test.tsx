@@ -169,14 +169,14 @@ describe('séance à plusieurs', () => {
 });
 
 describe('partager', () => {
-  it('demande le prénom une fois, montre un QR code et envoie un lien lisible par l’ami', async () => {
+  it('demande le pseudo une fois, montre un QR code et envoie un lien lisible par l’ami', async () => {
     const share = vi.fn<(d: ShareData) => Promise<void>>().mockResolvedValue(undefined);
     Object.assign(navigator, { share });
     const repo = await setup({ weight: 80, scale: 'men' });
     mount(repo, '#/history/old');
     await user.click(await screen.findByRole('button', { name: 'Share' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Enter your name.')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your nickname.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('How your friends see you'), '  Wolf ');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('img', { name: 'QR code of your link' })).toBeInTheDocument();

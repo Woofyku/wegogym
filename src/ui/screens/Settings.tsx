@@ -9,6 +9,7 @@ import { CloudSettings } from '../Cloud';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { leaveFriends } from '../../data/friends-server';
 import { Icon } from '../icons';
+import { MyAvatar } from '../Avatar';
 import { go, href } from '../router';
 import { useStore } from '../store';
 import { protectStorage, useBackup } from '../lib/backup-file';
@@ -56,6 +57,7 @@ export function Settings() {
   return (
     <div className="screen no-nav">
       <header className="top"><div className="topbar"><BackButton to={href()} /><h1>{t('Settings')}</h1><span style={{ width: 44 }} /></div></header>
+      <a className="card row profile-link" href={href('profile')}><MyAvatar size={48} /><b className="meta">{t('My profile')}</b><Icon name="chevron" size={18} /></a>
       <section className="card stack">
         <span className="row"><Icon name="globe" /><b>{t('Language')}</b></span>
         <div className="chips" role="group" aria-label={t('Language')}>

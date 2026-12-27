@@ -2,6 +2,7 @@
 import { compareSessions, setVolume, weekStartOf } from './stats';
 import { RANK_GROUPS, stepOf, type Rank, type Scale } from './rank';
 import { sessionRecap } from './insights';
+import { cleanLine, type ProfileDetails } from './profile';
 import type { Exercise, Partner, Session, SetEntry, SharedSession } from './types';
 
 export type { SharedSession };
@@ -14,8 +15,8 @@ export const SHARED_LIFTS = 6;
 /** Plus que ça en une séance, c'est une faute de frappe. */
 export const VOLUME_MAX = 200_000;
 
-/** Moi, tel que mes amis me voient. */
-export interface Profile {
+/** Moi. Mes amis ne voient que le pseudo et les grades (voir `myCard`). */
+export interface Profile extends ProfileDetails {
   /** Au hasard, une fois pour toutes : reconnaît la même personne d'un lien à l'autre. */
   id: string;
   /** Vide tant qu'il n'a pas été demandé. */
@@ -44,8 +45,8 @@ export interface Card {
 /** Un ami enregistré. */
 export type Friend = Card;
 
-/** Un prénom à l'écran : espaces repliés, sans caractère invisible qui retourne le texte, longueur bornée ; vide si rien d'utilisable. */
-export const cleanName = (s: string): string => [...s.replace(/\s+/g, ' ').replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim()].slice(0, NAME_MAX).join('').trim();
+/** Un prénom ou un pseudo à l'écran : espaces repliés, sans caractère invisible qui retourne le texte, longueur bornée ; vide si rien d'utilisable. */
+export const cleanName = (s: string): string => cleanLine(s, NAME_MAX);
 
 const best = (sets: readonly SetEntry[]): SetEntry | null =>
   sets.filter((x) => x.kind === 'work' && (x.weight !== null || x.reps !== null)).reduce<SetEntry | null>((b, x) => (!b || (x.weight ?? 0) > (b.weight ?? 0) || ((x.weight ?? 0) === (b.weight ?? 0) && (x.reps ?? 0) > (b.reps ?? 0)) ? x : b), null);
@@ -65,7 +66,8 @@ export function sharedSession(s: Session, exercises: readonly Exercise[], most =
   };
 }
 
-const volumeOf = (s: Session): number => s.exercises.reduce((n, e) => n + e.sets.reduce((m, x) => m + setVolume(x), 0), 0);
+/** Le poids total soulevé dans une séance, en kilos. */
+export const volumeOf = (s: Session): number => s.exercises.reduce((n, e) => n + e.sets.reduce((m, x) => m + setVolume(x), 0), 0);
 
 /** À la demi-marche en dessous : un score exact, avec les charges, laisserait retrouver le poids du corps. */
 const coarse = (score: number): number => Math.ceil((Math.floor(score * 6 + 1e-6) / 6) * 1000 - 1e-6) / 1000;

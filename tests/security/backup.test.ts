@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createBackup, parseBackup, BACKUP_MAX_BYTES } from '../../src/data/backup';
+import { JPEG, PNG, b64 } from '../helpers/images';
 import { mkExercise, mkSession, mkPlaylist } from '../helpers/factories';
 
 const valid = () =>
@@ -236,4 +237,34 @@ describe('détails, produits et compléments hostiles', () => {
     ['complément au mauvais jour', { intakes: [{ ...day, id: 'intake-2026-03-02' }] }],
   ])('refuse : %s', (_, o) => expect(parseBackup(JSON.stringify({ ...base(), ...o })).ok).toBe(false));
   it('accepte des données normales', () => expect(parseBackup(JSON.stringify({ ...base(), ...meal({}), intakes: [day] })).ok).toBe(true));
+});
+
+describe('profil hostile', () => {
+  const ok = { id: 'moi', name: 'Wolf', scale: 'men', bio: 'Push\npull', photoId: 'im-1', birthDate: '1998-03-14', heightCm: 178, aim: 'muscle', gym: 'Basic-Fit', since: 2021 };
+  const file = (profile: object, media = [{ id: 'im-1', mime: 'image/jpeg', data: b64(JPEG) }]) => JSON.stringify({ ...JSON.parse(JSON.stringify(createBackup({ exercises: [], playlists: [], sessions: [] }))), media, profile });
+  it('accepte un profil complet, et un profil d’avant la v14', () => {
+    expect(parseBackup(file(ok)).ok).toBe(true);
+    expect(parseBackup(file({ id: 'moi', name: '', scale: null })).ok).toBe(true);
+  });
+  it.each([
+    ['description trop longue', { bio: 'x'.repeat(161) }],
+    ['description au texte retourné', { bio: 'a\u202Eb' }],
+    ['description au caractère de contrôle', { bio: 'a\u0000b' }],
+    ['cent lignes vides', { bio: `a${'\n'.repeat(100)}b` }],
+    ['salle au texte retourné', { gym: 'a\u2066b' }],
+    ['salle sur deux lignes', { gym: 'a\nb' }],
+    ['date impossible', { birthDate: '1998-02-30' }],
+    ['né en 1800', { birthDate: '1800-01-01' }],
+    ['taille hors bornes', { heightCm: 9e9 }],
+    ['taille à virgule', { heightCm: 178.5 }],
+    ['objectif inconnu', { aim: '__proto__' }],
+    ['année absurde', { since: -5 }],
+    ['photo inconnue', { photoId: 'im-2' }],
+    ['photo par une adresse', { photoId: 'https://evil.example/x.png' }],
+    ['champ en trop', { url: 'http://evil' }],
+  ])('refuse : %s', (_, o) => expect(parseBackup(file({ ...ok, ...o })).ok).toBe(false));
+  it('refuse une photo dont le contenu ment sur son type', () => {
+    expect(parseBackup(file(ok, [{ id: 'im-1', mime: 'image/jpeg', data: b64(PNG) }])).ok).toBe(false);
+    expect(parseBackup(file(ok, [{ id: 'im-1', mime: 'image/svg+xml', data: b64(new TextEncoder().encode('<svg onload="alert(1)"/>')) }])).ok).toBe(false);
+  });
 });

@@ -17,6 +17,7 @@ import {
   parseBackup,
 } from './backup';
 import { FRIENDS_MAX, type Friend, type Profile } from '../domain/friends';
+import { mergeProfile } from '../domain/profile';
 import { LIBRARY } from '../domain/library';
 import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
@@ -117,8 +118,9 @@ export function createRepo(db: WegogymDB) {
       media.push({ id, mime: row.mime, data });
       return true;
     };
-    const photos = new Set(meals.flatMap((m) => (m.imageId ? [m.imageId] : [])));
-    for (const id of await db.media.toCollection().primaryKeys()) if (!photos.has(id)) await add(id);
+    const me = profile?.photoId && !(await add(profile.photoId)) ? { ...profile, photoId: undefined } : profile;
+    const later = new Set([profile?.photoId, ...meals.map((m) => m.imageId)]);
+    for (const id of await db.media.toCollection().primaryKeys()) if (!later.has(id)) await add(id);
     meals.sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
     let skippedPhotos = 0;
     const saved: Meal[] = [];
@@ -127,7 +129,7 @@ export function createRepo(db: WegogymDB) {
       if (!kept) skippedPhotos++;
       saved.push(kept ? m : { ...m, imageId: null });
     }
-    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile })), skippedPhotos };
+    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile: me })), skippedPhotos };
   }
 
   return {
@@ -354,8 +356,18 @@ export function createRepo(db: WegogymDB) {
 
     /* ---------- amis ---------- */
     getProfile,
-    async saveProfile(p: Profile): Promise<void> {
-      await db.meta.put({ key: 'profile', value: ProfileSchema.parse(p) });
+    /** `photo` : nouvelle photo, enregistrée avec le profil (tout ou rien). Celle qui n'est plus utilisée est effacée. */
+    async saveProfile(p: Profile, photo?: Uint8Array): Promise<Profile> {
+      const check = photo && validateImage(photo);
+      if (check && !check.ok) throw new Error(check.error);
+      const profile = ProfileSchema.parse({ ...p, ...(check && { photoId: `im-${crypto.randomUUID()}` }) }) as Profile;
+      return db.transaction('rw', db.meta, db.media, async () => {
+        const old = (await getProfile())?.photoId;
+        if (check) await db.media.add({ id: profile.photoId!, mime: check.mime, data: photo!.slice(), createdAt: new Date().toISOString() });
+        await db.meta.put({ key: 'profile', value: profile });
+        if (old && old !== profile.photoId) await db.media.delete(old);
+        return profile;
+      });
     },
     listFriends: (): Promise<Friend[]> => db.friends.toArray(),
     async saveFriend(f: Friend): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -467,6 +479,8 @@ export function createRepo(db: WegogymDB) {
         createdAt: new Date().toISOString(),
       }));
       await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.meta], async () => {
+        const me = await getProfile();
+        const myPhoto = me?.photoId ? await db.media.get(me.photoId) : undefined;
         if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan')]);
         await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
@@ -477,8 +491,12 @@ export function createRepo(db: WegogymDB) {
         // la carte la plus récente de chaque ami l'emporte
         const cards = await db.friends.bulkGet(friends.map((f) => f.id));
         await db.friends.bulkPut(friends.filter((f, i) => !cards[i] || cards[i]!.at <= f.at));
-        // le même profil d'un téléphone à l'autre, sauf si celui-ci en a déjà un
-        if (profile && (mode === 'replace' || !(await db.meta.get('profile')))) await db.meta.put({ key: 'profile', value: profile });
+        // le même profil d'un téléphone à l'autre ; en fusion, celui-ci garde ce qu'il a déjà
+        if (profile) {
+          const next = mode === 'replace' ? profile : mergeProfile(me, profile);
+          await db.meta.put({ key: 'profile', value: next });
+          if (profile.photoId && next.photoId !== profile.photoId) await db.media.delete(profile.photoId);
+        } else if (mode === 'replace' && myPhoto) await db.media.put(myPhoto); // fichier d'avant les profils : le mien reste entier
         await db.body.bulkPut(body);
         await db.intakes.bulkPut(intakes);
         // en fusion : la photo déjà sur le téléphone reste si le fichier ne l'a pas, et n'est pas laissée orpheline s'il en a une autre

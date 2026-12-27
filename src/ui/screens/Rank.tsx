@@ -12,7 +12,7 @@ import { useStore } from '../store';
 
 const SCALE_LABEL = { men: 'Men', women: 'Women' } as const satisfies Record<Scale, string>;
 
-function ScalePick({ value, onPick }: { value: Scale | null; onPick: (s: Scale) => void }) {
+export function ScalePick({ value, onPick }: { value: Scale | null; onPick: (s: Scale) => void }) {
   return (
     <div className="chips" role="group" aria-label={t('Strength scale')}>
       {SCALES.map((s) => <button key={s} type="button" className={`chip${value === s ? ' on' : ' outline'}`} aria-pressed={value === s} onClick={() => onPick(s)}>{t(SCALE_LABEL[s])}</button>)}

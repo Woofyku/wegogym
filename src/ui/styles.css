@@ -444,6 +444,30 @@ a.opt { color: inherit; text-decoration: none; }
 .versus-row .ahead { color: var(--ink); font-weight: 700; }
 .btn.danger-text { color: var(--danger); }
 
+/* -------- profil -------- */
+.avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: var(--tint); color: var(--ac); line-height: 1; font-weight: 800; font-stretch: var(--wide); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero .avatar { background: var(--hero2); color: var(--ink); }
+.top-links { gap: 8px; }
+.profile-link { color: inherit; text-decoration: none; padding: 10px 14px; }
+.profile-link .meta { flex: 1; }
+.profile-id { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-bottom: 6px; }
+.profile-id h1 { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; }
+.profile-id p { margin: -4px 0 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 34ch; }
+.facts { margin: 0; }
+.facts > div { display: flex; justify-content: space-between; gap: 16px; }
+.facts dt { color: var(--soft); flex: none; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.facts .link { font-size: inherit; padding: 0; }
+.avatar-pick { position: relative; align-self: center; padding: 0; border: 0; border-radius: 50%; background: none; }
+.avatar-pick i { position: absolute; right: -4px; bottom: -4px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--btn); color: #fff; border: 3px solid var(--bg); }
+.profile-form { gap: 16px; }
+.profile-form .grid2 { gap: 16px 10px; }
+.profile-form .grid2 .input { min-width: 0; }
+.crop { position: relative; align-self: center; flex: none; border-radius: 50%; overflow: hidden; background: var(--surface2); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.zoom { width: 100%; height: 32px; margin: 0; accent-color: var(--ac); }
+
 /* -------- graphiques -------- */
 .chart { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .chart:focus-visible { outline-offset: 4px; border-radius: 8px; }
