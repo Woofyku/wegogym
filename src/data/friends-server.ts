@@ -4,7 +4,7 @@ import type { LiveFriend, LogEntry } from '../domain/friends-live';
 import { FriendLogSchema, FriendSchema, friendToken } from './backup';
 import { FRIENDS_URL, friendsOrigin } from './friends-url';
 
-export const friendsUrl = (): string | null => friendsOrigin(import.meta.env.VITE_FRIENDS_URL || FRIENDS_URL);
+export const friendsUrl = (): string | null => friendsOrigin(import.meta.env.VITE_FRIENDS_URL ?? FRIENDS_URL);
 
 const base64url = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 

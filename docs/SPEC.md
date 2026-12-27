@@ -182,7 +182,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 13. ✅ Sauvegarde Google Drive
 14. ✅ Personnage à habiller, corps de la semaine, pousser / tirer, comparaison en fin de séance, année en couleurs, séance oubliée
 15. ✅ Grades selon le poids du corps, séances à plusieurs, amis par lien ou QR code
-16. ⏳ Serveur d'amis : prêt et testé, attend son installation sur le VPS et son adresse
+16. ✅ Serveur d'amis : en service sur le VPS, derrière un tunnel Cloudflare
 17. ✅ Badges de grade en 3D, « la corne pousse »
 18. ✅ Badges à faire tourner, un ornement de plus par division
 19. ✅ Profil : pseudo, photo, description et détails

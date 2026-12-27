@@ -1,5 +1,5 @@
 /** Adresse du serveur d'amis (dossier `server/`), sans barre à la fin. Vide = pas de serveur : les amis passent par les liens. Lue aussi par `vite.config.ts`, qui l'ouvre dans la CSP. */
-export const FRIENDS_URL = '';
+export const FRIENDS_URL = 'https://gym.woofyku.wf';
 
 /** Une adresse sûre : HTTPS, ou ce téléphone (tests). null sinon. */
 export function friendsOrigin(url: string | undefined): string | null {

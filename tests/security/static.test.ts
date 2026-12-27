@@ -69,8 +69,8 @@ describe('analyse statique du code source', () => {
       const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       const urls = code.match(/https?:\/\/[^\s'"`)]+/g) ?? [];
       const allowed = urls.filter((u) => !/^https?:\/\/(www\.w3\.org|localhost)/.test(u));
-      // les seules adresses de l'appli : Open Food Facts (scan), le lien pour créer sa clé, Google (sauvegarde Drive)
-      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'], [join('domain', 'cloud.ts')]: ['https://www.googleapis.com/auth/drive.appdata', 'https://accounts.google.com/o/oauth2/v2/auth'], [join('data', 'drive.ts')]: ['https://www.googleapis.com'] };
+      // les seules adresses de l'appli : Open Food Facts (scan), le lien pour créer sa clé, Google (sauvegarde Drive), le serveur d'amis
+      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'], [join('domain', 'cloud.ts')]: ['https://www.googleapis.com/auth/drive.appdata', 'https://accounts.google.com/o/oauth2/v2/auth'], [join('data', 'drive.ts')]: ['https://www.googleapis.com'], [join('data', 'friends-url.ts')]: ['https://gym.woofyku.wf'] };
       expect(allowed, relative(SRC, f)).toEqual(known[relative(SRC, f)] ?? []);
     }
   });

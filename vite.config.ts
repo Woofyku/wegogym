@@ -6,7 +6,7 @@ import { FRIENDS_URL, friendsOrigin } from './src/data/friends-url.ts';
 const testing = !!process.env.VITEST;
 
 // la CSP du build interdit tout ce qui n'est pas de l'appli, sauf les deux services des repas (Claude si l'utilisateur a mis sa clé, Open Food Facts quand il scanne) et Google Drive s'il l'a branché ; et le serveur d'amis, quand il y en a un
-const friends = friendsOrigin(process.env.VITE_FRIENDS_URL || FRIENDS_URL);
+const friends = friendsOrigin(process.env.VITE_FRIENDS_URL ?? FRIENDS_URL);
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org https://images.openfoodfacts.org https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'".replace('googleapis.com;', friends ? `googleapis.com ${friends};` : '$&');
 
@@ -85,6 +85,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // jamais le vrai serveur d'amis pendant les tests
+    env: { VITE_FRIENDS_URL: '' },
     include: ['tests/**/*.test.{ts,tsx}'],
     exclude: ['tests/e2e/**', 'node_modules/**'],
     testTimeout: 20000,
