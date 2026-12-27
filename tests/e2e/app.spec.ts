@@ -83,6 +83,7 @@ test.describe('premier lancement', () => {
 
 test.describe('parcours complet', () => {
   test('importer les carnets, faire une séance, la retrouver dans l’historique après rechargement', async ({ page }) => {
+    test.setTimeout(90_000); // cinq scènes 3D, dessinées sans carte graphique en CI
     const net = watchNetwork(page);
     await importNotebooks(page);
     await planEveryDay(page, 'Back / Biceps');

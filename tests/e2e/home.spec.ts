@@ -121,6 +121,21 @@ test.describe('figure de l’en-tête', () => {
     expect(await moves(page)).toBe(false);
     await page.locator('.scene').getByRole('button', { name: 'Play animation' }).click();
     expect(await moves(page)).toBe(true);
+    // derrière une feuille ouverte, rien ne sert de la dessiner
+    await page.getByRole('button', { name: 'Other workout' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(400);
+    const frames = () => page.evaluate(() => new Promise<number>((ok) => {
+      const gl = document.querySelector<HTMLCanvasElement>('.scene .figure canvas')!.getContext('webgl2')!;
+      let n = 0;
+      const draw = gl.drawElements.bind(gl);
+      gl.drawElements = (...a) => { n += 1; draw(...a); };
+      setTimeout(() => { delete (gl as Partial<WebGL2RenderingContext>).drawElements; ok(n); }, 600);
+    }));
+    expect(await frames()).toBe(0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await frames()).toBeGreaterThan(0);
     // séance en cours : elle reste entière
     await page.locator('.go .btn.primary').click();
     await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();

@@ -2,6 +2,7 @@ import { t, type Key } from '../i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
+import { cover } from './lib/covered';
 import { Icon } from './icons';
 import { useDressed } from './lib/dressed';
 import { href } from './router';
@@ -109,6 +110,7 @@ export function Segments({ total, on, label, thick = false }: { total: number; o
 export function Sheet({ title, onClose, children, focusField = true }: { title: string; onClose: () => void; children: ReactNode; focusField?: boolean }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(cover, []);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     (focusField ? ref.current?.querySelector<HTMLElement>('input, textarea, select:not(.kind)') : ref.current)?.focus();

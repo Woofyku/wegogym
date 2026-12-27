@@ -6,6 +6,7 @@ import { muscleLabel } from '../domain/format';
 import type { Exercise, Muscle } from '../domain/types';
 import type { ExercisePlayer, Framing } from '../player';
 import { ExerciseImage, exerciseModel, studioImageUrl, studioView } from './components';
+import { useCovered } from './lib/covered';
 import { can3D, openPlayer } from './lib/player';
 import { useStore } from './store';
 
@@ -144,6 +145,12 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
     });
   };
   const { clip, player, ready, failed, playing, toggle } = useModel(canvas, model, { turn: false, outfit: data.settings.outfit, off: own, framing: view ? { ...view, width: 0.1 } : undefined, onDraw: spots.length > 0 ? hang : undefined });
+  const covered = useCovered();
+  useEffect(() => {
+    if (!ready) return;
+    if (playing && !covered) player.current?.play();
+    else player.current?.pause();
+  }, [ready, playing, covered, player]);
   const top = Math.max(0, ...spots.map((m) => m.share));
   // à l'arrêt, rien ne se redessine : les étiquettes se posent dès qu'elles sont là
   useLayoutEffect(() => {
@@ -186,7 +193,7 @@ function StudioPoster({ ex, clip, lost }: { ex: Exercise; clip: string; lost: bo
 
 /**
  * L'exo en mouvement, vu de face fixe (accueil). Toucher la figure l'arrête ou la relance.
- * Elle n'est chargée qu'en arrivant à l'écran, s'arrête dès qu'elle en sort, et reste une image
+ * Elle n'est chargée qu'en arrivant à l'écran, s'arrête dès qu'elle en sort ou qu'une feuille la couvre, et reste une image
  * si le téléphone demande moins d'animations.
  */
 export function LiveModel({ ex }: { ex: Exercise }) {
@@ -197,11 +204,12 @@ export function LiveModel({ ex }: { ex: Exercise }) {
   const own = ex.imageId !== null;
   const { clip, player, ready, playing, toggle } = useModel(canvas, exerciseModel(ex), { turn: false, outfit: data.settings.outfit, off: own || still() || !near });
 
+  const covered = useCovered();
   useEffect(() => {
     if (!ready) return;
-    if (seen && playing) player.current?.play();
+    if (seen && playing && !covered) player.current?.play();
     else player.current?.pause();
-  }, [ready, seen, playing, player]);
+  }, [ready, seen, playing, covered, player]);
 
   return (
     <div ref={box} className={`figure${ready ? ' ready' : ''}`}>
