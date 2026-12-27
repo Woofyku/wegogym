@@ -10,7 +10,7 @@ import { SEED_NOTEBOOKS } from './seed';
 import { welcomeBack } from './ui/lib/google';
 import { applyLastLook } from './ui/lib/settings';
 import { StoreProvider } from './ui/store';
-import { checkOnReturn, reloadWhenIdle } from './update';
+import { checkForUpdates, reloadWhenIdle } from './update';
 
 applyLastLook();
 welcomeBack();
@@ -24,5 +24,5 @@ createRoot(document.getElementById('root')!).render(
 
 // hors ligne : le service worker garde l'appli en cache (production seulement)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true, onNeedReload: reloadWhenIdle, onRegisteredSW: (_url, r) => r && checkOnReturn(r) }));
+  void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true, onNeedReload: reloadWhenIdle, onRegisteredSW: (_url, r) => r && checkForUpdates(r) }));
 }

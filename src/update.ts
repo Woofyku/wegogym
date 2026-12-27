@@ -19,9 +19,14 @@ export function reloadWhenIdle(reload: () => void = () => location.reload()): vo
   addEventListener('hashchange', retry);
 }
 
-/** Une appli installée reste ouverte des jours en arrière-plan : on cherche une nouvelle version à chaque retour. */
-export function checkOnReturn(r: { update(): Promise<unknown> }): void {
+/**
+ * Cherche une nouvelle version à l'ouverture (le navigateur ne le fait pas toujours de lui-même),
+ * puis à chaque retour : une appli installée reste ouverte des jours en arrière-plan.
+ */
+export function checkForUpdates(r: { update(): Promise<unknown> }): void {
+  const check = () => void r.update().catch(() => undefined); // hors ligne : tant pis
+  check();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void r.update().catch(() => undefined); // hors ligne : tant pis
+    if (document.visibilityState === 'visible') check();
   });
 }
