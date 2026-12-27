@@ -37,9 +37,10 @@ export const FR = {
   '{0} kg to go': 'Encore {0} kg',
   'Weight per workout, from {0} to {1} kilograms': 'Poids par séance, de {0} à {1} kilos',
   Week: 'Semaine',
-  'Ready?': 'Prêt ?',
-  'Other workout': 'Autre séance',
-  '{0} more exercises': '+ {0} exos',
+  'Ready when you are': "Prêt quand tu l'es",
+  'Start a workout': 'Démarrer une séance',
+  'Choose another workout': 'Choisir une autre séance',
+  'Today, {0}': "Aujourd'hui, {0}",
   'Muscles to do': 'Muscles à faire',
   'My grades': 'Mes grades',
   // ---- sauvegarde Google Drive ----

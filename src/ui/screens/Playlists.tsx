@@ -24,6 +24,7 @@ import { MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../../domai
 import type { Muscle, Playlist, PlaylistColor } from '../../domain/types';
 import { CancelWorkout } from '../CancelWorkout';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, Sheet } from '../components';
+import { GymMenu } from '../GymMenu';
 import { Icon } from '../icons';
 import { go, href } from '../router';
 import { ColorRow, Plate } from '../PlaylistTag';
@@ -136,6 +137,7 @@ export function PlaylistEditor({ id }: { id: string }) {
       </div>
       </header>
 
+      {p.slots.length > 0 && <div className="row between slots-head"><h2 className="section-title">{t('{0} exercises', p.slots.length)}</h2><GymMenu /></div>}
       <div className="lines slots" ref={drag.list}>
         {p.slots.length === 0 && <Empty>{t('No exercises yet.')}</Empty>}
         {p.slots.map((s, i) => {

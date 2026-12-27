@@ -11,7 +11,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Import | **Premier lancement : les 7 carnets embarqués sont importés automatiquement** (une seule fois, `src/seed.ts`) ; import manuel toujours possible. Les 7 carnets (.docx) → dictionnaire d'exos, playlists, historique daté, avec écran de vérification |
 | `+` | **Supprimé** : plus de poids poulie. Un `+` dans un carnet reste seulement dans la note de la série |
 | Échelons de poids | Chaque exo à poulie / machine / haltères a une échelle (`weightSteps`) : stack Basic-Fit 4,5 → 91 kg, haltères de 2 en 2 kg de 10 à 50 kg, `null` = poids libre. Charge conseillée, objectif et graphique suivent les échelons |
-| Salles | Basic-Fit (plaques connues) et On Air (**poids libre**) au départ ; d'autres s'ajoutent, en poids libre ou avec ses propres plaques (`gyms.ts`, `GymMenu.tsx`). On change de salle d'un toucher, sur l'accueil, la fiche ou pendant la séance ; chaque séance retient la sienne. À la poulie et à la machine, « Dernière », l'objectif et la courbe se lisent **salle par salle** ; barre, disques et haltères pèsent pareil partout, leur historique reste commun. Les séances d'avant sont à Basic-Fit |
+| Salles | Basic-Fit (plaques connues) et On Air (**poids libre**) au départ ; d'autres s'ajoutent, en poids libre ou avec ses propres plaques (`gyms.ts`, `GymMenu.tsx`). On change de salle dans une playlist (au-dessus de ses exos) ou pendant la séance ; la fiche d'un exo la nomme seulement, l'accueil n'en dit rien ; chaque séance retient la sienne. À la poulie et à la machine, « Dernière », l'objectif et la courbe se lisent **salle par salle** ; barre, disques et haltères pèsent pareil partout, leur historique reste commun. Les séances d'avant sont à Basic-Fit |
 | Lecture | `1x 12 (39+)` = 12 reps à 39+ kg (ancien style) ; `1x 40 (6)` = 40 kg × 6 reps (récent) |
 | V1 | Dictionnaire (image, description, muscles, machine / poulie / poids), playlists modulables, **planning hebdomadaire**, saisie rapide (séries, dégressives, notes), rappel de la dernière perf, suggestions de progression, accueil avec récap, historique filtrable et graphiques |
 | Vocabulaire | **Warm-up** (pas « chauffe »), noms d'exos et de muscles **en anglais usuel de musculation** (Bench press, Lats, Rear delts…) ; les noms du carnet qui ne décrivent aucun exo connu sont retirés du dictionnaire |
@@ -44,7 +44,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Réglage machine | **Vide par défaut** ; un petit `+ Setup` ouvre un champ texte libre (plusieurs réglages possibles, 80 caractères max) ; mémorisé par exo (`setDefaultSetup`) et repris d'une séance à l'autre |
 | Jours d'entraînement | **Choisis semaine par semaine** (pas forcément les mêmes) : `defaultDays` (option « Repeat every week ») + `weekDays` par semaine ; l'objectif de séances de la semaine = nombre de jours choisis, sinon séances prévues |
 | Course à pied | Suivi à part : sorties (date, distance et durée facultatives), objectif de sorties par semaine (`weeklyRuns`, 1 à 7), ligne **Running** sur l'accueil |
-| Accueil | Le nom de la prochaine séance en grand, sa figure en mouvement debout sur les exos empilés (séries, reps et poids à faire), « Démarrer » toujours visible (`poster.ts`), puis les blocs de l'accueil à la main |
+| Accueil | Un encadré de couleur (bleu nuit, ou la teinte du thème) : la prochaine séance, son nombre d'exos, sa figure en mouvement et « Démarrer », **sans poids ni salle** ; puis les blocs de l'accueil à la main |
 | Playlists | Créer, modifier, supprimer ; **tags de muscles** modifiables (par défaut déduits des exos) ; trois deltoïdes distincts : Front / Lateral / Rear delts |
 | Langue | **Français ou anglais**, au choix dans les réglages ; sans choix, celle du téléphone. Les **noms d'exos restent en anglais** dans les deux. Textes dans `src/i18n` : la clé est le texte anglais, une traduction oubliée ne compile pas. Étapes d'exécution françaises : `src/domain/library-info.fr.ts` |
 | Apparence | **Claire par défaut**, Nuit, ou Comme le téléphone (réglages) |
@@ -126,7 +126,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 
 ## 6. Écrans V1
 
-- **Accueil** : prochaine séance (la choisir, la raccourcir, la démarrer), salle, semaine en cours avec **quota de séances**, badges par muscle, repas, course, poids, muscles à faire, pousser / tirer, dernière séance, exos à monter ou bloqués, **objectifs de charge**.
+- **Accueil** : prochaine séance (la choisir, la raccourcir, la démarrer), semaine en cours avec **quota de séances**, badges par muscle, repas, course, poids, muscles à faire, pousser / tirer, dernière séance, exos à monter ou bloqués, **objectifs de charge**.
 - **Planning** : séances par jour de la semaine, ajustables semaine par semaine (déplacer sans toucher au gabarit) ; **jours d'entraînement choisis chaque semaine**.
 - **Séance en cours** : un exo par écran, figure en gros plan ; ses séries en pastilles, reps à la roulette, poids sur la pile, la barre ou au clavier, un bouton pour valider. « Dernière » (de la salle choisie, sinon d'une autre, qui est nommée), objectif, note, réglage, échauffement calculé, remplacer, ajouter ou retirer un exo, superset, liste des exos de la séance. **« Reprendre » revient à l'exo où l'on en était** ; un exo fini propose le suivant.
 - **Playlists** : créer, renommer, réordonner (**appui long sur une ligne puis glisser**, ou Move up / Move down), superset, **alternative `OU` choisie parmi les exos existants (défaut modifiable)**, ajouter un exo (de la base ou à créer) ; ajouter des exos pendant la séance sans modifier le gabarit.
@@ -187,7 +187,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 18. ✅ Badges à faire tourner, un ornement de plus par division
 19. ✅ Profil : pseudo, photo, description et détails
 20. ✅ Thèmes de couleurs, et sa photo dans le classement
-21. ✅ Refonte : plaques et disques, zoom studio, accueil en affiche
+21. ✅ Refonte : plaques et disques, zoom studio, accueil en affiche (remplacé depuis par l'encadré de couleur)
 22. ✅ Salles (Basic-Fit, On Air, les siennes) et poids libre
 23. ✅ Un badge par muscle
 

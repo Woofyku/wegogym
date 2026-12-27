@@ -7,7 +7,7 @@ export type PaletteName = (typeof PALETTES)[number];
 /** Un thème de la liste, ou sa propre teinte (0 à 359). */
 export type Palette = PaletteName | `hue-${number}`;
 
-export const TOKENS = ['bg', 'card', 'surface2', 'line', 'edge', 'ink', 'soft', 'ac', 'btn', 'tint', 'off', 'thumb', 'hero', 'hero2'] as const;
+export const TOKENS = ['bg', 'card', 'surface2', 'line', 'edge', 'ink', 'soft', 'ac', 'btn', 'tint', 'off', 'thumb', 'hero', 'hero2', 'panel', 'panel2'] as const;
 type Token = (typeof TOKENS)[number];
 export type Shades = Record<Token, string>;
 export interface Look {
@@ -21,8 +21,8 @@ export interface Look {
 
 /** Les mêmes valeurs que `styles.css` (un test le vérifie). */
 export const MIDNIGHT: Look = {
-  light: { bg: '#ffffff', card: '#ffffff', surface2: '#f1f3f6', line: '#e4e6ea', edge: '#c3c7cf', ink: '#17191e', soft: '#565c68', ac: '#5b3fe8', btn: '#5b3fe8', tint: '#f0edff', off: '#dfe2e7', thumb: '#e3e7ed', hero: '#2c2f36', hero2: '#454a55' },
-  dark: { bg: '#121419', card: '#1b1e25', surface2: '#272b34', line: '#2a2e37', edge: '#5d6371', ink: '#ffffff', soft: '#abafbb', ac: '#bdb1ff', btn: '#6a4df5', tint: '#2b2a45', off: '#2e333d', thumb: '#262a33', hero: '#474d5a', hero2: '#575d6b' },
+  light: { bg: '#ffffff', card: '#ffffff', surface2: '#f1f3f6', line: '#e4e6ea', edge: '#c3c7cf', ink: '#17191e', soft: '#565c68', ac: '#5b3fe8', btn: '#5b3fe8', tint: '#f0edff', off: '#dfe2e7', thumb: '#e3e7ed', hero: '#2c2f36', hero2: '#454a55', panel: '#141a45', panel2: '#232a63' },
+  dark: { bg: '#121419', card: '#1b1e25', surface2: '#272b34', line: '#2a2e37', edge: '#5d6371', ink: '#ffffff', soft: '#abafbb', ac: '#bdb1ff', btn: '#6a4df5', tint: '#2b2a45', off: '#2e333d', thumb: '#262a33', hero: '#474d5a', hero2: '#575d6b', panel: '#1a1d33', panel2: '#2b2f4c' },
   top: { soft: '#d3d6dd', ac: '#d9d2ff', mark: '#a996ff' },
   muscle: '#5b2bff',
 };

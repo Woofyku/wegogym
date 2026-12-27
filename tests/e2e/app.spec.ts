@@ -88,7 +88,9 @@ test.describe('parcours complet', () => {
     await importNotebooks(page);
     await planEveryDay(page, 'Back / Biceps');
     await expect(page.getByRole('heading', { name: 'Back / Biceps' })).toBeVisible();
-    expect(await page.locator('.scene .pile .slab-main .kg').count()).toBeGreaterThan(0); // la pile montre les poids de la dernière fois
+    // l'encadré ne montre ni poids ni salle
+    await expect(page.locator('.hero')).toContainText('15 exercises');
+    await expect(page.locator('.hero')).not.toContainText(/kg|×|Basic-Fit/);
 
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.getByRole('group', { name: 'Set 1', exact: true })).toBeVisible();
@@ -453,10 +455,10 @@ test.describe('téléphone en français', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `largeur de ${hash}`).toBeLessThanOrEqual(0);
       await noViolation(page, hash);
     }
-    // la barre du téléphone suit l'écran : blanche partout, la couleur de la scène sur l'accueil
+    // la barre du téléphone suit l'écran : blanche partout, la couleur de l'encadré sur l'accueil
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#(fff|ffffff)$/);
     await page.goto('/#/');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#e3e7ed');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141a45');
 
     await page.goto('/#/playlists');
     await page.getByRole('link', { name: /pekdo/i }).first().click();
@@ -534,7 +536,7 @@ test.describe('journal des repas', () => {
     const saved = await backup.path();
     await page.getByRole('button', { name: 'Delete all my data' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete all my data' }).click();
-    await expect(page.getByRole('heading', { name: 'Ready?' })).toBeVisible(); // l'effacement ramène à l'accueil
+    await expect(page.getByRole('heading', { name: 'Ready when you are' })).toBeVisible(); // l'effacement ramène à l'accueil
     await page.goto('/#/meals');
     await expect(page.getByText('No meal this week.')).toBeVisible();
     await page.goto('/#/settings');

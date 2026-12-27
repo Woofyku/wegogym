@@ -21,7 +21,7 @@ Mélange choisi par l'utilisateur entre deux maquettes : les **plaques de la pil
 - Contrastes vérifiés par axe (WCAG AA) sur tous les écrans, **de jour et de nuit** (`tests/e2e`).
 - **Une famille, deux largeurs** : Barlow pour le texte, **Barlow Semi Condensed pour les chiffres et les grands titres**, embarquées. Graisses 400 à 600, jamais plus. La taille fait la hiérarchie.
 - **La plaque** (`.slab`) : rectangle sombre, coins de 8 px, arête claire en haut et ombre pleine en bas. Seul élément sombre de l'interface : exos de la prochaine séance, poids à choisir, séries notées, dernière charge d'un exo. **La goupille violette** désigne la plaque choisie.
-- **Le studio** : seul dégradé permis, un gris très léger derrière une figure 3D (accueil, séance, fiche). Pendant la séance, la caméra se rapproche du muscle qui travaille.
+- **Le studio** : seul dégradé permis, un gris très léger derrière une figure 3D (séance, fiche). Pendant la séance, la caméra se rapproche du muscle qui travaille.
 - **Icône** : une barre chargée pliée en **W** (`scripts/icon.svg` → `scripts/build-icons.mjs`) ; la même marque est en haut de l'accueil.
 - **Record battu** : bandeau violet en haut, cinq barres qui montent ; immobile si le téléphone réduit les animations.
 
@@ -43,12 +43,12 @@ Règles :
 
 - **Un seul accent** (le violet) : action en cours, plaque choisie, aujourd'hui, objectifs, records.
 - **Sobriété** : pas de légendes grises, pas de champs inutiles, aucune lueur, aucune ombre portée hors de la figure et des plaques.
-- **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en chiffres semi-condensés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », accueil, historique, récap.
+- **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en chiffres semi-condensés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », historique, récap ; pas dans la liste des exos.
 - **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = plaque sombre, en cours = contour violet, `+` pour en ajouter), puis reps et poids, et un seul bouton violet qui dit ce qu'il note (« Valider 8 × 38 »).
 - **Le poids se choisit comme en salle** : poulie et machine = pile de plaques avec sa goupille ; haltères = la même pile, de 2 en 2 kg ; barre = la barre et ses disques, dessinés à l'échelle, aux couleurs des salles ; salle en poids libre = un champ et les derniers poids de cet exo en raccourcis. Toucher un chiffre ouvre le clavier.
-- **La salle** : un petit nom gris avec un repère, à droite de « Dernière » et sous le bouton de l'accueil. Jamais un bandeau.
+- **La salle** : un petit nom gris avec un repère, à droite de « Dernière » pendant la séance et au-dessus des exos d'une playlist. Jamais un bandeau, jamais sur l'accueil.
 - Échauffement, note, réglage, remplacer : icônes au bord de la figure, sans texte.
-- **Accueil** : le nom de la séance en très grand, la figure debout sur ses exos empilés, un bouton. Sur un petit écran, la figure puis la pile rapetissent (`fitPoster`) : « Démarrer » reste toujours visible. En dessous, **chaque section a sa forme** : semaine en disques aux couleurs des playlists, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance avec sa figure et son graphique.
+- **Accueil** : un encadré bleu nuit (`--panel`, la teinte du thème ailleurs), seul grand aplat de couleur : jour, nom de la séance, nombre d'exos, figure en mouvement, un bouton. Ni poids ni salle. En dessous, **chaque section a sa forme** : semaine en disques aux couleurs des playlists, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance avec sa figure et son graphique.
 - **Fiche d'exercice** : la figure, trois chiffres (meilleure série, 1RM estimé, objectif), le graphique, les séances. Le reste est dans des feuilles.
 - **Liste d'exercices** : figures sur deux colonnes, dernière série sur une plaque. Filtre par **muscle uniquement**.
 - Playlists : la couleur est un disque vu de profil, à côté du nom ; un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève et se déplace.

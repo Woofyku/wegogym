@@ -35,7 +35,7 @@ export default defineConfig({
           display: 'standalone',
           orientation: 'portrait',
           background_color: '#FFFFFF',
-          theme_color: '#e3e7ed',
+          theme_color: '#141a45',
           // appui long sur l'icône (Android)
           shortcuts: [
             { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },

@@ -18,6 +18,9 @@
   --danger: #b3264f;
   --hero: var(--l-hero, #2c2f36);
   --hero2: var(--l-hero2, #454a55);
+  /* le haut de l'accueil */
+  --panel: var(--l-panel, #141a45);
+  --panel2: var(--l-panel2, #232a63);
   --mark: var(--t-mark, #a996ff);
   --c-violet: #7c3aed;
   --c-blue: #1f8fe5;
@@ -49,6 +52,8 @@
   --danger: #ff93b0;
   --hero: var(--d-hero, #474d5a);
   --hero2: var(--d-hero2, #575d6b);
+  --panel: var(--d-panel, #1a1d33);
+  --panel2: var(--d-panel2, #2b2f4c);
   --c-violet: #7f66f5;
   --c-blue: #58b0ff;
   --c-turquoise: #7de8e4;
@@ -76,6 +81,8 @@
     --danger: #ff93b0;
     --hero: var(--d-hero, #474d5a);
     --hero2: var(--d-hero2, #575d6b);
+    --panel: var(--d-panel, #1a1d33);
+    --panel2: var(--d-panel2, #2b2f4c);
     --c-violet: #7f66f5;
     --c-blue: #58b0ff;
     --c-turquoise: #7de8e4;
@@ -202,17 +209,23 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .bar > i { display: block; height: 100%; background: var(--btn); border-radius: 4px; }
 
 /* -------- accueil -------- */
-/* l'affiche : le nom de la séance, la figure debout sur ses exos empilés */
+/* l'encadré bleu nuit : la séance, sa figure, un bouton */
 .home { padding-top: 0; }
-.scene { position: relative; margin: 0 -16px; padding: calc(12px + var(--safe-t)) 20px 0; background: linear-gradient(180deg, var(--thumb), color-mix(in oklab, var(--thumb), var(--bg) 60%) 70%, var(--bg)); overflow-x: clip; }
-.scene .icon-btn { background: var(--card); }
-.scene .brand { font-weight: 500; font-size: 16px; letter-spacing: 0; }
-.huge { position: relative; margin: 6px -2px 0; line-height: 0.85; letter-spacing: -0.03em; font-weight: 600; overflow-wrap: anywhere; }
-.scene .when { position: relative; z-index: 2; display: inline-block; margin-top: 10px; color: var(--soft); font-weight: 500; }
-.scene .when + .stand { position: relative; top: 0; }
-.stand { position: relative; margin-right: -26px; pointer-events: none; }
-.stand .figure { right: 0; bottom: 0; height: 100%; aspect-ratio: 1; }
-.stand .figure button { pointer-events: auto; }
+.top.hero {
+  --c-violet: #7f66f5; --c-blue: #58b0ff; --c-turquoise: #7de8e4; --c-green: #2fb566; --c-yellow: #ffd54a; --c-orange: #ff7a33; --c-pink: #f06ab8;
+  --ink: #ffffff; --soft: var(--t-soft, #d3d6dd); --ac: var(--t-ac, #d9d2ff); --card: var(--panel2); --surface2: var(--panel2);
+  overflow: hidden; margin: 0 -16px 4px; padding: calc(12px + var(--safe-t)) 20px 12px; border-radius: 0 0 28px 28px; background: var(--panel); color: var(--ink);
+}
+/* le texte et la figure partagent cet espace, le bouton vient dessous : il ne la coupe jamais */
+.stage { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 280px; margin-bottom: 12px; }
+.stage > :not(.figure) { position: relative; z-index: 1; pointer-events: none; }
+.stage .day { margin-top: 10px; font-weight: 500; color: var(--soft); }
+.stage h1 { margin: 2px 0 4px; max-width: 62%; font-size: 52px; line-height: 1; font-weight: 600; overflow-wrap: anywhere; }
+.stage h1.long { max-width: 58%; font-size: clamp(28px, 8.2vw, 36px); text-wrap: balance; }
+.stage .size { color: var(--soft); }
+.stage .figure { right: -14px; bottom: -8px; width: 272px; height: 272px; }
+.hero-links { display: flex; justify-content: center; gap: 0 24px; flex-wrap: wrap; margin-top: 4px; }
+.hero-links button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font-weight: 500; font-size: 15px; }
 .figure { position: absolute; }
 .figure > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .figure canvas { opacity: 0; pointer-events: none; }
@@ -220,19 +233,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .figure.ready .poster { visibility: hidden; }
 .figure .poster { padding: 0; border: 0; border-radius: 0; background: none; object-fit: contain; }
 .figure button { background: none; border: 0; padding: 0; border-radius: 18px; }
-.scene .pile { position: relative; margin: 0 52px 0 0; }
-.pile .cap { height: 12px; border-radius: 5px; background: var(--hero); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--hero), #fff 24%), inset 0 -2px 0 color-mix(in oklab, var(--hero), #000 42%); }
-.slab-row .pin { position: absolute; right: -46px; top: 50%; transform: translateY(-50%); }
-.slab-row .kg > span { display: inline-flex; margin-right: 2px; vertical-align: 3px; color: var(--t-ac, #d9d2ff); }
-.slab-main .plate { align-self: center; height: 22px; min-height: 0; width: 6px; }
-.go { display: flex; flex-direction: column; margin: 2px 4px 0; }
-.go-links { display: flex; align-items: center; gap: 4px clamp(10px, 4vw, 20px); white-space: nowrap; }
-.go-links > button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--soft); font-weight: 500; font-size: 15px; }
-.go-links > .gym-menu { margin-left: auto; font-size: 15px; }
-
 .home .section-title { margin-top: 14px; }
 .home > section, .home > .rows, .home > .lines, .home > .card, .home > .section-title, .home > .btn { margin-left: 4px; margin-right: 4px; }
-.home > .scene { margin: 0 -16px; }
 .home-week .section-title { align-items: center; }
 .home-week .section-title a { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 20px; font-weight: 600; }
 .home-week small { font-size: 15px; font-weight: 500; color: var(--soft); }
@@ -375,10 +377,6 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .tile .pic { position: relative; display: flex; height: 172px; border-radius: 14px; overflow: hidden; background: var(--thumb); }
 .tile .thumb { width: 100%; height: 100%; padding: 4px; border: 0; border-radius: 0; background: none; }
 .tile b { display: block; margin-top: 8px; font-size: 17px; line-height: 20px; overflow-wrap: anywhere; }
-.tile .slab, .tile-first .slab { height: 32px; padding: 0 12px; font-size: 18px; }
-.tile .slab { position: absolute; left: 8px; bottom: 8px; }
-.slab .reps, .slab .wt { color: #fff; }
-.slab .ref-set small { color: var(--t-soft, #d3d6dd); }
 .tile-first { position: relative; display: block; height: 280px; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, var(--thumb), color-mix(in oklab, var(--thumb), var(--bg) 40%)); color: inherit; text-decoration: none; }
 .tile-first .poster { position: absolute; right: -44px; top: 0; width: 294px; height: 280px; object-fit: cover; border: 0; background: none; }
 .tile-first .cap { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 46%; }
@@ -405,6 +403,9 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .setup-line svg { flex: none; color: var(--soft); }
 .gym-menu { position: relative; flex: none; }
 .gym-btn { display: flex; align-items: center; gap: 4px; height: 44px; margin-right: -4px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-weight: 500; }
+.slots-head { margin-top: 8px; }
+.slots-head .section-title { margin: 0; }
+.gym-here { display: flex; align-items: center; gap: 4px; min-height: 44px; color: var(--soft); font-weight: 500; }
 .gym-btn span { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pop { position: absolute; z-index: 12; right: 0; top: 44px; width: 272px; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 12px 32px rgb(10 12 18 / 0.2); }
 .pop button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px; border: 0; border-radius: 12px; background: none; text-align: left; }
@@ -658,7 +659,7 @@ a.opt { color: inherit; text-decoration: none; }
 /* -------- profil -------- */
 .avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: var(--tint); color: var(--ac); line-height: 1; font-weight: 600; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero .avatar { background: var(--hero2); color: var(--ink); }
+.hero .avatar { background: var(--panel2); color: var(--ink); }
 .top-links { gap: 8px; }
 .profile-link { color: inherit; text-decoration: none; padding: 10px 14px; }
 .profile-link .meta { flex: 1; }

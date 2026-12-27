@@ -13,7 +13,7 @@ function pairs({ light, dark, top }: Look): [string, string, string][] {
   for (const [mode, s] of [['jour', light], ['nuit', dark]] as const) {
     for (const bg of ['bg', 'card', 'surface2', 'tint'] as const) for (const fg of ['ink', 'soft', 'ac'] as const) out.push([`${mode} ${fg}/${bg}`, s[fg], s[bg]]);
     out.push([`${mode} blanc/btn`, '#ffffff', s.btn]);
-    for (const h of ['hero', 'hero2'] as const) out.push([`${mode} blanc/${h}`, '#ffffff', s[h]], [`${mode} haut doux/${h}`, top.soft, s[h]], [`${mode} haut accent/${h}`, top.ac, s[h]]);
+    for (const h of ['hero', 'hero2', 'panel', 'panel2'] as const) out.push([`${mode} blanc/${h}`, '#ffffff', s[h]], [`${mode} haut doux/${h}`, top.soft, s[h]], [`${mode} haut accent/${h}`, top.ac, s[h]]);
   }
   return out;
 }

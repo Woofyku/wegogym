@@ -2,11 +2,11 @@ import { t } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { searchExercises } from '../../domain/exercise-search';
 import { EQUIPMENT_LABEL, equipmentLabel, muscleLabel, formatWeight } from '../../domain/format';
-import { ALL_MUSCLES, compareSessions, MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, topSets, type MuscleGroup } from '../../domain/stats';
+import { ALL_MUSCLES, compareSessions, MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../../domain/stats';
 import { defaultSteps } from '../../domain/weights';
 import { slug } from '../../domain/names';
 import type { Equipment, Exercise, Muscle } from '../../domain/types';
-import { Empty, ExerciseImage, exerciseModel, RepsWeight, Sheet } from '../components';
+import { Empty, ExerciseImage, exerciseModel, Sheet } from '../components';
 import { StudioStill } from '../Model3D';
 import { Icon } from '../icons';
 import { go, href } from '../router';
@@ -22,7 +22,6 @@ export function Exercises() {
   const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [creating, setCreating] = useState(false);
   const inside: readonly Muscle[] = group ? MUSCLE_GROUPS[group].filter((m) => data.exercises.some((e) => e.muscle === m)) : [];
-  const top = useMemo(() => topSets(local.sessions), [local]);
   // les exos déjà faits d'abord, du plus récent au plus ancien ; les autres gardent l'ordre des noms
   const recent = useMemo(() => {
     const at = new Map<string, number>();
@@ -33,9 +32,8 @@ export function Exercises() {
     const kept = data.exercises.filter((e) => (muscle ? e.muscle === muscle : !group || (e.muscle !== null && (MUSCLE_GROUPS[group] as readonly Muscle[]).includes(e.muscle))));
     return q.trim() ? searchExercises(kept, q) : searchExercises(kept, '').sort((a, b) => (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0));
   }, [data.exercises, q, group, muscle, recent]);
-  const first = !q.trim() && list[0] && top.has(list[0].id) && list[0].imageId === null && exerciseModel(list[0]) ? list[0] : null;
+  const first = !q.trim() && list[0] && recent.has(list[0].id) && list[0].imageId === null && exerciseModel(list[0]) ? list[0] : null;
   const pick = (g: MuscleGroup | null) => { setGroup(g); setMuscle(null); };
-  const best = (e: Exercise) => { const s = top.get(e.id); return s && <span className="slab"><RepsWeight s={s} /></span>; };
   return (
     <div className="screen">
       <header className="top">
@@ -59,13 +57,13 @@ export function Exercises() {
       {first && (
         <a className="tile-first" href={href('exercises', first.id)}>
           <StudioStill ex={first} />
-          <span className="cap"><b>{first.name}</b>{best(first)}</span>
+          <span className="cap"><b>{first.name}</b></span>
         </a>
       )}
       <div className="tiles">
         {list.filter((e) => e !== first).map((e) => (
           <a key={e.id} className="tile" href={href('exercises', e.id)}>
-            <span className="pic"><ExerciseImage ex={e} />{best(e)}</span>
+            <span className="pic"><ExerciseImage ex={e} /></span>
             <b>{e.name}</b>
           </a>
         ))}

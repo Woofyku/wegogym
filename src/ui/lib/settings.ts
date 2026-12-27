@@ -102,7 +102,7 @@ export function applyLastLook(): void {
 }
 
 /** La barre d'état du téléphone prend la couleur du haut de l'écran. */
-export function paintStatusBar(scene: boolean): void {
-  const color = getComputedStyle(document.documentElement).getPropertyValue(scene ? '--thumb' : '--bg').trim();
+export function paintStatusBar(top: 'bg' | 'panel' | 'thumb'): void {
+  const color = getComputedStyle(document.documentElement).getPropertyValue(`--${top}`).trim();
   if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }

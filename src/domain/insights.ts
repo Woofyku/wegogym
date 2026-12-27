@@ -3,18 +3,16 @@
  * Fonctions pures : aucune donnée brute n'est affichée telle quelle, on calcule des résumés.
  */
 import { addDays, nextPlanned, quotaProgress, sanitizePlan, weekProgress, type QuotaProgress, type WeekProgress } from './planning';
-import { defaultStep, suggestNext, type Suggestion } from './progression';
 import { sessionDurationMin } from './session-builder';
 import {
   ALL_MUSCLES,
   compareSessions,
   exerciseHistory,
-  lastHeavySets,
   setVolume,
   weekStartOf,
   type ExerciseSessionStats,
 } from './stats';
-import { gymOf, sessionsAt, type LocalView } from './gyms';
+import { gymOf, sessionsAt } from './gyms';
 import type { Exercise, Muscle, Plan, Playlist, Run, Session, SetEntry } from './types';
 import { playlistOf } from './playlist-editor';
 import { runProgress, type RunProgress } from './runs';
@@ -355,34 +353,6 @@ export function weekDetail(sessions: readonly Session[], exercises: readonly Exe
 }
 
 /* ----------------------------------------------------------------- accueil */
-
-/** Un exo de la séance, tel qu'il se lit sur sa plaque : combien de séries la dernière fois, et le poids à mettre aujourd'hui. */
-export interface WorkoutPlate {
-  exerciseId: string;
-  name: string;
-  /** Séries de travail de la dernière fois ; 0 si l'exo n'a jamais été fait. */
-  sets: number;
-  /** Reps de la série la plus lourde. */
-  reps: number | null;
-  weight: number | null;
-  /** La progression conseille de monter : `weight` est alors le nouveau poids. */
-  up: boolean;
-}
-
-export function workoutPlates(exerciseIds: readonly string[], view: LocalView): WorkoutPlate[] {
-  const byId = new Map(view.exercises.map((e) => [e.id, e]));
-  const recent = [...view.sessions].sort(compareSessions).reverse();
-  return exerciseIds.flatMap((id) => {
-    const ex = byId.get(id);
-    if (!ex) return [];
-    const last = recent.flatMap((s) => s.exercises.filter((e) => e.exerciseId === id && e.sets.length > 0)).at(0)?.sets ?? [];
-    const work = last.filter((x) => x.kind === 'work');
-    const heavy = lastHeavySets(view.sessions, id, 1)?.sets[0];
-    const sug = last.length > 0 ? suggestNext({ lastSets: last, steps: ex.weightSteps, step: defaultStep(ex.equipment) }) : null;
-    const up = sug?.action === 'increase' && sug.weight !== null;
-    return [{ exerciseId: id, name: ex.name, sets: work.length, reps: heavy?.reps ?? null, weight: up ? sug.weight : (heavy?.weight ?? null), up }];
-  });
-}
 
 export interface HomeSummary {
   next: { date: string; playlistId: string; playlistName: string; isToday: boolean } | null;

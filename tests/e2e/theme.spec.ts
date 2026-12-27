@@ -45,7 +45,7 @@ test('un thème change toute l’appli, jusqu’aux muscles des vignettes, et re
   await page.goto('/#/');
   await page.reload({ waitUntil: 'commit' });
   await expect.poll(() => color(page, '--hero')).toBe('#203429');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#e2e9e5');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#022717');
 
   // retour au thème d'origine : les vignettes livrées avec l'appli reviennent
   await page.goto('/#/settings');

@@ -4,7 +4,7 @@ import { setDefaultSetup } from '../../domain/exercise-editor';
 import { exerciseDescription } from '../../domain/library-info';
 import { equipmentLabel, formatWeight, muscleLabel } from '../../domain/format';
 import { setGoal, goalProgress } from '../../domain/goals';
-import { withGoalAt } from '../../domain/gyms';
+import { sameEverywhere, withGoalAt } from '../../domain/gyms';
 import { exerciseSeries } from '../../domain/insights';
 import { bests, roundHalf } from '../../domain/live';
 import { addSlot } from '../../domain/playlist-editor';
@@ -14,7 +14,6 @@ import type { Exercise } from '../../domain/types';
 import { nextStep, prevStep, nearestStep } from '../../domain/weights';
 import { ConfirmSheet, exerciseModel, RepsWeight, Sheet } from '../components';
 import { LadderChart } from '../Chart';
-import { GymMenu } from '../GymMenu';
 import { Studio } from '../Model3D';
 import { PlateChart } from '../PlateChart';
 import { PlateauCard } from '../Plateau';
@@ -87,7 +86,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         </div>
 
         <section aria-label={t('Progress chart')}>
-          <div className="row between"><h2 className="section-title">{missing(ex, prog)}</h2><GymMenu /></div>
+          <div className="row between"><h2 className="section-title">{missing(ex, prog)}</h2>{!sameEverywhere(ex) && <span className="gym-here"><Icon name="pin" size={18} />{gym.name}</span>}</div>
           {done.some((p) => p.topWeight !== null) ? <PlateChart series={series} steps={ex.weightSteps} goalKg={ex.goalKg} /> : <p className="muted">{t('Nothing logged at {0} yet.', gym.name)}</p>}
         </section>
 

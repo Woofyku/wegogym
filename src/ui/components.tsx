@@ -7,7 +7,6 @@ import { Icon } from './icons';
 import { useDressed } from './lib/dressed';
 import { href } from './router';
 import models from './models.json';
-import STANCE from './stance.json';
 import studio from './studio.json';
 import { useStore } from './store';
 
@@ -25,12 +24,6 @@ export interface StudioView { center: [number, number, number]; from: [number, n
 const STUDIO = studio as unknown as Record<string, StudioView>;
 export const studioView = (clip: string): StudioView | null => STUDIO[clip] ?? null;
 export const studioImageUrl = (clip: string): string => `${import.meta.env.BASE_URL}exercises/studio/${clip}.webp`;
-
-/** Où sont le haut de la figure et le sol, en part de l'image (généré par scripts/measure-thumbs.mjs). */
-export function stance(ex: Pick<Exercise, 'libraryId'>): [top: number, floor: number] {
-  const m = exerciseModel(ex);
-  return (m && (STANCE as unknown as Record<string, [number, number]>)[m.clip]) ?? [0, 1];
-}
 
 /** Vignette du modèle 3D d'un exo de la bibliothèque (null s'il n'en a pas). */
 export function exerciseImageUrl(ex: Pick<Exercise, 'libraryId'>): string | null {

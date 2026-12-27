@@ -8,7 +8,6 @@ import {
   weekDetail,
   weeklyMuscleFrequency,
   weeklySeries,
-  workoutPlates,
 } from '../../src/domain/insights';
 import { DEFAULT_GYMS, viewFrom } from '../../src/domain/gyms';
 import { emptyPlan, setTemplateDay, setWeekDays, setWeeklyRuns } from '../../src/domain/planning';
@@ -326,20 +325,5 @@ describe('homeSummary — courses', () => {
   });
   it('sans courses ni objectif : null (et le paramètre est facultatif)', () => {
     expect(homeSummary({ plan: emptyPlan(), sessions: [], exercises: [], playlists: [], today: '2026-03-18' }).runs).toBeNull();
-  });
-});
-
-describe('workoutPlates — la pile de l’accueil', () => {
-  const past = [sess('a', '2026-03-02', null, { bench: sets([70, 12]) }), sess('b', '2026-03-09', null, { bench: sets([60, 12], [60, 12]) })];
-  it('une plaque par exo : la série la plus lourde de la dernière fois, et le poids à prendre quand il faut monter', () => {
-    const plates = workoutPlates(['bench', 'curl', 'gone'], viewFrom(DEFAULT_GYMS[0]!, exercises, past));
-    expect(plates[0]).toMatchObject({ exerciseId: 'bench', name: 'Bench press', sets: 2, reps: 12, up: true });
-    expect(plates[0]!.weight).toBeGreaterThan(60);
-    expect(plates.slice(1)).toEqual([{ exerciseId: 'curl', name: 'Curl', sets: 0, reps: null, weight: null, up: false }]);
-  });
-  it('dans une autre salle, une machine jamais faite là-bas repart sans poids', () => {
-    const rows = [sess('c', '2026-03-10', null, { row: sets([50, 10]), bench: sets([60, 8]) })];
-    const plates = workoutPlates(['row', 'bench'], viewFrom(DEFAULT_GYMS[1]!, exercises, rows));
-    expect(plates.map((p) => p.weight)).toEqual([null, 60]);
   });
 });

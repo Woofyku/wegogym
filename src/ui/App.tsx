@@ -36,9 +36,9 @@ export function App() {
     window.scrollTo(0, 0);
   }, [path.join('/')]);
 
-  // l'accueil, une fiche et la séance commencent par la figure dans son studio
-  const scene = !a || !SCREENS.includes(a) || (b !== undefined && (a === 'exercises' || a === 'workout'));
-  useEffect(() => paintStatusBar(scene), [scene, theme, palette]);
+  // l'accueil commence par son encadré, une fiche et la séance par la figure dans son studio
+  const top = !a || !SCREENS.includes(a) ? 'panel' : b !== undefined && (a === 'exercises' || a === 'workout') ? 'thumb' : 'bg';
+  useEffect(() => paintStatusBar(top), [top, theme, palette]);
 
   let screen;
   let nav: string | null = a ?? '';
