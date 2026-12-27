@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { partGeometry, readBadges, tierOf } from '../../src/badge';
-import { Spin } from '../../src/badge/spin';
+import { Spin, Swipe } from '../../src/badge/spin';
 import { LAST_STEP } from '../../src/domain/rank';
 import { placeCanvas } from '../../src/ui/SpinBadge';
 
@@ -96,6 +96,13 @@ describe('mouvement du badge', () => {
     const at = s.angle;
     run(s, 1);
     expect(s.angle).toBe(at);
+  });
+  it.each([[16, 'téléphone rapide'], [150, 'téléphone lent']])('le doigt lance le badge, sauf s’il s’arrête avant de se lever (un passage toutes les %i ms, %s)', (every) => {
+    const swipe = () => { const s = new Swipe(0, 1000); for (let i = 1; i <= 10; i++) expect(s.move(-20 * i, 1000 + every * i)).toBe(-20); return s; };
+    const end = 1000 + every * 10;
+    expect(swipe().lift(end + every)).toBeCloseTo(-20_000 / every);
+    expect(swipe().lift(end + 400)).toBe(0);
+    expect(new Swipe(0, 1000).lift(1010)).toBe(0); // un simple toucher
   });
   it('le tour d’arrivée finit de face', () => {
     const s = new Spin();

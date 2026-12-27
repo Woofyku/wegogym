@@ -21,7 +21,7 @@ async function swipe(page: Page, from: { x: number; y: number }, dx: number, dy:
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (dx * i) / 10, y: from.y + (dy * i) / 10 }] });
     await page.waitForTimeout(16);
   }
-  if (rest) await page.waitForTimeout(250);
+  if (rest) await page.waitForTimeout(700);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }

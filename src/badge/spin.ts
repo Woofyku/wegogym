@@ -51,3 +51,32 @@ export class Spin {
     }
   }
 }
+
+/** Un doigt qui glisse : de combien il avance, et à quelle vitesse il lâche. */
+export class Swipe {
+  private speed = 0;
+  private moves = 0;
+  private last: number;
+
+  /** Temps en millisecondes. */
+  constructor(private x: number, private readonly start: number) {
+    this.last = start;
+  }
+
+  /** Pixels parcourus depuis le dernier passage. */
+  move(x: number, time: number): number {
+    const by = x - this.x;
+    const now = by / (Math.max(1, time - this.last) / 1000);
+    this.speed = this.moves === 0 ? now : this.speed * 0.6 + now * 0.4;
+    this.moves++;
+    this.x = x;
+    this.last = time;
+    return by;
+  }
+
+  /** Pixels par seconde au lâcher ; 0 si le doigt s'était arrêté. Sur un téléphone lent les passages sont espacés : la pause se juge à leur rythme. */
+  lift(time: number): number {
+    const rhythm = this.moves > 0 ? (this.last - this.start) / this.moves : 0;
+    return time - this.last > Math.max(90, rhythm * 2) ? 0 : this.speed;
+  }
+}

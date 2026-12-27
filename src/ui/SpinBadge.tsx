@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { BadgeSpinner, Frame } from '../badge';
 import { badgeFile } from '../badge/file';
+import { Swipe } from '../badge/spin';
 import { can3D } from './lib/player';
 import { gradeName, RankBadge } from './Rank';
 
@@ -19,7 +20,7 @@ export function SpinBadge({ step, size }: { step: number; size: number }) {
   const box = useRef<HTMLDivElement>(null);
   const spinner = useRef<BadgeSpinner | null>(null);
   const [ready, setReady] = useState(false);
-  const drag = useRef<{ x: number; time: number; speed: number } | null>(null);
+  const drag = useRef<Swipe | null>(null);
 
   useEffect(() => {
     const el = canvas.current;
@@ -54,21 +55,16 @@ export function SpinBadge({ step, size }: { step: number; size: number }) {
   const down = (e: PointerEvent<HTMLDivElement>): void => {
     if (!spinner.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, time: e.timeStamp, speed: 0 };
+    drag.current = new Swipe(e.clientX, e.timeStamp);
     spinner.current.grab();
   };
   const move = (e: PointerEvent<HTMLDivElement>): void => {
-    const d = drag.current;
-    if (!d) return;
-    const by = (e.clientX - d.x) * perPixel;
-    const dt = Math.max(1, e.timeStamp - d.time) / 1000;
-    drag.current = { x: e.clientX, time: e.timeStamp, speed: d.speed * 0.6 + (by / dt) * 0.4 };
-    spinner.current?.turn(by);
+    if (drag.current) spinner.current?.turn(drag.current.move(e.clientX, e.timeStamp) * perPixel);
   };
   const up = (e: PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
     drag.current = null;
-    if (d) spinner.current?.release(still() || e.timeStamp - d.time > 90 ? 0 : d.speed);
+    if (d) spinner.current?.release(still() ? 0 : d.lift(e.timeStamp) * perPixel);
   };
   const key = (e: KeyboardEvent): void => {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
