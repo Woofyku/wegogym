@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
+import { openSite } from './site.ts';
 
 export const BODY_MAX = 128 * 1024;
 export const FRIENDS_MAX = 200;
@@ -18,6 +19,8 @@ export interface Options {
   file: string;
   /** Seul site autorisé à appeler ce serveur depuis un navigateur. */
   origin: string;
+  /** Dossier de l'appli construite, servie à la même adresse. */
+  site?: string;
   /** Nombre de personnes au plus : le serveur est à toi, pas au monde entier. */
   peopleMax?: number;
   rateMax?: number;
@@ -131,6 +134,7 @@ function addressOf(req: IncomingMessage): string {
 }
 
 export function createFriendsServer(options: Options): Server {
+  const site = options.site ? openSite(options.site) : null;
   const store = openStore(options);
   const now = options.now ?? Date.now;
   const seen = new Map<string, number>();
@@ -173,6 +177,7 @@ export function createFriendsServer(options: Options): Server {
   };
 
   const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, (req, res) => {
+    if (site?.(req, res, (req.url ?? '').split('?')[0]!)) return;
     if (req.method === 'OPTIONS') {
       res.setHeader('Access-Control-Allow-Methods', 'POST');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');

@@ -1,0 +1,11 @@
+.git
+.github
+.live
+node_modules
+dist
+coverage
+test-results
+playwright-report
+assets-src
+docs
+tests

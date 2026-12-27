@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installe ou met à jour le serveur d'amis de WE GO GYM : sh install.sh amis.mondomaine.fr
+# Installe ou met à jour WE GO GYM (l'appli et les amis) : sh install.sh gym.mondomaine.fr
 # Sans domaine : une adresse gratuite tirée de l'IP du VPS (<ip>.sslip.io).
 set -eu
 cd "$(dirname "$0")"
@@ -23,7 +23,7 @@ fi
 echo "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z0-9-]+$' || stop "Domaine incorrect : $DOMAIN"
 
 start() {
-  printf 'DOMAIN=%s\nCOMPOSE_PROFILES=%s\nPORT=%s\n' "$DOMAIN" "$1" "${PORT:-8787}" > .env
+  printf 'DOMAIN=%s\nORIGIN=https://%s\nCOMPOSE_PROFILES=%s\nPORT=%s\n' "$DOMAIN" "$DOMAIN" "$1" "${PORT:-8787}" > .env
   docker compose up -d --build --wait 2>&1 | tee .install.log
   ! grep -Eq 'address already in use|port is already allocated' .install.log
 }
@@ -51,7 +51,7 @@ TXT
 fi
 echo "Certificat HTTPS en cours…"
 for _ in $(seq 1 30); do
-  if curl -fsS -m 5 "https://$DOMAIN/health" >/dev/null 2>&1; then echo "C'est prêt. Adresse à donner à Claude : https://$DOMAIN"; exit 0; fi
+  if curl -fsS -m 5 "https://$DOMAIN/health" >/dev/null 2>&1; then echo "C'est prêt : https://$DOMAIN"; exit 0; fi
   sleep 3
 done
 stop "https://$DOMAIN/health ne répond pas encore. Vérifie que le domaine pointe vers ce VPS et que les ports 80 et 443 sont ouverts, puis : docker compose logs https"

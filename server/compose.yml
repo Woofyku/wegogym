@@ -1,10 +1,11 @@
 name: wegogym
 services:
   friends:
-    build: .
+    # l'appli et le serveur d'amis, à la même adresse
+    build: { context: .., dockerfile: server/Dockerfile }
     restart: unless-stopped
     environment:
-      ORIGIN: ${ORIGIN:-https://woofyku.github.io}
+      ORIGIN: ${ORIGIN:-https://gym.woofyku.wf}
       PEOPLE_MAX: ${PEOPLE_MAX:-500}
     # visible du VPS seulement : c'est le relais HTTPS (ci-dessous, ou le tien) qui parle au dehors
     ports: ["127.0.0.1:${PORT:-8787}:8787"]

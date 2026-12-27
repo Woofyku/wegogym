@@ -1,8 +1,28 @@
-# Serveur d'amis de WE GO GYM
+# Le serveur de WE GO GYM
 
-L'appli reste sur GitHub Pages. Ce serveur garde seulement la carte et les séances récentes de chacun, et ne les donne qu'à ses amis. Une base SQLite, aucun paquet à installer, aucun compte.
+Un seul conteneur sert l'appli et relie les amis, à la même adresse (`https://gym.woofyku.wf`). Les données de chacun restent sur son téléphone : le serveur garde seulement la carte et les séances récentes de chacun, et ne les donne qu'à ses amis. Une base SQLite, aucun paquet à installer, aucun compte.
 
-## Installer
+## Derrière un tunnel Cloudflare
+
+C'est l'installation en service. Ne pas lancer `install.sh` : le tunnel s'occupe du HTTPS.
+
+```bash
+cd wegogym/server && git pull && sudo docker compose up -d --build --wait friends
+```
+
+Le conteneur du tunnel doit être sur le même réseau (à refaire s'il est recréé), et son adresse de service est `http://friends:8787` :
+
+```bash
+sudo docker network connect wegogym_default <conteneur du tunnel>
+```
+
+Mise à jour automatique : `update.sh` ne fait rien tant que le dépôt n'a pas changé. Dans `sudo crontab -e` :
+
+```
+*/10 * * * * sh /chemin/wegogym/server/update.sh >> /var/log/wegogym.log 2>&1
+```
+
+## Installer sans tunnel
 
 Il faut un VPS avec [Docker](https://docs.docker.com/engine/install/), les ports 80 et 443 ouverts, et un nom de domaine (ou un sous-domaine) qui pointe vers lui.
 
@@ -11,14 +31,14 @@ git clone --depth 1 https://github.com/Woofyku/wegogym.git
 ```
 
 ```bash
-cd wegogym/server && sudo sh install.sh amis.mondomaine.fr
+cd wegogym/server && sudo sh install.sh gym.mondomaine.fr
 ```
 
 Pas de domaine : un sous-domaine gratuit chez [Duck DNS](https://www.duckdns.org) convient. Lancé sans domaine, l'installeur essaie `<ip>.sslip.io`, dont le certificat HTTPS peut être refusé certains jours (limite partagée avec tous ses utilisateurs).
 
 Un site occupe déjà les ports 80 et 443 : l'installeur le voit, ne touche à rien, et donne les lignes à ajouter à Caddy ou nginx.
 
-Il reste à mettre l'adresse `https://…` dans `src/data/friends-url.ts` : la fonction apparaît dans l'appli à la publication suivante.
+Pour une autre adresse que `gym.woofyku.wf` : la mettre aussi dans `src/data/friends-url.ts`.
 
 ## Entretenir
 
