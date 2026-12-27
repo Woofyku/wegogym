@@ -147,7 +147,10 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Corps de la semaine** (accueil) : mannequin debout de face et de dos, muscles d'autant plus violets qu'ils ont été travaillés (1, 2, 3 séances et plus). Sans 3D, la liste reste.
 - **Pousser / tirer** (accueil) : séries de travail sur quatre semaines, selon le muscle principal. Pousser : pecs, épaules avant et côtés, triceps. Tirer : dorsaux, haut du dos, trapèzes, arrière d'épaule, biceps.
 - **Mon personnage** (`#/outfit`) : tête, peau, haut, bas, chaussures, couvre-chef, accessoires et couleurs ; vaut pour tous les exos. Réglage de l'appareil, hors sauvegarde. Les vignettes habillées sont photographiées sur le téléphone, une par une, pour les exos affichés, et gardées dans le cache `outfit-v1`.
-- **Badges de grade** (`public/badges`, 16 images, hors ligne) : un cheval de métal sort d'un disque de fonte. Sa matière change et sa corne grandit à chaque palier, jusqu'à la licorne ; la barre porte un disque de plus par division. Toujours à côté du nom du grade.
+- **Badges de grade** (`public/badges`, hors ligne) : un cheval de métal sort d'un disque de fonte posé sur une barre. La matière change à chaque palier, la corne grandit à chaque marche. Toujours à côté du nom du grade.
+  - **16 badges différents** : de III à I, chacun garde ce qu'il avait, prend un disque de plus sur la barre et un ornement. Bronze : bride, chaîne. Argent : lauriers, haltères. Or : armure de tête, couronne. Platine : grandes ailes, auréole. Diamant : géode sous la barre, gemmes en orbite. Licorne : tout réuni.
+  - **À faire tourner** sur « Mon grade » : glisser de côté le tourne sans fin, avec de l'élan ; il reste où il s'arrête. Au dos : WE GO GYM, le chiffre de la division, une étoile par palier. Glisser vers le haut fait défiler la page.
+  - Toucher un palier de l'échelle ouvre ses trois badges. Ailleurs (accueil, listes, amis) l'image fixe suffit ; elle reste aussi quand la 3D n'est pas disponible.
 - **Mon grade** (`#/rank`) : le global, le chemin jusqu'à la marche suivante, les six groupes avec la série qui donne leur grade et les kilos qui manquent. Historique entier, carnets compris (sans date : poids de la première pesée). 12 reps au plus ; ni échauffement, ni excentrique, ni série assistée. Aussi sur l'accueil, la fiche d'un exo et en fin de séance (« Nouveaux grades »).
 - **À plusieurs** (fin de séance) : qui était là, le poids total de chacun, et le total ensemble quand tous sont connus. Un ami qui a partagé sa séance du même jour a son poids déjà rempli. Ses stats s'affichent à côté des miennes : durée, séries, volume, et la meilleure série de chaque exo en commun ; toucher son nom montre toute sa séance.
 - **Amis** (`#/friends`) : classement par grade ou par volume de la semaine, face à face muscle par muscle, séances faites ensemble. Un lien reçu montre la carte, rien n'est gardé sans validation. Sur un téléphone neuf, ouvrir le lien d'un ami démarre l'appli vide, sans les carnets embarqués.
@@ -177,6 +180,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 15. ✅ Grades selon le poids du corps, séances à plusieurs, amis par lien ou QR code
 16. ⏳ Serveur d'amis : prêt et testé, attend son installation sur le VPS et son adresse
 17. ✅ Badges de grade en 3D, « la corne pousse »
+18. ✅ Badges à faire tourner, un ornement de plus par division
 
 ## 8. Questions ouvertes
 

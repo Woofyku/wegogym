@@ -41,6 +41,7 @@ export const FR = {
   'Hamstrings and glutes|rank': 'Ischios et fessiers',
   '{0}% of the way to {1}': '{0} % du chemin vers {1}',
   'Highest grade': 'Le plus haut grade',
+  'Turn the badge': 'Tourner le badge',
   'Find out my grade': 'Découvrir mon grade',
   'See my grade': 'Voir mon grade',
   '{0} kg to {1}': '{0} kg avant {1}',

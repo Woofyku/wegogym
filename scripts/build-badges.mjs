@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- * Badges des grades : sculpte le cheval, rend les 16 marches en 3D, puis les écrit en public/badges/<marche>-<côté>.webp, fond transparent.
- * Usage : BPY=/chemin/venv/bin/python node scripts/build-badges.mjs   (Python avec « pip install bpy » ; quelques minutes)
- * Essai rapide : ajouter --draft et un dossier de sortie.
+ * Badges des grades : sculpte le cheval, monte les 16 marches en 3D, puis écrit dans public/badges
+ *   models.bin                la géométrie que l'appli fait tourner (src/badge)
+ *   <marche>-<côté>.webp      l'image fixe, vue de face, fond transparent
+ * Usage : BPY=/chemin/venv/bin/python node scripts/build-badges.mjs [--draft] [--models] [dossier]
+ *   (Python avec « pip install bpy » ; une dizaine de minutes)
+ *   --draft : images d'essai ; --models : la géométrie seule, sans toucher aux images.
  */
 import { execFile, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -13,51 +17,86 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(import.meta.url)('@playwright/test');
 const args = process.argv.slice(2);
 const draft = args.includes('--draft');
+const modelsOnly = args.includes('--models');
 const out = args.find((a) => !a.startsWith('--')) ?? join(here, '../public/badges');
 /** Côtés en pixels : les listes, puis l'accueil et mon grade. */
 const SIDES = [176, 512];
-/** Les marches de chaque palier : cadrées ensemble, pour que seule la barre change d'une division à l'autre. */
-const TIERS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15]];
+const TIERS = [0, 1, 2, 3, 4, 5];
+const STEPS = Array.from({ length: 16 }, (_, i) => i);
 
 const work = mkdtempSync(join(tmpdir(), 'badges-'));
 execFileSync('node', [join(here, 'badges/sculpt.mjs'), work]);
 const python = process.env.BPY ?? 'python3';
-const queue = TIERS.map((_, tier) => tier);
-await Promise.all([0, 1].map(async () => {
-  for (let tier = queue.shift(); tier !== undefined; tier = queue.shift()) {
-    await promisify(execFile)(python, [join(here, 'badges/render.py'), work, String(tier), draft ? '200' : '720', draft ? '8' : '56'], { maxBuffer: 1e8 });
-    console.log(`palier ${tier + 1} / ${TIERS.length}`);
-  }
-}));
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-const page = await browser.newPage();
-let total = 0;
-for (const steps of TIERS) {
-  const pngs = steps.map((s) => readFileSync(join(work, `${s}.png`)).toString('base64'));
-  const files = await page.evaluate(async ([list, sides]) => {
-    const images = await Promise.all(list.map(async (b64) => { const i = new Image(); i.src = `data:image/png;base64,${b64}`; await i.decode(); return i; }));
-    const n = images[0].width;
-    const canvas = (side) => { const c = document.createElement('canvas'); c.width = c.height = side; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
-    let [x0, y0, x1, y1] = [n, n, 0, 0];
-    for (const i of images) {
-      const [, g] = canvas(n);
-      g.drawImage(i, 0, 0);
-      const { data } = g.getImageData(0, 0, n, n);
-      for (let p = 0; p < n * n; p++) if (data[p * 4 + 3] > 8) { const x = p % n, y = (p / n) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+/** Lance badge.py pour chaque palier, deux à la fois. */
+async function everyTier(...mode) {
+  const queue = [...TIERS];
+  await Promise.all([0, 1].map(async () => {
+    for (let tier = queue.shift(); tier !== undefined; tier = queue.shift()) {
+      await promisify(execFile)(python, [join(here, 'badges/badge.py'), work, String(tier), ...mode], { maxBuffer: 1e8 });
+      console.log(`${mode[0]} : palier ${tier + 1} / ${TIERS.length}`);
     }
-    if (x0 === 0 || y0 === 0 || x1 === n || y1 === n) throw new Error(`badge coupé au bord : ${[x0, y0, x1, y1]}`);
-    const side = Math.max(x1 - x0, y1 - y0);
-    const [left, top] = [(x0 + x1 - side) / 2, (y0 + y1 - side) / 2];
-    return images.map((i) => sides.map((s) => { const [c, g] = canvas(s); g.drawImage(i, left, top, side, side, 0, 0, s, s); return c.toDataURL('image/webp', 0.86).split(',')[1]; }));
-  }, [pngs, SIDES]);
-  files.forEach((sizes, k) => sizes.forEach((b64, j) => { const f = Buffer.from(b64, 'base64'); total += f.length; writeFileSync(join(out, `${steps[k]}-${SIDES[j]}.webp`), f); }));
+  }));
 }
-await browser.close();
+
+/** Un seul fichier : « WGGB », taille de l'en-tête, en-tête JSON, puis les pièces ; une pièce commune à plusieurs paliers n'y est qu'une fois. */
+function mergeModels() {
+  const tiers = [], chunks = [], known = new Map();
+  let at = 0;
+  for (const tier of TIERS) {
+    const head = JSON.parse(readFileSync(join(work, `${tier}.json`), 'utf8'));
+    const data = readFileSync(join(work, `${tier}.bin`));
+    for (const p of head.parts) {
+      const piece = data.subarray(p.at, p.at + p.size);
+      const key = createHash('sha1').update(piece).digest('hex');
+      if (!known.has(key)) { known.set(key, at); chunks.push(piece); at += piece.length; }
+      p.at = known.get(key);
+      delete p.size;
+    }
+    tiers.push(head);
+  }
+  let text = Buffer.from(JSON.stringify({ span: 2.4, eye: 10.5, tiers }, (_, v) => (typeof v === 'number' ? Number(v.toFixed(5)) : v)));
+  text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')]);
+  const start = Buffer.alloc(8);
+  start.write('WGGB', 'latin1');
+  start.writeUInt32LE(text.length, 4);
+  return Buffer.concat([start, text, ...chunks]);
+}
+
+await everyTier('model');
+const models = mergeModels();
+if (!modelsOnly) {
+  await everyTier('image', draft ? '200' : '720', draft ? '8' : '56');
+  rmSync(out, { recursive: true, force: true });
+}
+mkdirSync(out, { recursive: true });
+writeFileSync(join(out, 'models.bin'), models);
+console.log(`models.bin : ${Math.round(models.length / 1024)} Ko`);
+
+if (!modelsOnly) {
+  const { chromium } = createRequire(import.meta.url)('@playwright/test');
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  const page = await browser.newPage();
+  let total = 0;
+  for (const step of STEPS) {
+    const files = await page.evaluate(async ([b64, sides]) => {
+      const i = new Image();
+      i.src = `data:image/png;base64,${b64}`;
+      await i.decode();
+      return sides.map((s) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = s;
+        const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(i, 0, 0, s, s);
+        return c.toDataURL('image/webp', 0.86).split(',')[1];
+      });
+    }, [readFileSync(join(work, `${step}.png`)).toString('base64'), SIDES]);
+    files.forEach((b64, j) => { const f = Buffer.from(b64, 'base64'); total += f.length; writeFileSync(join(out, `${step}-${SIDES[j]}.webp`), f); });
+  }
+  await browser.close();
+  console.log(`16 badges, ${Math.round(total / 1024)} Ko`);
+}
 rmSync(work, { recursive: true, force: true });
-console.log(`16 badges, ${Math.round(total / 1024)} Ko`);

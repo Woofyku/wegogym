@@ -37,7 +37,7 @@ function head(px,y,z){const x=Math.abs(px);
  return U(d,e,.03)}
 // crinière : grandes mèches en lames, couchées vers l'arrière
 const crest=[[1.0,.05],[.97,-.12],[.86,-.25],[.72,-.38],[.55,-.48],[.36,-.57],[.16,-.64],[-.05,-.68]];
-const L=[];const N=15;for(let i=0;i<N;i++){const u=i/(N-1)*(crest.length-1),j=Math.min(crest.length-2,Math.floor(u)),f=u-j;const y=mix(crest[j][0],crest[j+1][0],f),z=mix(crest[j][1],crest[j+1][1],f);const s=i%2?1:-1;const len=.27+.09*Math.sin(i*2.1)+.05*(i/N);const a=mix(1.05,-.55,i/(N-1));// vers l'arrière, puis tombante
+const L=[];const N=15;for(let i=0;i<12;i++){const u=i/(N-1)*(crest.length-1),j=Math.min(crest.length-2,Math.floor(u)),f=u-j;const y=mix(crest[j][0],crest[j+1][0],f),z=mix(crest[j][1],crest[j+1][1],f);const s=i%2?1:-1;const len=.27+.09*Math.sin(i*2.1)+.05*(i/N);const a=mix(1.05,-.55,i/(N-1));// vers l'arrière, puis tombante
  const d=[-Math.cos(a)*0+Math.sin(a)*0,0];L.push({a:[s*.02,y-.03,z+.07],b:[s*.05,y+Math.sin(a)*len*.55,z-Math.cos(a)*len*.6],c:[s*.03,y+Math.sin(a-.5)*len*.9,z-Math.cos(a-.5)*len*1.15]})}
 // toupet
 const F=[{a:[0,.99,.02],b:[.02,.96,.17],c:[.035,.83,.23]},{a:[0,1,.0],b:[-.04,.98,.15],c:[-.05,.87,.2]}];
@@ -49,4 +49,16 @@ for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let n=0;co
 const q=(a,b,c,d,fl)=>I.push(fl?[a,d,c,b]:[a,b,c,d]);
 for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const s=v[at(i,j,k)]<0;if(s!==v[at(i+1,j,k)]<0)q(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],!s);if(s!==v[at(i,j+1,k)]<0)q(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],!s);if(s!==v[at(i,j,k+1)]<0)q(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],!s)}
 writeFileSync(file,P.map(p=>'v '+p.map(c=>c.toFixed(5)).join(' ')).join('\n')+'\n'+I.map(f=>'f '+f.map(i=>i+1).join(' ')).join('\n')+'\n');console.log(file,P.length)}
-const out=process.argv[2]??'.';mesh(head,[-.4,-.45,-.8],[.4,1.34,.76],.011,out+'/head.obj');mesh(mane,[-.18,-.6,-1.25],[.18,1.45,.4],.011,out+'/mane.obj');
+const out=process.argv[2]??'.';
+// bride : des lanières posées sur la peau, là où un plan coupe la tête, près d'un point
+const strap=(x,y,z,[py,pz],[ny,nz],w,reach)=>{const n=Math.hypot(ny,nz);const side=Math.abs((y-py)*ny+(z-pz)*nz)/n-w;const d=head(x,y,z);return Math.max(d-.02,-d-.02,side,Math.hypot(y-py,z-pz)-reach)};
+const NOSE=[.5,.36],POLL=[.95,-.04],CHEEK=[.5,.24];
+const bridle=(x,y,z)=>Math.min(strap(x,y,z,NOSE,[-.73,.69],.026,.24),strap(x,y,z,[(POLL[0]+CHEEK[0])/2,(POLL[1]+CHEEK[1])/2],[CHEEK[1]-POLL[1],POLL[0]-CHEEK[0]],.022,.275),strap(x,y,z,[.86,.13],[.5,.85],.022,.17));
+// armure du chanfrein : une coque sur le devant de la tête, ouverte autour de l'œil
+const armor=(x,y,z)=>{const front=(y-.62)*.7+(z-.2)*.72-.03;const eye=Math.hypot((y-.745)/1,(z-.185)/1.1)-.075;const low=y-.43+(z-.4)*.35;const top=.98-y;return Math.max(head(x,y,z)-.022,-(head(x,y,z)+.02),-front,-eye,-low,-top)};
+mesh(head,[-.4,-.45,-.8],[.4,1.34,.76],.011,out+'/head.obj');mesh(mane,[-.18,-.6,-1.25],[.18,1.45,.4],.011,out+'/mane.obj');
+mesh(bridle,[-.32,.2,-.3],[.32,1.12,.7],.008,out+'/bridle.obj');mesh(armor,[-.3,.38,-.1],[.3,1.02,.68],.009,out+'/armor.obj');
+// anneaux de la bride : sur la joue, là où les lanières se croisent
+const skin=(y,z)=>{let x=.4;while(x>0&&head(x,y,z)>.028)x-=.002;return x};
+const rings=[[.5,.24],[.86,.016]].flatMap(([y,z])=>[1,-1].map(s=>[s*skin(y,z),y,z,s*Math.PI/2]));
+writeFileSync(out+'/rings.json',JSON.stringify(rings));

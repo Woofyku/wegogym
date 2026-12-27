@@ -75,6 +75,27 @@ describe('mon grade', () => {
     await user.click(screen.getByRole('button', { name: 'Men' }));
     await waitFor(async () => expect((await region('My grade')).textContent).not.toBe(before));
   });
+  it('un palier touché montre ses trois badges, du III au I ; sans 3D, l’image fixe reste', async () => {
+    mount(await setup({ weight: 80, scale: 'men' }), '#/rank');
+    await user.click(await screen.findByRole('button', { name: 'Gold' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Gold' });
+    const shown = () => Number(/badges\/(\d+)-/.exec(sheet.querySelector<HTMLImageElement>('.spin-badge img')!.src)![1]);
+    expect(shown()).toBe(6);
+    expect(within(sheet).queryByRole('slider')).toBeNull();
+    for (const [name, step] of [['Gold II', 7], ['Gold I', 8], ['Gold III', 6]] as const) {
+      await user.click(within(sheet).getByRole('button', { name }));
+      expect(shown()).toBe(step);
+      expect(within(sheet).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    }
+    await user.keyboard('{Escape}');
+    // le palier où j'en suis s'ouvre sur ma division, la licorne n'en a pas
+    const mine = (await region('My grade')).querySelector('b')!.textContent!;
+    await user.click(screen.getByRole('button', { name: mine.split(' ')[0] }));
+    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: mine })).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Unicorn' }));
+    expect((await screen.findByRole('dialog', { name: 'Unicorn' })).querySelector('.badge-steps')).toBeNull();
+  });
   it('se retrouve sur l’accueil, la fiche de l’exo et la fin de séance', async () => {
     const repo = await setup({ weight: 80, scale: 'men' });
     const v = mount(repo);

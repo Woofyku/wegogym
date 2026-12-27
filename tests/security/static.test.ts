@@ -43,8 +43,8 @@ describe('analyse statique du code source', () => {
 
   it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
-      // seule exception : le lecteur 3D lit les fichiers de modèles livrés avec l'appli (voir le test suivant)
-      if ([join('player', 'asset.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts'), join('data', 'friends-server.ts')].includes(relative(SRC, f))) continue;
+      // exceptions : les fichiers 3D livrés avec l'appli (voir les deux tests suivants) et les services vérifiés plus bas
+      if ([join('player', 'asset.ts'), join('badge', 'file.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts'), join('data', 'friends-server.ts')].includes(relative(SRC, f))) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
@@ -57,6 +57,11 @@ describe('analyse statique du code source', () => {
     const uses = all.filter((f) => /new ExercisePlayer\(/.test(readFileSync(f, 'utf8')));
     expect(uses.map((f) => relative(SRC, f))).toEqual([join('ui', 'lib', 'player.ts')]);
     expect(readFileSync(uses[0]!, 'utf8')).toContain('data: `${import.meta.env.BASE_URL}models`');
+  });
+
+  it('les badges 3D ne lisent qu’un fichier de l’appli', () => {
+    const code = readFileSync(join(SRC, 'badge', 'file.ts'), 'utf8');
+    expect(code.match(/\bfetch\s*\([^)]*\)/g)).toEqual(['fetch(`${import.meta.env.BASE_URL}badges/models.bin`)']);
   });
 
   it('aucune URL externe codée en dur dans le code applicatif', () => {

@@ -26,6 +26,6 @@ Langue (français / anglais) et apparence (claire / nuit / comme le téléphone)
 
 Masque de cheval des modèles 3D : `node scripts/build-horse.mjs`, à relancer après `scripts/build-models.mjs` (qui vide `public/models`), puis refaire les vignettes.
 
-Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (rendu 3D, Python avec `pip install bpy`).
+Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (géométrie que l'appli fait tourner et images fixes, Python avec `pip install bpy` ; `--models` pour la géométrie seule).
 
 Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs` (Chromium requis, variable `CHROMIUM`).

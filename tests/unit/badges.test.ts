@@ -9,8 +9,8 @@ const steps = Array.from({ length: LAST_STEP + 1 }, (_, i) => i);
 const SIDES = [176, 512];
 
 describe('badges des grades', () => {
-  it('une image par marche et par taille, rien d’autre', () => {
-    expect(readdirSync(dir).sort()).toEqual(steps.flatMap((s) => SIDES.map((n) => `${s}-${n}.webp`)).sort());
+  it('une image par marche et par taille, la géométrie, rien d’autre', () => {
+    expect(readdirSync(dir).sort()).toEqual([...steps.flatMap((s) => SIDES.map((n) => `${s}-${n}.webp`)), 'models.bin'].sort());
   });
   it('des WebP carrés à fond transparent, tous différents, légers à garder hors ligne', () => {
     const seen = new Set<string>();

@@ -69,7 +69,7 @@ export default defineConfig({
               options: { cacheName: 'models-v1', cacheableResponse: { statuses: [200] } },
             },
           ],
-          globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}'],
+          globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}', 'badges/models.bin'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\/models\//],
           cleanupOutdatedCaches: true,
