@@ -7,7 +7,7 @@ import { nowISO, todayISO, uid } from './time';
 
 /** Démarre une séance (`past` : jour d'une séance oubliée, à remplir après coup) à partir d'une playlist, ou revient à celle déjà en cours. false si la playlist est vide. */
 export function useStartWorkout(): (playlistId: string, replace?: boolean, slotIds?: readonly string[], past?: string) => Promise<boolean> {
-  const { data, history, active, commitSession, toast } = useStore();
+  const { data, history, active, gym, local, commitSession, toast } = useStore();
   return async (playlistId, replace = false, slotIds, past) => {
     if (active && past) {
       toast(t('Finish or cancel the workout in progress first.'), true);
@@ -20,7 +20,7 @@ export function useStartWorkout(): (playlistId: string, replace?: boolean, slotI
     const whole = data.playlists.find((p) => p.id === playlistId);
     if (!whole) return false;
     const playlist = slotIds ? onlySlots(whole, slotIds) : whole; // séance courte
-    const s = startSession({ playlist, exercises: data.exercises, history, date: past ?? todayISO(), id: uid('ses'), now: past ? null : nowISO() });
+    const s = startSession({ playlist, exercises: local.exercises, history: local.sessions, date: past ?? todayISO(), id: uid('ses'), now: past ? null : nowISO(), gym: gym.id });
     if (s.exercises.length === 0) {
       toast(t('This playlist has no exercises yet.'), true);
       return false;

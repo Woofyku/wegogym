@@ -177,3 +177,27 @@ export function lastHeavySets(sessions: readonly Session[], exerciseId: string, 
   }
   return null;
 }
+
+/** La meilleure série de travail de chaque exo : la plus lourde, puis celle qui a le plus de reps. */
+export function topSets(sessions: readonly Session[]): Map<string, SetEntry> {
+  const top = new Map<string, SetEntry>();
+  for (const s of sessions) for (const e of s.exercises) for (const x of e.sets) {
+    if (x.kind !== 'work' || (x.reps === null && x.weight === null) || x.reps === 0) continue;
+    const t = top.get(e.exerciseId);
+    const more = !t || (x.weight ?? 0) > (t.weight ?? 0) || ((x.weight ?? 0) === (t.weight ?? 0) && (x.reps ?? 0) > (t.reps ?? 0));
+    if (more) top.set(e.exerciseId, x);
+  }
+  return top;
+}
+
+/** Les muscles tels qu'on les cherche : un groupe, puis son détail. */
+export const MUSCLE_GROUPS = {
+  back: ['lats', 'upper_back', 'traps', 'lower_back'],
+  chest: ['chest'],
+  shoulders: ['front_delts', 'side_delts', 'rear_delts'],
+  arms: ['biceps', 'triceps', 'forearms'],
+  legs: ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves'],
+  core: ['abs'],
+} as const satisfies Record<string, readonly Muscle[]>;
+export type MuscleGroup = keyof typeof MUSCLE_GROUPS;
+export const MUSCLE_GROUP_LABEL = { back: 'Back', chest: 'Chest', shoulders: 'Shoulders', arms: 'Arms', legs: 'Legs', core: 'Core' } as const satisfies Record<MuscleGroup, string>;

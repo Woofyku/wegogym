@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { importNotebooks, noViolation, watchNetwork } from './helpers';
+import { importNotebooks, noViolation, typeSet, watchNetwork } from './helpers';
 
 const dress = async (page: Page, ...names: string[]) => {
   await page.goto('/#/outfit');
@@ -42,7 +42,7 @@ test.describe('mon personnage', () => {
   test('le bouton posé sur un exo en 3D ouvre l’éditeur', async ({ page }) => {
     await importNotebooks(page);
     await page.goto('/#/exercises/lib-bench-press');
-    await page.locator('.model').getByRole('link', { name: 'My character' }).click({ timeout: 20_000 });
+    await page.locator('.studio').getByRole('link', { name: 'My character' }).click({ timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'My character' })).toBeVisible();
   });
 });
@@ -66,11 +66,8 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
     await sheet.getByLabel('Date').fill(today!);
     await sheet.getByRole('button', { name: list }).click();
     await expect(page.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Add set' }).click();
-    await page.getByRole('button', { name: 'Work set' }).click();
-    await page.getByLabel('Set 1 reps').fill('10');
-    await page.getByLabel('Set 1 weight in kilograms').fill('40');
-    await page.getByRole('button', { name: 'Save Set 1' }).click();
+    await typeSet(page, '10', '40');
+    await page.getByRole('button', { name: 'Log 10 × 40' }).click();
     await expect(page.getByRole('button', { name: 'Add 15 seconds' })).toHaveCount(0); // pas de repos à chronométrer
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: /finish/i }).first().click();
@@ -83,22 +80,24 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
 
     await page.goto('/#/');
     await expect(page.getByText('Last workout')).toBeVisible();
+    await noViolation(page, 'accueil');
+    await page.goto('/#/week');
     await page.getByRole('region', { name: 'Muscles this week' }).scrollIntoViewIfNeeded();
     await expect(page.locator('.body-map.ready')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.body-map')).toHaveAttribute('aria-label', /1 session/);
-    await noViolation(page, 'accueil');
+    await noViolation(page, 'semaine');
     expect(net.external).toEqual([]);
     expect(net.errors).toEqual([]);
   });
 });
 
-test('aucun écran ne finit sous la barre du bas, et le haut du téléphone est bleu nuit sur l’accueil seulement', async ({ page }) => {
+test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await importNotebooks(page);
   const screens = ['', 'playlists', 'exercises', 'exercises/lib-bench-press', 'history', 'month', 'week', 'year', 'runs', 'home', 'outfit', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend/casse', 'profile', 'profile/edit'];
   for (const s of screens) {
     await page.goto(`/#/${s}`);
-    await expect(page.locator('.screen')).toBeVisible();
+    await expect(page.locator('.screen, .session').first()).toBeVisible();
     await page.waitForTimeout(150);
     const hidden = await page.evaluate(() => {
       window.scrollTo(0, 1e6);
@@ -108,6 +107,6 @@ test('aucun écran ne finit sous la barre du bas, et le haut du téléphone est 
         .map((e) => e.textContent!.slice(0, 40));
     });
     expect(hidden, `bas de #/${s}`).toEqual([]);
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toMatch(s === '' ? /^#141a45$/ : /^#fff(fff)?$/);
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toMatch(s === '' || s.startsWith('exercises/') ? /^#e3e7ed$/ : /^#fff(fff)?$/);
   }
 });

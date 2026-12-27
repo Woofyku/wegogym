@@ -1,21 +1,20 @@
 import { t, tn } from '../../i18n';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { decodeCard, findPayload } from '../../data/friend-link';
 import { friendsUrl, leaveFriends, newSecret } from '../../data/friends-server';
 import { addFriendTo, leaderboard, myCard, receive, withFriend, type Board, type Card, type Friend } from '../../domain/friends';
-import { RANK_GROUP_LABEL, RANK_GROUPS, stepOf } from '../../domain/rank';
+import { muscleSteps, RANK_MUSCLES } from '../../domain/rank';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { Avatar, MyAvatar } from '../Avatar';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { NameSheet, SharedWorkout, ShareSheet, tonnes } from '../Friends';
 import { Icon } from '../icons';
 import { dayMonth, nowISO, todayISO, toISODate } from '../lib/time';
-import { gradeName, RankBadge, useRank } from '../Rank';
+import { BadgeStrip, gradeName, muscleName, RankBadge, useRank } from '../Rank';
 import { go, href } from '../router';
 import { useStore } from '../store';
 
-const BOARDS: readonly Board[] = ['grade', 'week'];
-const BOARD_LABEL = { grade: 'Grade', week: 'This week' } as const satisfies Record<Board, string>;
+const BOARDS: readonly Board[] = [...RANK_MUSCLES, 'week'];
 
 function useMyCard(): Card {
   const { data, history } = useStore();
@@ -28,7 +27,7 @@ function useMyCard(): Card {
 export function FriendsScreen() {
   const { data, repo, reload, saveProfile, saveSettings, toast } = useStore();
   const me = useMyCard();
-  const [by, setBy] = useState<Board>('grade');
+  const [by, setBy] = useState<Board>('chest');
   const [sheet, setSheet] = useState<'share' | 'paste' | 'leave' | null>(null);
   const [open, setOpen] = useState<Friend | null>(null);
   const [del, setDel] = useState<Friend | null>(null);
@@ -42,19 +41,20 @@ export function FriendsScreen() {
   };
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><BackButton to={href()} /><a className="btn sm" href={href('rank')}><Icon name="trophy" size={18} /> {t('My grade')}</a></div><h1 className="page-title">{t('Friends')}</h1></header>
+      <header className="top"><div className="topbar"><BackButton to={href()} /><a className="btn sm" href={href('rank')}><Icon name="trophy" size={18} /> {t('My grades')}</a></div><h1 className="page-title">{t('Friends')}</h1></header>
       <button type="button" className="btn primary big" onClick={() => setSheet('share')}><Icon name="users" size={20} /> {t('Invite a friend')}</button>
-      <div className="tabs" role="tablist">{BOARDS.map((b) => <button key={b} type="button" role="tab" aria-selected={by === b} onClick={() => setBy(b)}>{t(BOARD_LABEL[b])}</button>)}</div>
-      <ol className="card flush divided board" aria-label={t('Ranking')}>
+      <div className="tabs scroll" role="tablist">{BOARDS.map((b) => <button key={b} type="button" role="tab" aria-selected={by === b} onClick={() => setBy(b)}>{b === 'week' ? t('This week') : muscleName(b)}</button>)}</div>
+      <ol className="card flush divided standings" aria-label={t('Ranking')}>
         {board.map((c, i) => {
           const mine = c === me;
           const fresh = c.week.start === week;
+          const step = by === 'week' ? null : muscleSteps(c.steps)[by];
           const row = (
             <>
               <span className="pos">{i + 1}</span>
               {mine ? <MyAvatar size={46} /> : <Avatar url={null} name={c.name} size={46} />}
-              <span className="meta"><span className="name">{mine ? t('You|person') : c.name}</span><br /><span className="sub">{by === 'grade' ? (c.score === null ? t('No grade yet') : gradeName(stepOf(c.score))) : fresh ? tn(c.week.sessions, '{0} workout', '{0} workouts') : t('Seen on {0}', dayMonth(toISODate(new Date(c.at))))}</span></span>
-              {by === 'week' ? <b>{fresh ? tonnes(c.week.volume) : '–'}</b> : c.score !== null && <RankBadge step={stepOf(c.score)} size={48} />}
+              <span className="meta"><span className="name">{mine ? t('You|person') : c.name}</span><br /><span className="sub">{by !== 'week' ? (step === null ? t('No grade yet') : gradeName(step)) : fresh ? tn(c.week.sessions, '{0} workout', '{0} workouts') : t('Seen on {0}', dayMonth(toISODate(new Date(c.at))))}</span></span>
+              {by === 'week' ? <b>{fresh ? tonnes(c.week.volume) : '–'}</b> : step !== null && <RankBadge muscle={by} step={step} size={56} />}
               <Icon name="chevron" size={18} />
             </>
           );
@@ -91,22 +91,19 @@ export function FriendsScreen() {
 function FriendSheet({ friend, me, onClose, onRemove }: { friend: Friend; me: Card; onClose: () => void; onRemove: () => void }) {
   const { history } = useStore();
   const both = withFriend(friend.id, history);
-  const grade = (step: number | null | undefined): string => (step == null ? '–' : gradeName(step));
-  const who = (c: Card, name: string, face: ReactNode) => {
-    const step = c.score === null ? null : stepOf(c.score);
-    return <span className="who"><RankBadge step={step} size={88} /><b>{face}<span>{name}</span></b><span className="muted small">{step === null ? t('No grade yet') : gradeName(step)}</span></span>;
-  };
+  const [mine, theirs] = [muscleSteps(me.steps), muscleSteps(friend.steps)];
   return (
     <Sheet title={friend.name} onClose={onClose}>
       <div className="duel">
-        {who(me, t('You|person'), <MyAvatar size={30} />)}
+        <span className="who"><MyAvatar size={46} /><b>{t('You|person')}</b></span>
         <span className="muted small">{t('Seen on {0}', dayMonth(toISODate(new Date(friend.at))))}</span>
-        {who(friend, friend.name, <Avatar url={null} name={friend.name} size={30} />)}
+        <span className="who"><Avatar url={null} name={friend.name} size={46} /><b>{friend.name}</b></span>
       </div>
       <div className="card flush divided">
-        {RANK_GROUPS.map((g, i) => {
-          const [a, b] = [me.steps[i] ?? -1, friend.steps[i] ?? -1];
-          return <div key={g} className="versus-row"><span className={a >= 0 && a >= b ? 'ahead' : undefined}>{grade(me.steps[i])}</span><span className="muted small">{t(`${RANK_GROUP_LABEL[g]}|rank`)}</span><span className={b >= 0 && b >= a ? 'ahead' : undefined}>{grade(friend.steps[i])}</span></div>;
+        {RANK_MUSCLES.map((m) => {
+          const [a, b] = [mine[m] ?? -1, theirs[m] ?? -1];
+          const side = (step: number, ahead: boolean) => <span className={ahead ? 'ahead' : undefined}><RankBadge muscle={m} step={step < 0 ? null : step} size={56} />{step < 0 ? '–' : gradeName(step)}</span>;
+          return <div key={m} className="versus-row">{side(a, a >= 0 && a >= b)}<span className="muted small">{muscleName(m)}</span>{side(b, b >= 0 && b >= a)}</div>;
         })}
       </div>
       {both.sessions > 0 && <p className="nudge" style={{ margin: 0 }}><Icon name="users" size={18} />{[tn(both.sessions, '{0} workout together', '{0} workouts together'), both.volume > 0 ? tonnes(both.volume) : ''].filter(Boolean).join(' · ')}</p>}
@@ -167,9 +164,9 @@ export function FriendLink({ payload }: { payload: string }) {
     <div className="screen no-nav">
       <header className="top"><div className="topbar"><BackButton to={href('friends')} /></div></header>
       <section className="rank-hero" aria-label={card.name}>
-        <RankBadge step={card.score === null ? null : stepOf(card.score)} size={176} />
+        <Avatar url={null} name={card.name} size={112} />
         <h1>{card.name}</h1>
-        <span className="muted">{card.score === null ? t('No grade yet') : gradeName(stepOf(card.score))}</span>
+        {card.steps.some((x) => x !== null) ? <BadgeStrip steps={card.steps} size={60} /> : <span className="muted">{t('No grade yet')}</span>}
       </section>
       {card.session && <SharedWorkout s={card.session} />}
       {same && <label className="card toggle"><span>{t('We trained together')}<br /><span className="muted small">{same.title}</span></span><input type="checkbox" checked={joined} onChange={(e) => setThere(e.target.checked)} /></label>}

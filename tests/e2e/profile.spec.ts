@@ -36,7 +36,7 @@ test('profil : photo cadrée, enregistré, gardé hors ligne ; ni lieu caché ni
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Woofy' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'My grade' })).toBeVisible();
+  await expect(page.locator('.my-badges a')).toHaveCount(5);
   await noViolation(page, 'profil rempli');
 
   const kept = () => page.locator('.profile-id .avatar img').evaluate(async (i: HTMLImageElement) => {

@@ -26,7 +26,7 @@ describe('accueil', () => {
     await user.click(screen.getByRole('button', { name: 'Tuesday' }));
     await user.click(screen.getByRole('button', { name: 'Thursday' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByText(/of 2 sessions/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('region', { name: 'This week' })).toHaveTextContent('0/2'));
     expect((await repo.getPlan()).defaultDays).toEqual([1, 3]);
   });
 });
@@ -35,7 +35,8 @@ describe('exercices', () => {
   it('la recherche ignore les « 3x12 », les accents et la casse', async () => {
     const user = userEvent.setup();
     mount(await seededRepo(), '#/exercises');
-    const box = await screen.findByRole('searchbox', { name: /search exercises/i });
+    await user.click(await screen.findByRole('button', { name: 'Search exercises' }));
+    const box = await screen.findByRole('searchbox', { name: 'Search' });
     await user.type(box, 'ARNOLD  press 3x12');
     const list = await screen.findAllByRole('link', { name: /arnold press/i });
     expect(list.length).toBeGreaterThan(0);
@@ -135,7 +136,7 @@ describe('historique', () => {
     await user.click(chips[1]!);
     expect(chips[1]).toHaveAttribute('aria-pressed', 'true');
     await user.click(chips[0]!);
-    const links = document.querySelectorAll('a.list-row');
+    const links = document.querySelectorAll('.lines a.line');
     expect(links.length).toBeGreaterThan(0);
     await user.click(links[0] as HTMLElement);
     expect(await screen.findByLabelText('Recap')).toBeInTheDocument();

@@ -31,6 +31,8 @@ export interface StartInput {
   now: string | null;
   /** Alternative choisie par créneau : { slotId: exerciseId }. */
   choices?: Record<string, string>;
+  /** Salle où l'on s'entraîne. */
+  gym?: string;
 }
 
 /** Dernier réglage (hauteur de poulie, siège…) utilisé pour cet exo. */
@@ -91,6 +93,7 @@ export function startSession(input: StartInput): Session {
     // séance ajoutée après coup : l'heure n'est pas connue, donc pas de durée
     startedAt: input.now,
     endedAt: null,
+    ...(input.gym && { gym: input.gym }),
   };
 }
 

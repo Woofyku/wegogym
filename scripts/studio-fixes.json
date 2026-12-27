@@ -1,0 +1,6 @@
+{
+  "selectorized-overhead-press-machine": {"yaw": 15, "pitch": 10},
+  "dumbbell-seated-overhead-press": {"yaw": 330, "pitch": 6},
+  "machine-back-extension": {"yaw": 240, "pitch": 14},
+  "dumbbell-step-up-low": {"yaw": 330, "pitch": 6, "height": 1.5, "dy": 0.12}
+}

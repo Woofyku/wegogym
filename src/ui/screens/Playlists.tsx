@@ -1,4 +1,4 @@
-import { t, type Key } from '../../i18n';
+import { t } from '../../i18n';
 import { useState } from 'react';
 import { muscleLabel } from '../../domain/format';
 import {
@@ -20,7 +20,7 @@ import {
   slotReference,
   type EditResult,
 } from '../../domain/playlist-editor';
-import { ALL_MUSCLES } from '../../domain/stats';
+import { MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../../domain/stats';
 import type { Muscle, Playlist, PlaylistColor } from '../../domain/types';
 import { CancelWorkout } from '../CancelWorkout';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, Sheet } from '../components';
@@ -34,15 +34,6 @@ import { ShortWorkoutSheet } from '../ShortWorkout';
 import { useStartWorkout } from '../lib/start';
 import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
-
-const MUSCLE_GROUPS: [Key, Muscle[]][] = [
-  ['Chest|muscle', ['chest']],
-  ['Back|muscle', ['lats', 'upper_back', 'traps', 'lower_back']],
-  ['Shoulders|muscle', ['front_delts', 'side_delts', 'rear_delts']],
-  ['Arms|muscle', ['biceps', 'triceps', 'forearms']],
-  ['Legs|muscle', ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves']],
-  ['Core|muscle', ['abs']],
-];
 
 export function Playlists() {
   const { data, repo, reload, toast } = useStore();
@@ -68,15 +59,15 @@ export function Playlists() {
   };
   return (
     <div className="screen">
-      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => { setColor(null); setName(''); }}><Icon name="plus" size={16} /> {t('New')}</button></div></header>
+      <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => { setColor(null); setName(''); }}><Icon name="plus" size={16} /> {t('New|playlist')}</button></div></header>
       {data.playlists.length === 0 && <Empty>{t('No playlist yet. Create one, or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>}
-      <div className="stack">
+      <div className="lines">
         {data.playlists.map((p) => (
-          <div key={p.id} className="card row between playlist">
+          <div key={p.id} className="line playlist">
             <Plate color={p.color} />
             <a href={href('playlists', p.id)} style={{ flex: 1, textDecoration: 'none', color: 'inherit', minWidth: 0 }}>
-              <h2 style={{ fontSize: 24 }}>{p.name}</h2>
-              <div className="muted small" style={{ marginTop: 2 }}>{playlistMuscles(p, data.exercises).map(muscleLabel).join(' · ') || t('{0} exercises', p.slots.length)}</div>
+              <h2>{p.name}</h2>
+              <div className="muted small">{playlistMuscles(p, data.exercises).map(muscleLabel).join(' · ') || t('{0} exercises', p.slots.length)}</div>
             </a>
             <button type="button" className="icon-btn plain" aria-label={t('Actions for {0}', p.name)} onClick={() => setMenu(p)}><Icon name="dots" /></button>
           </div>
@@ -145,7 +136,7 @@ export function PlaylistEditor({ id }: { id: string }) {
       </div>
       </header>
 
-      <div className="card flush divided slots" ref={drag.list}>
+      <div className="lines slots" ref={drag.list}>
         {p.slots.length === 0 && <Empty>{t('No exercises yet.')}</Empty>}
         {p.slots.map((s, i) => {
           const main = byId.get(s.exerciseIds[0]!);
@@ -155,7 +146,7 @@ export function PlaylistEditor({ id }: { id: string }) {
               <div className="row">
                 <span className="slot-num">{i + 1}</span>
                 {main && <ExerciseImage ex={main} />}
-                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? t('Unknown exercise')}{s.supersetWithPrevious && <span className="chip" style={{ marginLeft: 8, minHeight: 22, padding: '0 8px', fontSize: 11 }}>{t('Superset')}</span>}</a>
+                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? t('Unknown exercise')}{s.supersetWithPrevious && <><br /><span className="sub">{t('Superset')}</span></>}</a>
                 <button type="button" className="icon-btn plain" aria-label={t('Actions for {0}', main?.name ?? t('exercise'))} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
               </div>
               {main && slotReference(s, main.id) && <div className="alt-row"><b>{t('Ref')}</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}
@@ -166,7 +157,7 @@ export function PlaylistEditor({ id }: { id: string }) {
           );
         })}
       </div>
-      <button type="button" className="btn big" onClick={() => setSheet('picker')} style={{ borderStyle: 'dashed' }}><Icon name="plus" size={20} /> {t('Add exercise')}</button>
+      <button type="button" className="btn big" onClick={() => setSheet('picker')}><Icon name="plus" size={20} /> {t('Add exercise')}</button>
       <button type="button" className="btn primary big" onClick={() => void launch(p.id)} disabled={p.slots.length === 0}><Icon name="play" size={18} /> {active ? t('Resume current workout') : t('Start this workout')}</button>
       {!active && p.slots.length > 1 && <button type="button" className="btn big" onClick={() => setShort(true)}><Icon name="timer" size={18} /> {t('Short workout')}</button>}
       {short && <ShortWorkoutSheet playlist={p} onClose={() => setShort(false)} />}
@@ -235,10 +226,10 @@ function MusclesSheet({ current, automatic, onClose, onSave }: { current: Muscle
   const toggle = (m: Muscle) => setSel((x) => (x.includes(m) ? x.filter((y) => y !== m) : [...x, m]));
   return (
     <Sheet title={t('Muscles')} onClose={onClose}>
-      {MUSCLE_GROUPS.map(([g, ms]) => (
+      {(Object.keys(MUSCLE_GROUPS) as MuscleGroup[]).map((g) => (
         <div key={g} className="stack" style={{ gap: 8 }}>
-          <span className="eyebrow">{t(g)}</span>
-          <div className="chips">{ms.filter((m) => ALL_MUSCLES.includes(m)).map((m) => <button key={m} type="button" className={`chip${sel.includes(m) ? ' on' : ' outline'}`} aria-pressed={sel.includes(m)} onClick={() => toggle(m)}>{muscleLabel(m)}</button>)}</div>
+          <span className="eyebrow">{t(`${MUSCLE_GROUP_LABEL[g]}|muscle`)}</span>
+          <div className="chips">{MUSCLE_GROUPS[g].map((m) => <button key={m} type="button" className={`chip${sel.includes(m) ? ' on' : ' outline'}`} aria-pressed={sel.includes(m)} onClick={() => toggle(m)}>{muscleLabel(m)}</button>)}</div>
         </div>
       ))}
       <button type="button" className="btn primary big" onClick={() => onSave(sel)}>{t('Done')}</button>

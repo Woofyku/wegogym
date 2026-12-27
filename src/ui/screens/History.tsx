@@ -7,7 +7,7 @@ import { addDays } from '../../domain/planning';
 import type { Session } from '../../domain/types';
 import { CloudReminder } from '../Cloud';
 import { WeekBars } from '../Chart';
-import { BackButton, ConfirmSheet, Empty, RepsWeight, Sheet, visibleNote } from '../components';
+import { BackButton, ConfirmSheet, Empty, ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
 import { Icon } from '../icons';
 import { PastWorkoutSheet } from '../PastWorkout';
 import { PartnersSheet, ShareSheet, TogetherCard, withNames } from '../Friends';
@@ -54,8 +54,8 @@ export function History() {
             <button type="button" className={`chip${pl === 'all' ? ' on' : ' outline'}`} aria-pressed={pl === 'all'} onClick={() => setPl('all')}>{t('All')}</button>
             {data.playlists.map((p) => <button key={p.id} type="button" className={`chip${pl === p.id ? ' on' : ' outline'}`} aria-pressed={pl === p.id} onClick={() => setPl(p.id)}><Plate color={p.color} />{p.name}</button>)}
           </div>
-          <section className="card" aria-label={t('Weekly totals')}>
-            <div className="sep-title" style={{ marginBottom: 8 }}>{t(WEEKLY[metric])}</div>
+          <section aria-label={t('Weekly totals')}>
+            <h2 className="section-title">{t(WEEKLY[metric])}</h2>
             <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
               {(['volume', 'sessions', 'sets'] as Metric[]).map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => setMetric(m)}>{t(TAB[m])}</button>)}
             </div>
@@ -66,16 +66,16 @@ export function History() {
             </div>
           </section>
 
-          <div className="row between"><span className="sep-title">{t('Workouts')}</span>{data.playlists.length > 0 && <button type="button" className="link" onClick={() => setPast(true)}>{t('Add a past workout')}</button>}</div>
-          <div className="card flush divided">
+          <div className="section-title"><h2>{t('Workouts')}</h2>{data.playlists.length > 0 && <button type="button" className="link" onClick={() => setPast(true)}>{t('Add a past workout')}</button>}</div>
+          <div className="lines">
             {filtered.slice(0, shown).map((s) => {
               const r = recaps.get(s.id)!;
               return (
-                <a key={s.id} className="list-row" href={href('history', s.id)}>
+                <a key={s.id} className="line" href={href('history', s.id)}>
                   <PlateOf session={s} />
-                  <span className="meta">
-                    <span className="eyebrow">{s.date ? longDay(s.date) : t('Notebook · no date')}</span><br />
-                    <span className="name" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}>{s.title}</span>
+                  <span className="grow">
+                    <b className="name">{s.title}</b><br />
+                    <span className="sub">{s.date ? longDay(s.date) : t('Notebook · no date')}</span>
                     {s.partners && <><br /><span className="sub">{withNames(s.partners.map((p) => p.name))}</span></>}
                   </span>
                   <span style={{ textAlign: 'right' }}>
@@ -83,7 +83,7 @@ export function History() {
                     {r.volume > 0 && <b>{tons(r.volume)}</b>}
                     {r.vsPrevious?.volumePct != null && <div className="small muted">{r.vsPrevious.volumePct > 0 ? '+' : ''}{dec(r.vsPrevious.volumePct)}%</div>}
                   </span>
-                  <Icon name="chevron" size={18} />
+                  <Icon name="chevron" size={16} />
                 </a>
               );
             })}
@@ -132,7 +132,7 @@ export function SessionDetail({ id }: { id: string }) {
       <header className="top">
       <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label={t('Delete workout')} onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
       <h1 className="page-title tagged"><PlateOf session={s} />{s.title}</h1>
-      <span className="muted" style={{ marginTop: -6 }}>{s.date ? longDay(s.date) : t('Notebook')}</span>
+      <span className="muted" style={{ marginTop: -6 }}>{[s.date ? longDay(s.date) : t('Notebook'), data.settings.gyms.list.find((g) => g.id === s.gym)?.name].filter(Boolean).join(' · ')}</span>
       <section className="stat3" style={{ textAlign: 'left' }} aria-label={t('Recap')}>
         <div><b>{r.durationMin ?? '–'}</b><span>{t('min')}</span></div>
         <div><b>{r.workSets}</b><span>{t('sets')}</span></div>
@@ -165,20 +165,23 @@ export function SessionDetail({ id }: { id: string }) {
           {r.records.filter((x) => x.kind === 'weight').map((x) => <div key={x.exerciseId} className="row"><span className="trophy"><Icon name="trophy" size={18} /></span><span>{byId.get(x.exerciseId)?.name}: <span className="wt">{dec(x.value)}</span> {t('kg')} <span className="muted small">{t('(was')} {dec(x.previous)})</span></span></div>)}
         </section>
       )}
-      {s.exercises.map((e, i) => (
-        <section key={i} className="card stack" style={{ gap: 6 }}>
-          <a href={href('exercises', e.exerciseId)} style={{ color: 'inherit', textDecoration: 'none', fontStretch: '116%', fontWeight: 800, fontSize: 20 }}>{byId.get(e.exerciseId)?.name}</a>
-          {e.setup && <span className="chip outline" style={{ alignSelf: 'flex-start' }}>{e.setup}</span>}
-          {e.sets.map((x, k) => (
-            <div key={k} className="row" style={{ fontSize: 18 }}>
-              <span className="muted" style={{ width: 22, fontWeight: 700, fontSize: 13 }}>{setPrefix(x)}</span>
-              <RepsWeight s={x} />
-              {visibleNote(x.note) && <span className="muted small">{visibleNote(x.note)}</span>}
-            </div>
-          ))}
-          {e.nextTime && <span className="nudge" style={{ fontSize: 13 }}><Icon name="note" size={16} />{e.nextTime}</span>}
-        </section>
-      ))}
+      <div className="lines done-lines">
+        {s.exercises.map((e, i) => {
+          const ex = byId.get(e.exerciseId);
+          return (
+            <section key={i} className="line" aria-label={ex?.name}>
+              {ex && <ExerciseImage ex={ex} />}
+              <div className="grow">
+                <a href={href('exercises', e.exerciseId)}>{ex?.name}</a>{e.setup && <span className="sub"> {e.setup}</span>}
+                <div className="done-sets">
+                  {e.sets.map((x, k) => <span key={k}>{setPrefix(x) && <span className="sub">{setPrefix(x)} </span>}<RepsWeight s={x} />{visibleNote(x.note) && <span className="sub"> {visibleNote(x.note)}</span>}</span>)}
+                </div>
+                {e.nextTime && <span className="sub next-note"><Icon name="note" size={14} /> {e.nextTime}</span>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
       {s.notes.map((n, i) => <p key={i} className="card muted" style={{ margin: 0 }}>{n}</p>)}
       {del && <ConfirmSheet title={t('Delete this workout?')} text={t('It disappears from your history and your statistics.')} confirm={t('Delete workout')} onClose={() => setDel(false)} onConfirm={async () => { await repo.deleteSession(s.id); await reload(); toast(t('Workout deleted')); go('history'); }} />}
       {sheet === 'partners' && <PartnersSheet session={s} onClose={() => setSheet(null)} />}

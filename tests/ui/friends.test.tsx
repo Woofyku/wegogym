@@ -53,33 +53,37 @@ describe('mon grade', () => {
   it('demande le barème et le poids, puis montre le grade ; le poids est noté dans les mesures', async () => {
     const repo = await setup();
     mount(repo, '#/rank');
-    await user.click(await screen.findByRole('button', { name: 'See my grade' }));
+    await user.click(await screen.findByRole('button', { name: 'See my grades' }));
     expect(await screen.findByText('Choose a scale.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Women' }));
     await user.type(screen.getByLabelText('Body weight in kilograms'), '5');
-    await user.click(screen.getByRole('button', { name: 'See my grade' }));
+    await user.click(screen.getByRole('button', { name: 'See my grades' }));
     expect(await screen.findByText('Weight must be between 20 and 400 kg.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Body weight in kilograms'), '8,5');
-    await user.click(screen.getByRole('button', { name: 'See my grade' }));
-    expect(within(await region('My grade')).getByText(/^(Bronze|Silver|Gold|Platinum|Diamond) I+$/, { selector: 'b' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'See my grades' }));
+    expect(within(await region('Chest')).getByText(/^((Bronze|Silver|Gold|Platinum|Diamond) I+|Unicorn)$/, { selector: 'b' })).toBeInTheDocument();
     expect((await repo.listBody())[0]).toMatchObject({ date: TODAY, weightKg: 58.5 });
     expect((await repo.getProfile())!.scale).toBe('women');
-    // le groupe travaillé porte l'exo qui le note, les autres disent quoi faire
-    expect(screen.getByRole('link', { name: /Chest.*Bench press/ })).toHaveAttribute('href', `#/exercises/${BENCH}`);
-    expect(screen.getByText(/^Squat, /)).toBeInTheDocument();
+    // le muscle travaillé s'ouvre tout seul, avec l'exo qui le note
+    expect(screen.getByRole('button', { name: 'Chest' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: /^Bench press/ })).toHaveAttribute('href', `#/exercises/${BENCH}`);
     // l'image suit le grade ; un muscle sans grade n'en a pas
-    const shown = gradeName(Number(/badges\/(\d+)-/.exec((await region('My grade')).querySelector('img')!.src)![1]));
-    expect((await region('My grade')).querySelector('b')).toHaveTextContent(shown);
-    expect(document.querySelectorAll('.list-row .rank-badge.none').length).toBeGreaterThan(0);
-    const before = (await region('My grade')).textContent;
+    const shown = gradeName(Number(/badges\/chest-(\d+)-/.exec((await region('Chest')).querySelector('img')!.src)![1]));
+    expect((await region('Chest')).querySelector('b')).toHaveTextContent(shown);
+    expect(document.querySelectorAll('.my-badges .rank-badge.none')).toHaveLength(4);
+    const before = (await region('Chest')).textContent;
     await user.click(screen.getByRole('button', { name: 'Men' }));
-    await waitFor(async () => expect((await region('My grade')).textContent).not.toBe(before));
+    await waitFor(async () => expect((await region('Chest')).textContent).not.toBe(before));
+    // un muscle jamais noté dit quoi faire
+    await user.click(screen.getByRole('button', { name: 'Legs' }));
+    expect(await region('Legs')).toHaveTextContent('No grade yet');
+    expect(screen.getByRole('link', { name: 'Squat' })).toBeInTheDocument();
   });
   it('un palier touché montre ses trois badges, du III au I ; sans 3D, l’image fixe reste', async () => {
     mount(await setup({ weight: 80, scale: 'men' }), '#/rank');
     await user.click(await screen.findByRole('button', { name: 'Gold' }));
     const sheet = await screen.findByRole('dialog', { name: 'Gold' });
-    const shown = () => Number(/badges\/(\d+)-/.exec(sheet.querySelector<HTMLImageElement>('.spin-badge img')!.src)![1]);
+    const shown = () => Number(/badges\/chest-(\d+)-/.exec(sheet.querySelector<HTMLImageElement>('.spin-badge img')!.src)![1]);
     expect(shown()).toBe(6);
     expect(within(sheet).queryByRole('slider')).toBeNull();
     for (const [name, step] of [['Gold II', 7], ['Gold I', 8], ['Gold III', 6]] as const) {
@@ -89,7 +93,7 @@ describe('mon grade', () => {
     }
     await user.keyboard('{Escape}');
     // le palier où j'en suis s'ouvre sur ma division, la licorne n'en a pas
-    const mine = (await region('My grade')).querySelector('b')!.textContent!;
+    const mine = (await region('Chest')).querySelector('b')!.textContent!;
     await user.click(screen.getByRole('button', { name: mine.split(' ')[0] }));
     expect(within(await screen.findByRole('dialog')).getByRole('button', { name: mine })).toHaveAttribute('aria-pressed', 'true');
     await user.keyboard('{Escape}');
@@ -99,23 +103,26 @@ describe('mon grade', () => {
   it('se retrouve sur l’accueil, la fiche de l’exo et la fin de séance', async () => {
     const repo = await setup({ weight: 80, scale: 'men' });
     const v = mount(repo);
-    expect(await screen.findByRole('link', { name: /Bronze|Silver/ })).toHaveAttribute('href', '#/rank');
+    const mine = await region('My grades');
+    expect(within(mine).getAllByRole('link').slice(1).map((a) => [a.getAttribute('href'), a.textContent])).toEqual([
+      ['#/rank/chest', 'ChestPlatinum III'], ['#/rank/back', 'Back–'], ['#/rank/shoulders', 'Shoulders–'], ['#/rank/arms', 'Arms–'], ['#/rank/legs', 'Legs–'],
+    ]);
     v.unmount();
     const w = mount(repo, `#/exercises/${BENCH}`);
     expect(await screen.findByRole('link', { name: 'Grade' })).toHaveTextContent(/^Platinum III\d+(\.5)? kg to Platinum II$/);
     w.unmount();
     const x = mount(repo, '#/history/new');
-    expect(await region('New grades')).toHaveTextContent(/Bench pressPlatinum III \(was Silver I+\)/);
+    expect(await region('New grades')).toHaveTextContent(/ChestPlatinum III \(was Silver I+\)Bench pressPlatinum III \(was Silver I+\)/);
     x.unmount();
     setLang('fr');
     await repo.setSetting('language', 'fr');
     mount(repo, '#/rank');
-    expect(await screen.findByText('Pectoraux')).toBeInTheDocument();
+    expect(await region('Pecs')).toHaveTextContent(/^Platine III/);
   });
   it('sans barème choisi, l’accueil propose de le découvrir et rien d’autre ne change', async () => {
     const repo = await setup({ weight: 80 });
     const v = mount(repo);
-    expect(await screen.findByRole('link', { name: 'Find out my grade' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Find out my grades' })).toBeInTheDocument();
     v.unmount();
     mount(repo, '#/history/new');
     await screen.findByRole('button', { name: 'With someone' });
@@ -183,7 +190,7 @@ describe('partager', () => {
     await user.click(screen.getByRole('button', { name: 'Send the link' }));
     await waitFor(() => expect(share).toHaveBeenCalledOnce());
     const { text, url } = share.mock.calls[0]![0];
-    expect(text).toMatch(/^Push · 60 min · 2 sets · 0\.5 t\nMy grade: /);
+    expect(text).toMatch(/^Push · 60 min · 2 sets · 0\.5 t\nMy grades: Chest Platinum III/);
     const card = (await decodeCard(findPayload(url!)!))!;
     expect(card).toMatchObject({ name: 'Wolf', session: { title: 'Push', date: '2026-06-02' }, week: { start: '2026-06-08', sessions: 1 } });
     expect(card.id).toBe((await repo.getProfile())!.id);

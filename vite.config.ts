@@ -35,7 +35,7 @@ export default defineConfig({
           display: 'standalone',
           orientation: 'portrait',
           background_color: '#FFFFFF',
-          theme_color: '#141A45',
+          theme_color: '#e3e7ed',
           // appui long sur l'icône (Android)
           shortcuts: [
             { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
@@ -59,8 +59,8 @@ export default defineConfig({
           // sans ces deux lignes, une nouvelle version reste en attente derrière l'ancienne (injectRegister: false ne les ajoute pas)
           skipWaiting: true,
           clientsClaim: true,
-          // les modèles 3D sont gardés au fur et à mesure qu'on les ouvre, pas tous à l'installation (22 Mo)
-          globIgnores: ['models/**', 'share-target.js'],
+          // les modèles 3D, les zooms et les grands badges sont gardés au fur et à mesure qu'on les ouvre, pas tous à l'installation
+          globIgnores: ['models/**', 'exercises/studio/**', 'badges/*-512.webp', 'share-target.js'],
           importScripts: ['share-target.js'],
           runtimeCaching: [
             {
@@ -68,10 +68,15 @@ export default defineConfig({
               handler: 'CacheFirst',
               options: { cacheName: 'models-v1', cacheableResponse: { statuses: [200] } },
             },
+            {
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(exercises\/studio\/|badges\/[^/]+(-512\.webp|\.bin)$)/.test(url.pathname),
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'images-v1', cacheableResponse: { statuses: [200] } },
+            },
           ],
-          globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}', 'badges/models.bin'],
+          globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}'],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/models\//],
+          navigateFallbackDenylist: [/\/models\//, /\/badges\//],
           cleanupOutdatedCaches: true,
         },
       }),

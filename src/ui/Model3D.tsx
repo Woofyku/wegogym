@@ -1,13 +1,12 @@
 import { t } from '../i18n';
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { coverColors, outfitKey, type Outfit } from '../domain/outfit';
-import { muscleOver } from '../domain/palette';
-import type { Exercise } from '../domain/types';
-import type { ExercisePlayer } from '../player';
-import { ExerciseImage, exerciseImageUrl, exerciseModel } from './components';
-import { Icon } from './icons';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { coverColors, isPlain, outfitKey, type Outfit } from '../domain/outfit';
+import { MIDNIGHT, muscleOver } from '../domain/palette';
+import { muscleLabel } from '../domain/format';
+import type { Exercise, Muscle } from '../domain/types';
+import type { ExercisePlayer, Framing } from '../player';
+import { ExerciseImage, exerciseModel, studioImageUrl, studioView } from './components';
 import { can3D, openPlayer } from './lib/player';
-import { href } from './router';
 import { useStore } from './store';
 
 const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +16,7 @@ const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matc
  * Tant qu'il n'est pas prêt (ou s'il ne peut pas l'être : pas de WebGL, jamais ouvert avant de passer
  * hors ligne…), `ready` reste faux et la vignette reste affichée ; `failed` dit qu'il ne viendra pas.
  */
-function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: string; shares: readonly number[] } | null, { turn, outfit, back = false, off = false }: { turn: boolean; outfit: Outfit; back?: boolean; off?: boolean }) {
+function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: string; shares: readonly number[] } | null, { turn, outfit, back = false, off = false, framing, onDraw }: { turn: boolean; outfit: Outfit; back?: boolean; off?: boolean; framing?: Framing; onDraw?: () => void }) {
   const player = useRef<ExercisePlayer | null>(null);
   const [state, setState] = useState<'wait' | 'ready' | 'failed'>('wait');
   const [playing, setPlaying] = useState(true);
@@ -27,6 +26,8 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
   const accent = muscleOver(palette, coverColors(outfit));
   const latest = useRef({ outfit, accent });
   latest.current = { outfit, accent };
+  const drawn = useRef(onDraw);
+  drawn.current = onDraw;
 
   useEffect(() => {
     setState('wait');
@@ -35,7 +36,7 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
     let live = true;
     let dispose = () => {};
     // chargé à part : le reste de l'appli n'attend pas la 3D
-    void openPlayer(canvas.current, { turn, back, ...latest.current })
+    void openPlayer(canvas.current, { turn, back, framing, onDraw: () => drawn.current?.(), ...latest.current })
       .then(async (p) => {
         dispose = () => p.dispose();
         if (!live || !canvas.current) return dispose();
@@ -89,20 +90,98 @@ function useSeen(box: RefObject<HTMLElement | null>): { seen: boolean; near: boo
   return { seen, near };
 }
 
-/** Mouvement de l'exo en 3D, muscles colorés selon leur part de travail ; on le tourne du doigt. */
-export function Model3D({ ex }: { ex: Exercise }) {
+/** Nom d'un muscle dans le catalogue 3D → muscle de l'appli. */
+const MUSCLE: Record<string, Muscle> = {
+  Back: 'lats', Chest: 'chest', Shoulders: 'side_delts', 'Front delts': 'front_delts', Traps: 'traps', Biceps: 'biceps', Triceps: 'triceps', Forearms: 'forearms',
+  Core: 'abs', 'Lower back': 'lower_back', Glutes: 'glutes', Quads: 'quads', Hamstrings: 'hamstrings', Calves: 'calves', Adductors: 'adductors',
+};
+
+/**
+ * Le zoom studio : l'exo en mouvement, cadré sur les muscles qui travaillent.
+ * L'image toute faite est là tout de suite, la 3D la remplace dès qu'elle est prête ; un exo créé à la main montre sa photo.
+ * `labels` : le nom des muscles, accroché à la peau.
+ */
+export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?: boolean; children?: ReactNode }) {
   const { data } = useStore();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { clip, ready, playing, toggle } = useModel(canvas, exerciseModel(ex), { turn: true, outfit: data.settings.outfit });
-  if (!clip || !exerciseImageUrl(ex)) return null;
+  const tags = useRef<HTMLDivElement>(null);
+  const own = ex.imageId !== null;
+  const model = own ? null : exerciseModel(ex);
+  const view = model && studioView(model.clip);
+  const spots = useMemo(() => (labels && view && model ? view.muscles.map(([name, at], i) => ({ name, at, share: model.shares[i] ?? 0 })).filter((m) => m.at >= 0 && m.share > 0.1 && MUSCLE[m.name]) : []), [labels, view, model?.clip]);
+  const hang = () => {
+    const box = tags.current;
+    const p = player.current;
+    if (!box || !p) return;
+    const { clientWidth: w, clientHeight: h } = box;
+    const at = spots.map((m) => p.spot(m.at));
+    // les étiquettes ne bougent pas : posées une fois de chaque côté, seul leur fil suit le muscle
+    if (!box.dataset.set) {
+      const order = at.map((s, i) => ({ i, x: (s?.x ?? 0.5) * w, y: (s?.y ?? 0.5) * h })).sort((a, b) => a.y - b.y);
+      const next = { left: 0, right: 0 };
+      const half = Math.ceil(order.length / 2);
+      const left = new Set([...order].sort((a, b) => a.x - b.x).slice(0, order.length === 1 ? (order[0]!.x < w / 2 ? 1 : 0) : half).map((o) => o.i));
+      for (const o of order) {
+        const side = left.has(o.i) ? 'left' : 'right';
+        const top = Math.max(next[side], Math.min(h * 0.86 - 32, Math.max(80, o.y - (Math.abs(o.x - w / 2) < w * 0.3 ? 8 : 64))));
+        next[side] = top + 48;
+        const tag = box.children[o.i + 1] as HTMLElement;
+        tag.style.top = `${top}px`;
+        tag.style[side] = '14px';
+      }
+      box.dataset.set = '1';
+    }
+    at.forEach((s, i) => {
+      const tag = box.children[i + 1] as HTMLElement;
+      const [line, dot] = [...box.querySelectorAll<SVGElement>(`[data-i="${i}"]`)] as [SVGElement, SVGElement];
+      const on = s?.front ?? false;
+      for (const el of [line, dot]) el.style.opacity = on ? '1' : '0';
+      if (!s) return;
+      const x = tag.offsetLeft + tag.offsetWidth / 2 < w / 2 ? tag.offsetLeft + tag.offsetWidth : tag.offsetLeft;
+      for (const [k, v] of Object.entries({ x1: x, y1: tag.offsetTop + tag.offsetHeight / 2, x2: s.x * w, y2: s.y * h })) line.setAttribute(k, String(v));
+      dot.setAttribute('cx', String(s.x * w));
+      dot.setAttribute('cy', String(s.y * h));
+    });
+  };
+  const { clip, player, ready, failed, playing, toggle } = useModel(canvas, model, { turn: false, outfit: data.settings.outfit, off: own, framing: view ? { ...view, width: 0.1 } : undefined, onDraw: spots.length > 0 ? hang : undefined });
+  const top = Math.max(0, ...spots.map((m) => m.share));
+  // à l'arrêt, rien ne se redessine : les étiquettes se posent dès qu'elles sont là
+  useLayoutEffect(() => {
+    if (ready) hang();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, spots]);
   return (
-    <div className={`model${ready ? ' ready' : ''}`}>
-      <ExerciseImage ex={{ ...ex, imageId: null }} className="poster" alt={t('{0} illustration', ex.name)} />
-      <canvas key={clip} ref={canvas} aria-hidden="true" />
-      {ready && <a className="icon-btn wear" href={href('outfit')} aria-label={t('My character')}><Icon name="shirt" size={18} /></a>}
-      {ready && <button type="button" className="icon-btn" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle}><Icon name={playing ? 'pause' : 'play'} size={18} /></button>}
+    <div className={`studio${ready ? ' ready' : ''}${view ? '' : ' plain'}`}>
+      <div className="lens">
+        {own || !model ? <ExerciseImage ex={ex} className="poster" /> : <StudioPoster ex={ex} clip={model.clip} lost={failed} />}
+        {clip && <canvas key={clip} ref={canvas} aria-hidden="true" />}
+        {ready && spots.length > 0 && (
+          <div className="tags" ref={tags}>
+            <svg aria-hidden="true">{spots.map((m, i) => <g key={m.name} className={m.share === top ? 'main' : ''}><line data-i={i} /><circle data-i={i} r="5" /></g>)}</svg>
+            {spots.map((m) => <span key={m.name} className={m.share === top ? 'main' : ''}>{m.name === 'Shoulders' ? t('Shoulders|muscle') : muscleLabel(MUSCLE[m.name]!)}</span>)}
+          </div>
+        )}
+      </div>
+      {ready && <button type="button" className="hit" aria-label={playing ? t('Pause animation') : t('Play animation')} onClick={toggle} />}
+      {children}
     </div>
   );
+}
+
+/** Le zoom sans animation (liste des exos). */
+export function StudioStill({ ex }: { ex: Exercise }) {
+  const model = exerciseModel(ex);
+  return model ? <StudioPoster ex={ex} clip={model.clip} lost /> : <ExerciseImage ex={ex} className="poster" />;
+}
+
+/** L'image du zoom. Dans une autre tenue ou un autre thème, elle ne ressemblerait pas à la figure : on attend la 3D, ou la vignette habillée si elle ne vient pas. */
+function StudioPoster({ ex, clip, lost }: { ex: Exercise; clip: string; lost: boolean }) {
+  const { outfit, palette } = useStore().data.settings;
+  const [failed, setFailed] = useState(false);
+  const same = isPlain(outfit) && muscleOver(palette, coverColors(outfit)) === MIDNIGHT.muscle;
+  if (!same && !lost) return null;
+  if (failed || !same) return <ExerciseImage ex={ex} className="poster" />;
+  return <img className="poster" src={studioImageUrl(clip)} alt="" decoding="async" onError={() => setFailed(true)} />;
 }
 
 /**

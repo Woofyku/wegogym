@@ -28,6 +28,8 @@ export interface PlayerOptions {
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
   onFrame?: (frame: number) => void
+  /** After each picture. */
+  onDraw?: () => void
   /** What the figure wears. */
   outfit?: Outfit
   /** Draw a second figure next to the first one, seen from the back. */
@@ -36,6 +38,8 @@ export interface PlayerOptions {
   turn?: boolean
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
+  /** Where to look from, instead of the framing of the clip (added by WE GO GYM, for the studio zoom). */
+  framing?: Framing
 }
 
 const FOV = 6
@@ -211,7 +215,7 @@ export class ExercisePlayer {
       wear(mask, bone.matrix, bone.spine)
       tips.push(...maskTips(mask, this.outfit.head))
     }
-    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, behind: null, camera: fitMask(clip.header.camera, tips) }
+    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
     if (this.options.back) {
       // both sides in one picture: the camera steps back to hold two figures
       this.loaded.camera = { ...clip.header.camera, width: 2 * clip.header.camera.width }
@@ -315,6 +319,19 @@ export class ExercisePlayer {
       if (Math.abs(d - 0.62) < Math.abs(depth[best]! - 0.62)) best = i
     })
     this.seek(best)
+  }
+
+  /**
+   * Where a point of the skin is on the picture, from 0 to 1, and whether it faces the viewer
+   * (added by WE GO GYM, to hang the names of the muscles).
+   */
+  spot(vertex: number): { x: number; y: number; front: boolean } | null {
+    if (!this.loaded) return null
+    const { points, normals } = this.loaded.skin
+    const at = new THREE.Vector3().fromArray(points, 3 * vertex)
+    const front = new THREE.Vector3().fromArray(normals, 3 * vertex).dot(this.camera.position.clone().sub(at).normalize()) > 0.05
+    at.project(this.camera)
+    return { x: (at.x + 1) / 2, y: (1 - at.y) / 2, front }
   }
 
   /** A square picture of the current frame, on a clear background (added by WE GO GYM, for the thumbnails). */
@@ -526,7 +543,10 @@ export class ExercisePlayer {
       if (stale) this.draw()
       if (this.running && !this.mistake && !this.move) this.controls.update(dt)
     }
-    if (this.dirty || !this.running || this.move) this.renderer.render(this.scene, this.camera)
+    if (this.dirty || !this.running || this.move) {
+      this.renderer.render(this.scene, this.camera)
+      this.options.onDraw?.()
+    }
     this.dirty = false
     if (this.loaded && (this.running || this.change || this.move)) this.wake()
     else this.last = 0

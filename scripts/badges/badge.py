@@ -1,9 +1,10 @@
-"""Les badges d'un palier, « la corne pousse » : un cheval taillé dans le métal sort d'un disque de fonte posé sur une barre.
-Trois divisions, III, II puis I : chacune garde ce que la précédente avait et ajoute quelque chose.
+"""Les badges d'un muscle et d'un palier : un culturiste à tête de cheval sort d'un disque de fonte posé sur une barre.
+Sa pose montre le muscle noté, seul à briller dans le métal du palier ; le reste du corps est sombre.
+Trois divisions, III, II puis I : chacune garde ce que la précédente avait et ajoute quelque chose, et la corne pousse à chaque marche.
 
-  badge.py <dossier> <palier 0-5> model               -> <palier>.json et <palier>.bin : la géométrie que l'appli fait tourner
-  badge.py <dossier> <palier 0-5> image <côté> <éch.>  -> <marche>.png : l'image fixe, même cadrage (cycles)
-  badge.py <dossier> <palier 0-5> look <côté> <éch.> <marche> <angles…>  -> essai
+  badge.py <dossier> <muscle> <palier 0-5> model               -> <muscle>-<palier>.json et .bin : la géométrie que l'appli fait tourner
+  badge.py <dossier> <muscle> <palier 0-5> image <côté> <éch.>  -> <muscle>-<marche>.png : l'image fixe, même cadrage (cycles)
+  badge.py <dossier> <muscle> <palier 0-5> look <côté> <éch.> <marche> <angles…>  -> essai
 
 Lancé par scripts/build-badges.mjs. Repère de Blender : x à droite, y vers le fond, z en haut ; le badge tourne autour de z.
 """
@@ -12,7 +13,9 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-OUT, TIER, MODE = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+OUT, MUSCLE, TIER, MODE = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+ARGS = sys.argv[5:]
+NAME = f'{MUSCLE}-{TIER}'
 STEPS = [15] if TIER == 5 else [TIER * 3 + k for k in range(3)]
 EYE = 10.5  # distance de l'œil à l'axe
 SPAN = 2.4  # demi-côté du cube qui contient tout badge (positions sur 16 bits)
@@ -77,7 +80,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 PARTS = []
 # les pièces identiques d'un palier à l'autre : rangées une seule fois dans le fichier de l'appli
-SHARED = {'plate', 'ring', 'knurl', 'bar', 'saddle', 'words', 'head', 'mane', *(f'{n}{k}' for n in ('weight', 'clip', 'numeral') for k in range(3))}
+SHARED = {'plate', 'ring', 'knurl', 'bar', 'saddle', 'words', 'head', 'mane', 'body', 'muscle', 'grip', 'held', 'caps', *(f'{n}{k}' for n in ('weight', 'clip', 'numeral') for k in range(3))}
 
 
 def add(name, verts, faces, mat, on=None, smooth=None, orbit=False, matrix=None):
@@ -280,8 +283,27 @@ else:  # un fer à cheval pour la licorne
     shoe = [(.3 * math.cos(a) * (1 - .12 * max(0, -math.sin(a))), .08, .02 - .3 * math.sin(a) * 1.12) for a in [math.radians(-62 + 304 * i / 28) for i in range(29)]]
     add('shoe', *tube(shoe, .085, 8, flat=.62), trim, smooth=50)
 
-# ---------------------------------------------------------------- la tête
-HEAD = T((.34, -.66, -1.18)) @ R(math.radians(-52), 4, 'Z') @ R(math.radians(6), 4, 'X') @ Matrix.Scale(1.82, 4)
+# ---------------------------------------------------------------- le buste
+# le mannequin de l'appli, dans la pose qui montre le muscle, avec la tête de cheval par-dessus
+POSES = {
+    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
+    'chest': dict(k=2.6, at=(0, -.5, .02), turn=0, waist=.98, size=.95, yaw=-38, pitch=4, hold=None),
+    'back': dict(k=2.6, at=(0, -.5, -.2), turn=180, waist=1.0, size=.95, yaw=-112, pitch=2, hold='rod', neck=.5),
+    'shoulders': dict(k=2.3, at=(0, -.5, .1), turn=0, waist=.98, size=.88, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
+    'arms': dict(k=2.75, at=(0, -.5, -.2), turn=0, waist=1.06, size=.98, yaw=-38, pitch=4, hold='dumbbells'),
+    'legs': dict(k=1.92, at=(-.02, -.62, .36), turn=-28, waist=None, size=.8, yaw=-30, pitch=4, hold='bar'),
+}
+P = POSES[MUSCLE]
+BODY = json.load(open(f'{OUT}/{MUSCLE}.json'))
+BONES = np.array(BODY['points']).reshape(-1, 3)
+REST = np.array(BODY['rest']).reshape(-1, 3)
+FLIP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+near = lambda x, y, z: BONES[np.argmin(((REST - np.array((x, y, z))) ** 2).sum(1))]
+CHEST = near(0, 1.36, .12)
+NECK = near(0, 1.5, .06) * .5 + near(0, 1.52, -.08) * .5
+PLACE = T(P['at']) @ R(math.radians(P['turn']), 4, 'Z') @ Matrix.Scale(P['k'], 4) @ FLIP @ T(-Vector(CHEST))
+S = P['size']
+HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
 UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # repère de sculpture (y en haut, z devant) -> Blender
 
 
@@ -307,19 +329,129 @@ def sculpt(name, mat, faces, on=None):
     return keep(o, mat, on)
 
 
-def cut(o):
-    """L'encolure s'arrête dans l'anneau et ne traverse pas le disque."""
-    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=1.0, depth=6, location=(0, -3.03, 0), rotation=(math.pi / 2, 0, 0))
-    a = bpy.context.object
-    m = o.modifiers.new('b', 'BOOLEAN')
-    m.operation, m.object, m.solver = 'INTERSECT', a, 'EXACT'
+def statue():
+    """Le corps coupé à la taille et au ras du disque ; le muscle noté à part, dans le métal du palier."""
+    import bmesh
+    limb = np.array(BODY['limb'])
+    tri = np.array(BODY['tri']).reshape(-1, 3)
+    mid, arm = REST[tri].mean(1), limb[tri].mean(1)
+    group = np.array(BODY['group'])
+    want = {'chest': [1], 'back': [1, 4]}.get(MUSCLE)  # numéros des muscles dans le fichier du mouvement
+    if want:
+        lit = np.isin(group, want) & (mid[:, 1] < 1.45)
+    elif MUSCLE == 'shoulders':
+        lit = (arm > .08) & (mid[:, 1] > 1.3) & (np.abs(mid[:, 0]) > .15)
+    elif MUSCLE == 'arms':
+        lit = (arm > .5) & (mid[:, 1] < 1.36)
+    else:
+        lit = (mid[:, 1] < 1.02) & (arm < .5)
+    keep_ = mid[:, 1] < 1.56
+    bm = bmesh.new()
+    vs = [bm.verts.new(PLACE @ Vector(p)) for p in BONES.tolist()]
+    tag, reach = bm.faces.layers.int.new('lit'), bm.faces.layers.int.new('arm')
+    for t, k, g, a in zip(tri.tolist(), keep_, lit, arm > .5):
+        if k and len(set(t)) == 3:
+            try:
+                f = bm.faces.new([vs[i] for i in t])
+                f[tag], f[reach] = int(g), int(a)
+            except ValueError:
+                pass
+    def slice_(co, no, faces):
+        geom = list(dict.fromkeys(x for f in faces for x in (*f.verts, *f.edges))) + faces  # toujours dans le même ordre : la pièce est la même à chaque palier
+        r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no, clear_outer=True)
+        edges = [e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+        bmesh.ops.holes_fill(bm, edges=edges)
+    if P['waist']:
+        slice_(PLACE @ Vector(near(0, P['waist'], .1)), (0, 0, -1), [f for f in bm.faces if not f[reach]])  # le buste ; les bras restent entiers
+    slice_((0, -.03, 0), (0, 1, 0), bm.faces[:])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # les bouts de doigts restés seuls après la coupe
+    left = set(bm.faces)
+    while left:
+        island, queue = set(), [left.pop()]
+        while queue:
+            f = queue.pop()
+            island.add(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in left:
+                        left.discard(g)
+                        queue.append(g)
+        if len(island) < 400:
+            bmesh.ops.delete(bm, geom=list(island), context='FACES')
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new('body')
+    bm.to_mesh(me)
+    marks = np.empty(len(me.polygons), np.int32)
+    me.attributes['lit'].data.foreach_get('value', marks)
+    me.materials.append(bpy.data.materials[mane])
+    me.materials.append(bpy.data.materials[metal])
+    me.polygons.foreach_set('material_index', marks)
+    o = bpy.data.objects.new('body', me)
+    scene.collection.objects.link(o)
+    d = o.modifiers.new('d', 'DECIMATE')
+    d.ratio = min(1, P.get('faces', 2600) / len(me.polygons))
+    d.delimit = {'MATERIAL'}
     bpy.context.view_layer.objects.active = o
-    bpy.ops.object.modifier_apply(modifier='b')
-    bpy.data.objects.remove(a)
+    o.select_set(True)
+    bpy.ops.object.modifier_apply(modifier='d')
+    for k, (name, mat) in enumerate((('body', mane), ('muscle', metal))):
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index != k], context='FACES')
+        m2 = bpy.data.meshes.new(name)
+        b.to_mesh(m2)
+        m2.materials.clear()
+        m2.materials.append(bpy.data.materials[mat])
+        for p in m2.polygons:
+            p.use_smooth = False
+            p.material_index = 0
+        o2 = bpy.data.objects.new(name, m2)
+        scene.collection.objects.link(o2)
+        PARTS.append(dict(o=o2, name=name, mat=mat, on=STEPS, orbit=False, shared=True))
+    bpy.data.objects.remove(o)
 
 
-cut(sculpt('head', metal, 1000))
-sculpt('mane', mane, 800)
+def neck(o, low):
+    """L'encolure s'arrête dans les épaules."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=HEAD @ UP @ Vector((0, low, -.36)), plane_no=(HEAD @ UP).to_3x3() @ Vector((0, -1, -.25)), clear_outer=True)
+    bmesh.ops.holes_fill(bm, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def held():
+    """La barre ou les haltères, dans l'axe des deux mains."""
+    kind = P['hold']
+    if not kind:
+        return
+    a, b = (PLACE @ Vector(g) for g in BODY['grips'])
+    mid, axis = (a + b) / 2, Vector(P.get('along', b - a)).normalized()
+    turn = axis.to_track_quat('X', 'Z').to_matrix().to_4x4()
+    k, half = P['k'], (b - a).length / 2
+    def disc(x, r, w):
+        v, f = turned([(0, -w / 2), (r - .02, -w / 2), (r, -w / 2 + .02), (r, w / 2 - .02), (r - .02, w / 2), (0, w / 2)], 0, 28)
+        return [turn @ (Vector((p[0] + x, p[1], p[2] - LOW))) for p in v], f
+    put = lambda s, at: ([p + at for p in s[0]], s[1])
+    if kind == 'dumbbells':
+        add('grip', *join(*[put(disc(0, .016 * k, .2 * k), h) for h in (a, b)]), bar, smooth=35)
+        add('held', *join(*[put(disc(s * .1 * k, .052 * k, .07 * k), h) for h in (a, b) for s in (-1, 1)]), iron, smooth=35)
+        add('caps', *join(*[put(disc(s * .137 * k, .035 * k, .008 * k), h) for h in (a, b) for s in (-1, 1)]), metal, smooth=35)
+    else:
+        reach = half + (.1 if kind == 'rod' else .3) * k
+        add('grip', *put(disc(0, .013 * k, reach * 2), mid), bar, smooth=35)
+        if kind == 'bar':
+            add('held', *join(*[put(disc(s * (half + .15 * k), .15 * k, .035 * k), mid) for s in (-1, 1)]), iron, smooth=35)
+            add('caps', *join(*[put(disc(s * (half + .195 * k), .115 * k, .03 * k), mid) for s in (-1, 1)]), metal, smooth=35)
+
+
+statue()
+neck(sculpt('head', metal, 700), P.get('neck', .4))
+neck(sculpt('mane', mane, 600), P.get('neck', .4) - .1)
+held()
 
 # la corne grandit à chaque marche
 horn = material('horn', C[0] if TIER < 5 else 'FFC94F', 1 if TIER != 4 else .72, .14)
@@ -533,7 +665,7 @@ def export():
             polys += (tri.reshape(-1, 3) + len(verts)).tolist()
             verts += p.tolist()
         return BVHTree.FromPolygons(verts, polys)
-    common = tree([q for q in PARTS if q['name'] in ('plate', 'ring', 'head', 'mane', 'bar', 'saddle', 'weight0')])
+    common = tree([q for q in PARTS if q['name'] in ('plate', 'ring', 'head', 'mane', 'body', 'muscle', 'grip', 'held', 'bar', 'saddle', 'weight0')])
     trees = {s: tree([q for q in PARTS if s in q['on'] and not q['orbit']]) for s in STEPS}
     head, blob = dict(steps={str(s): FRAMES[s] for s in STEPS}, materials=MATERIALS, parts=[]), bytearray()
     for (shared, mat, on, orbiting), parts in groups.items():
@@ -557,9 +689,9 @@ def export():
         data += b'\0' * (-len(data) % 4)
         head['parts'].append(dict(mat=mat, on=list(on), orbit=orbiting, at=len(blob), size=len(data), verts=len(first), index=len(index)))
         blob += data
-    with open(f'{OUT}/{TIER}.json', 'w') as f:
+    with open(f'{OUT}/{NAME}.json', 'w') as f:
         json.dump(head, f)
-    with open(f'{OUT}/{TIER}.bin', 'wb') as f:
+    with open(f'{OUT}/{NAME}.bin', 'wb') as f:
         f.write(blob)
 
 
@@ -613,22 +745,22 @@ def shoot(name):
 if MODE == 'model':
     export()
 elif MODE == 'image':
-    cam = studio(int(sys.argv[4]), int(sys.argv[5]))
+    cam = studio(int(ARGS[0]), int(ARGS[1]))
     for step in STEPS:
         f = FRAMES[step]
         aim(cam, f['u'], f['w'], f['half'])
         show(step)
-        shoot(step)
+        shoot(f'{MUSCLE}-{step}')
 else:
-    cam = studio(int(sys.argv[4]), int(sys.argv[5]))
+    cam = studio(int(ARGS[0]), int(ARGS[1]))
     axis = bpy.data.objects.new('axis', None)
     scene.collection.objects.link(axis)
     for q in PARTS:
         q['o'].parent = axis
-    step = int(sys.argv[6])
+    step = int(ARGS[2])
     f = FRAMES[step]
     aim(cam, 0, f['w'], max(f['half'], f['reach']))
     show(step)
-    for angle in sys.argv[7:]:
+    for angle in ARGS[3:]:
         axis.rotation_euler = (0, 0, math.radians(float(angle)))
-        shoot(f'look{step}-{angle}')
+        shoot(f'look-{MUSCLE}-{step}-{angle}')

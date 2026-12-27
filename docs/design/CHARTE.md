@@ -1,71 +1,69 @@
 # Charte graphique
 
-## G · Midnight (en place)
+## H · Plaques et studio (en place)
 
-Bleu nuit et violet, demandés par l'utilisateur (« oublie la couleur rouge »), sans revenir à la toute première charte sombre à dégradés, rejetée (« trop IA ») : **aplats uniquement, aucun dégradé, aucune lueur**.
-
-Version blanche, demandée ensuite (« ça manque de blanc, c'est trop agressif bleu et violet ») : le blanc domine, le bleu nuit n'est plus que sur l'accueil, le violet seulement là où il sert.
+Mélange choisi par l'utilisateur entre deux maquettes : les **plaques de la pile de fonte et les disques sur la barre** (A), la **figure en gros plan dans un studio clair et la saisie des séries** (B). L'objet de la salle porte la couleur sombre, le blanc domine partout ailleurs, le violet ne sert qu'à ce qu'on touche ou vise.
 
 | | Jour | Nuit |
 |---|---|---|
-| Fond | `#FFFFFF` | `#0F1017` |
-| Carte / filet | `#FFFFFF` / `#E6E6EE` | `#1A1C27` / `#2A2D3B` |
-| Surface 2 | `#F1F1F6` | `#2A2D3B` |
-| Segments vides | `#E2E1EC` | `#343849` |
-| Encre / encre douce | `#141A45` / `#5A5D7C` | `#FFFFFF` / `#ABAEBF` |
+| Fond | `#FFFFFF` | `#121419` |
+| Carte / filet | `#FFFFFF` / `#E4E6EA` | `#1B1E25` / `#2A2E37` |
+| Surface 2 | `#F1F3F6` | `#272B34` |
+| Cases vides | `#DFE2E7` | `#2E333D` |
+| Encre / encre douce | `#17191E` / `#565C68` | `#FFFFFF` / `#ABAFBB` |
 | Accent (texte, traits) | `#5B3FE8` | `#BDB1FF` |
-| Aplat violet (boutons, barres) | `#5B3FE8` | `#6A4DF5` |
+| Aplat violet (bouton, goupille) | `#5B3FE8` | `#6A4DF5` |
 | Teinte | `#F0EDFF` | `#2B2A45` |
-| En-tête de l'accueil / éléments dessus | `#141A45` / `#232A63` | `#1A1D33` / `#2B2F4C` |
+| Studio (fond des figures) | `#E3E7ED` | `#262A33` |
+| Plaque / plaque claire | `#2C2F36` / `#454A55` | `#474D5A` / `#575D6B` |
 
-- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. La nuit est un gris neutre, pas un bleu. Les couleurs sont des variables CSS dans `src/ui/styles.css` (`data-theme` sur `<html>`), qui fait référence.
+- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. Les couleurs sont des variables CSS dans `src/ui/styles.css` (`data-theme` sur `<html>`), qui fait référence.
 - Contrastes vérifiés par axe (WCAG AA) sur tous les écrans, **de jour et de nuit** (`tests/e2e`).
-- **Une police** : Archivo variable, embarquée. Titres et poids en **large** (116 %, 750-800), le reste en largeur normale.
-- **En-tête bleu nuit sur l'accueil seulement** (`.top.hero`, coins du bas à 28 px) ; blanc sur les autres écrans, modèle 3D compris. Cartes blanches à filet fin, rayon 18 px.
-- **Icône** : une barre chargée pliée en **W** (`scripts/icon.svg` → `scripts/build-icons.mjs`) ; la même marque est dans l'en-tête de l'accueil.
+- **Une famille, deux largeurs** : Barlow pour le texte, **Barlow Semi Condensed pour les chiffres et les grands titres**, embarquées. Graisses 400 à 600, jamais plus. La taille fait la hiérarchie.
+- **La plaque** (`.slab`) : rectangle sombre, coins de 8 px, arête claire en haut et ombre pleine en bas. Seul élément sombre de l'interface : exos de la prochaine séance, poids à choisir, séries notées, dernière charge d'un exo. **La goupille violette** désigne la plaque choisie.
+- **Le studio** : seul dégradé permis, un gris très léger derrière une figure 3D (accueil, séance, fiche). Pendant la séance, la caméra se rapproche du muscle qui travaille.
+- **Icône** : une barre chargée pliée en **W** (`scripts/icon.svg` → `scripts/build-icons.mjs`) ; la même marque est en haut de l'accueil.
 - **Record battu** : bandeau violet en haut, cinq barres qui montent ; immobile si le téléphone réduit les animations.
 
 ## Thèmes de couleurs
 
-Midnight reste la référence, et le thème par défaut. Six autres se choisissent dans les réglages, ou une teinte à soi. `src/domain/palette.ts` les déduit de Midnight : mêmes clartés, autre teinte, puis chaque couleur est foncée ou éclaircie jusqu'à un contraste de 4,5. Là où cette charte dit « violet », lire « couleur du thème ».
+Midnight reste la référence, et le thème par défaut. Six autres se choisissent dans les réglages, ou une teinte à soi. `src/domain/palette.ts` les déduit de Midnight : mêmes clartés, autre teinte (les gris n'en prennent qu'un soupçon), puis chaque couleur est foncée ou éclaircie jusqu'à un contraste de 4,5. Là où cette charte dit « violet », lire « couleur du thème ».
 
-| | Accent (jour) | En-tête | Muscles 3D |
-|---|---|---|---|
-| Midnight | `#5B3FE8` | `#141A45` | `#5B2BFF` |
-| Ocean | `#0268D0` | `#061E41` | `#017FFC` |
-| Lagoon | `#047879` | `#02242B` | `#00C7C7` |
-| Forest | `#057C3E` | `#022717` | `#09CF6C` |
-| Ember | `#B64A00` | `#241E1C` | `#FE6A00` |
-| Rose | `#C62280` | `#331129` | `#FF12A3` |
-| Graphite | `#5D5D5D`, poids en noir | `#1F1F22` | `#FE6A00` |
+| | Accent (jour) | Studio | Plaque | Muscles 3D |
+|---|---|---|---|---|
+| Midnight | `#5B3FE8` | `#E3E7ED` | `#2C2F36` | `#5B2BFF` |
+| Ocean | `#0268D0` | `#E2E7EF` | `#213046` | `#017FFC` |
+| Lagoon | `#047879` | `#E0E9EA` | `#183439` | `#00C7C7` |
+| Forest | `#057C3E` | `#E2E9E5` | `#203429` | `#09CF6C` |
+| Ember | `#B64A00` | `#E8E6E6` | `#322E2C` | `#FE6A00` |
+| Rose | `#C62280` | `#ECE4E9` | `#3D2735` | `#FF12A3` |
+| Graphite | `#5D5D5D` | `#E6E7E7` | `#2E2F31` | `#FE6A00` |
 
 Règles :
 
-- **Un seul accent** (le violet) : poids, action en cours, aujourd'hui, objectifs, records.
-- **Sobriété** : aucune ombre portée (sauf la ligne tenue pendant un déplacement), pas de légendes inutiles.
-- **Reps et poids se distinguent d'un coup d'œil** : **reps en encre** ; **poids en Archivo large, violet**, reliés par un petit `×` (`8 × 45`). Partout (série, « Last », accueil, historique, récap).
-- **Sobriété : seulement l'information utile.** Pas de légendes grises, pas de champs inutiles. Les cases à remplir restent **vides** (aucun « reps » ni « weight »).
-- **Une série = deux colonnes `Reps` et `Weight kg`**, repère à gauche (**W** warm-up, **D** drop set, **E** eccentric focus, **numéro** pour une série de travail), **deux icônes à droite : modifier, supprimer**. Pas de glisser. Modifier ouvre la ligne en champs ; supprimer est immédiat.
-- **Pas de `+` poids poulie** (supprimé). Un `+` dans les carnets est conservé tel quel dans la note de la série, sans effet sur la charge.
-- **Échelons de poids** : poulies et machines = stack Basic-Fit **4,5 · 9 · 14 · 18 · 23 · 27 · 32 · 36 · 41 · 45 · 50 · 54 · 59 · 64 · 68 · 73 · 77 · 82 · 86 · 91 kg** ; haltères de 2 en 2 kg de 10 à 50 kg (10, 12, 14 … 50) ; une machine dont les poids notés ne tombent pas sur l'échelle est traitée en poids libre. La progression, l'objectif et le graphique suivent ces échelons.
-- **Objectif en petites barres** : un segment par échelon, du plus léger poids travaillé jusqu'à l'objectif, plein jusqu'au meilleur poids ; le poids actuel est marqué. Un exo en poids libre garde une barre continue.
-- Écran de séance : réglage machine **vide par défaut**, un petit `+ Setup` en pointillés au-dessus du titre ; il ouvre un champ texte libre (plusieurs réglages possibles, puces de raccourci Seat / Back / Height…) ; rempli, il s'affiche en puces avec un crayon. Rappel **`Last`** dans un encadré gris clair (les 2 plus lourdes séries de travail de la dernière séance). « Add set » ne propose que le type de série ; sous la ligne vide, une pastille **« Same as last 8 × 45 »** et, pour une barre, **les disques par côté**.
-- Accueil : **les 3 premiers exos de la prochaine séance** (miniature, dernières séries, charge conseillée marquée « Increase » quand il est temps de monter), semaine, jours d'entraînement **choisis par semaine** (option « Repeat every week »), muscles de la semaine en petites barres verticales, ligne **Running**, objectifs en barres segmentées.
-- Fiche d'exercice : modèle 3D, `+ Setup`, objectif segmenté, **graphique à échelons** (lignes aux échelons de la machine, repères de mois, carré violet à chaque nouvel échelon, ligne d'objectif en pointillés), How to, Add to a playlist.
-- Playlists : créer, modifier, supprimer (boutons en ligne, pas de menu flottant) ; tags de muscles modifiables (18 muscles dont **Front / Lateral / Rear delts** séparés), par défaut déduits des exercices.
-- Dans une playlist, un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève (ombre) et se déplace.
-- Liste d'exercices : filtre par **muscle uniquement**.
-- Repas : photos carrées arrondies sur deux colonnes, heure en gras puis nom ; quatre cases à cocher en grands boutons (contour et fond violets une fois cochées) ; bilan en petites barres horizontales, une par repas. Sans photo : des couverts sur fond gris. Aliments en puces à retirer d'un toucher ; détails repliés, résumés sur une ligne.
-- Chiffres tabulaires  ; zones tactiles ≥ 40 px.
-- Feuilles basculantes (fond de l'écran, coins du haut arrondis, poignée) pour : ajouter une série, setup machine, alternative `OR`, jours d'entraînement, course, tags de muscles, objectif, récap d'une semaine.
-- Exos en **3D** : mannequin gris, muscles qui travaillent en violet, fond transparent. Vignette 56 px dans les listes ; sur la fiche, modèle animé (glisser de côté pour tourner, bouton pause, immobile si le téléphone réduit les animations).
+- **Un seul accent** (le violet) : action en cours, plaque choisie, aujourd'hui, objectifs, records.
+- **Sobriété** : pas de légendes grises, pas de champs inutiles, aucune lueur, aucune ombre portée hors de la figure et des plaques.
+- **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en chiffres semi-condensés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », accueil, historique, récap.
+- **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = plaque sombre, en cours = contour violet, `+` pour en ajouter), puis reps et poids, et un seul bouton violet qui dit ce qu'il note (« Valider 8 × 38 »).
+- **Le poids se choisit comme en salle** : poulie et machine = pile de plaques avec sa goupille ; haltères = la même pile, de 2 en 2 kg ; barre = la barre et ses disques, dessinés à l'échelle, aux couleurs des salles ; salle en poids libre = un champ et les derniers poids de cet exo en raccourcis. Toucher un chiffre ouvre le clavier.
+- **La salle** : un petit nom gris avec un repère, à droite de « Dernière » et sous le bouton de l'accueil. Jamais un bandeau.
+- Échauffement, note, réglage, remplacer : icônes au bord de la figure, sans texte.
+- **Accueil** : le nom de la séance en très grand, la figure debout sur ses exos empilés, un bouton. Sur un petit écran, la figure puis la pile rapetissent (`fitPoster`) : « Démarrer » reste toujours visible. En dessous, **chaque section a sa forme** : semaine en disques aux couleurs des playlists, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance avec sa figure et son graphique.
+- **Fiche d'exercice** : la figure, trois chiffres (meilleure série, 1RM estimé, objectif), le graphique, les séances. Le reste est dans des feuilles.
+- **Liste d'exercices** : figures sur deux colonnes, dernière série sur une plaque. Filtre par **muscle uniquement**.
+- Playlists : la couleur est un disque vu de profil, à côté du nom ; un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève et se déplace.
+- Repas : photos carrées arrondies sur deux colonnes, heure puis nom ; quatre cases à cocher en grands boutons. Sans photo : des couverts sur fond gris.
+- Chiffres tabulaires ; zones tactiles ≥ 40 px ; feuilles basculantes (coins du haut arrondis, poignée) pour tout ce qui se règle.
+- Figures 3D : mannequin gris, muscles qui travaillent en violet, **masque de cheval**, seule touche d'humour de l'appli. Immobiles si le téléphone réduit les animations.
+- **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis.
 - Vocabulaire : interface en français ou en anglais ; noms d'exos en anglais dans les deux.
-- Le mannequin 3D porte un **masque de cheval** marron (crinière, gros yeux, dents), seule touche d'humour de l'appli.
 - **Aucune ressource externe** à l'exécution : polices et images embarquées, pas de CDN (hors photo d'un produit scanné, copiée sur le téléphone).
 
 ## Historique des directions
 
 ### Chartes précédentes
+
+**G · « Midnight »** (fond blanc, en-tête bleu nuit `#141A45`, Archivo large, tableau Reps / Weight) : en place jusqu'à la refonte, remplacée par H. **C · « Le tableau »**, troisième maquette de la refonte : écartée par l'utilisateur.
 
 La première charte (sombre, dégradés bleu/violet) a été **rejetée** : trop « IA ». Trois directions sobres (A Carnet, B Atelier, C Clair), un mix D, puis **E « Brick & Stone »** (fond pierre `#F3F3F1`, accent brique `#A33218`, Newsreader + Inter), en place jusqu'à la V1 et remplacée par G. F (fond blanc) et une version plate sans cartes ont été essayées puis écartées : on garde les **cartes arrondies**.
 

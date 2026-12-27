@@ -1,5 +1,5 @@
 /**
- * Thèmes de couleurs. « Midnight » (bleu nuit et violet) est écrit à la main ; les autres en sont déduits : mêmes
+ * Thèmes de couleurs. « Midnight » (graphite et violet) est écrit à la main ; les autres en sont déduits : mêmes
  * clartés, autre teinte, puis chaque couleur est foncée ou éclaircie jusqu'à rester lisible. Fonctions pures.
  */
 export const PALETTES = ['midnight', 'ocean', 'lagoon', 'forest', 'ember', 'rose', 'graphite'] as const;
@@ -13,7 +13,7 @@ export type Shades = Record<Token, string>;
 export interface Look {
   light: Shades;
   dark: Shades;
-  /** Sur l'en-tête de l'accueil, de jour comme de nuit. */
+  /** Sur les plaques sombres, de jour comme de nuit. */
   top: { soft: string; ac: string; mark: string };
   /** Muscles qui travaillent, sur les figures 3D. */
   muscle: string;
@@ -21,9 +21,9 @@ export interface Look {
 
 /** Les mêmes valeurs que `styles.css` (un test le vérifie). */
 export const MIDNIGHT: Look = {
-  light: { bg: '#ffffff', card: '#ffffff', surface2: '#f1f1f6', line: '#e6e6ee', edge: '#c6c4d6', ink: '#141a45', soft: '#5a5d7c', ac: '#5b3fe8', btn: '#5b3fe8', tint: '#f0edff', off: '#e2e1ec', thumb: '#ffffff', hero: '#141a45', hero2: '#232a63' },
-  dark: { bg: '#0f1017', card: '#1a1c27', surface2: '#2a2d3b', line: '#2a2d3b', edge: '#5b6078', ink: '#ffffff', soft: '#abaebf', ac: '#bdb1ff', btn: '#6a4df5', tint: '#2b2a45', off: '#343849', thumb: '#242734', hero: '#1a1d33', hero2: '#2b2f4c' },
-  top: { soft: '#b9bde2', ac: '#d9d2ff', mark: '#a996ff' },
+  light: { bg: '#ffffff', card: '#ffffff', surface2: '#f1f3f6', line: '#e4e6ea', edge: '#c3c7cf', ink: '#17191e', soft: '#565c68', ac: '#5b3fe8', btn: '#5b3fe8', tint: '#f0edff', off: '#dfe2e7', thumb: '#e3e7ed', hero: '#2c2f36', hero2: '#454a55' },
+  dark: { bg: '#121419', card: '#1b1e25', surface2: '#272b34', line: '#2a2e37', edge: '#5d6371', ink: '#ffffff', soft: '#abafbb', ac: '#bdb1ff', btn: '#6a4df5', tint: '#2b2a45', off: '#2e333d', thumb: '#262a33', hero: '#474d5a', hero2: '#575d6b' },
+  top: { soft: '#d3d6dd', ac: '#d9d2ff', mark: '#a996ff' },
   muscle: '#5b2bff',
 };
 
@@ -31,7 +31,7 @@ interface Recipe {
   /** Teinte de l'accent, et sa vivacité. */
   hue: number;
   chroma: number;
-  /** Teinte des fonds, des textes et de l'en-tête ; vivacité par rapport à Midnight. */
+  /** Teinte des fonds, des textes et des plaques ; vivacité par rapport à Midnight. */
   base: number;
   depth: number;
   /** Teinte des muscles, si ce n'est pas celle de l'accent. */
@@ -104,13 +104,16 @@ const TEXT = 4.6;
 
 function cook({ hue, chroma, base, depth, muscle }: Recipe): Look {
   const turn = (hex: string): string => { const [l, c] = toLch(hex); return fromLch([l, c * depth, base]); };
-  const turned = (s: Shades): Shades => Object.fromEntries(TOKENS.map((k) => [k, turn(s[k])])) as Shades;
+  // les plaques et les titres de Midnight sont presque gris : ailleurs, ils prennent franchement la teinte du thème
+  const steep = (hex: string, c: number): string => { const [l, own] = toLch(hex); return fromLch([l, Math.max(own, c) * depth, base]); };
+  const turned = (s: Shades): Shades => ({ ...(Object.fromEntries(TOKENS.map((k) => [k, turn(s[k])])) as Shades), hero: steep(s.hero, 0.05), hero2: steep(s.hero2, 0.05), thumb: steep(s.thumb, 0.014) });
   const at = (hex: string, c = chroma): string => fromLch([toLch(hex)[0], c, hue]);
   const [light, dark] = [turned(MIDNIGHT.light), turned(MIDNIGHT.dark)];
   const soft = Math.min(chroma, 0.09);
 
   light.tint = at(MIDNIGHT.light.tint, Math.min(chroma, 0.03));
-  light.soft = legible(toLch(light.soft), [light.bg, light.surface2, light.tint], TEXT, -0.005);
+  light.ink = steep(MIDNIGHT.light.ink, 0.04);
+  light.soft = legible(toLch(light.soft), [light.bg, light.surface2, light.tint, light.thumb], TEXT, -0.005);
   light.btn = legible([chroma ? 0.62 : 0.48, chroma, hue], [light.bg, light.surface2, light.tint], TEXT, -0.005);
   // sans teinte, seul le noir se distingue du gris des textes
   light.ac = chroma ? light.btn : light.ink;

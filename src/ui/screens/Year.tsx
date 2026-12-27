@@ -24,12 +24,14 @@ export function Year({ year }: { year: string | undefined }) {
       <header className="top">
         <div className="topbar">
           <BackButton to={href('history')} />
+        </div>
+        <div className="row between">
+          <h1 className="page-title">{key}</h1>
           <span className="row" style={{ gap: 8 }}>
             {key > first && <a className="icon-btn" href={href('year', String(Number(key) - 1))} aria-label={t('Previous year')}><Icon name="back" /></a>}
             {key < now && <a className="icon-btn" href={href('year', String(Number(key) + 1))} aria-label={t('Next year')}><Icon name="chevron" /></a>}
           </span>
         </div>
-        <h1 className="page-title">{key}</h1>
         <div className="stat3" style={{ textAlign: 'left' }} role="group" aria-label={t('Totals')}>
           <div><b>{v.sessions}</b><span>{!tagged && <i className="yd gym" />}{v.sessions === 1 ? t('workout') : t('workouts')}</span></div>
           <div><b>{v.runs}</b><span><i className="yd run" />{tn(v.runs, 'run|count', 'runs|count')}</span></div>

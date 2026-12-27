@@ -7,6 +7,7 @@ import { WegogymDB } from '../../src/data/db';
 import { createRepo, type Repo } from '../../src/data/repo';
 import { importDocuments } from '../../src/domain/import/importer';
 import { importNotebooks } from '../../src/domain/import/cleanup';
+import { readGyms } from '../../src/domain/gyms';
 import { LIBRARY } from '../../src/domain/library';
 import { allFixtures } from '../helpers/fixtures';
 import { freshDbName, mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
@@ -505,7 +506,7 @@ describe('amis, profil, séances à plusieurs', () => {
   it('la sauvegarde reste lisible si la photo n’est plus là ou n’y tient pas', async () => {
     const mine = await repo.saveProfile(me, JPEG);
     const { json } = await repo.exportAll(10);
-    expect(JSON.parse(json)).toMatchObject({ version: 14, media: [], profile: me });
+    expect(JSON.parse(json)).toMatchObject({ version: 15, media: [], profile: me });
     expect(JSON.parse(json).profile).not.toHaveProperty('photoId');
     await db.media.delete(mine.photoId!);
     expect(await createRepo(new WegogymDB(freshDbName())).importBackup(await repo.exportBackup(), 'replace')).toMatchObject({ ok: true });
@@ -534,6 +535,43 @@ describe('amis, profil, séances à plusieurs', () => {
     const now = createRepo(new WegogymDB(name));
     expect(await now.listSessions()).toEqual([mkSession('a', '2026-12-01', ['e1'])]);
     expect(await now.listFriends()).toEqual([]);
+  });
+});
+
+describe('salles', () => {
+  const park = { id: 'park', name: 'Park', weights: [5, 10, 15] };
+  const list = [...readGyms(null).list, park];
+  it('la liste part avec la sauvegarde, la séance garde sa salle, l’exo ses objectifs', async () => {
+    await repo.setSetting('gyms', { list, here: 'park' });
+    await repo.upsertExercise(mkExercise('e1', 'Butterfly', { goalKg: 73, gymGoals: { park: 15 }, load: 'stack' }));
+    await repo.saveSession(mkSession('s', '2026-12-20', ['e1'], { gym: 'park' }));
+    const json = await repo.exportBackup();
+    const other = createRepo(new WegogymDB(freshDbName()));
+    expect(await other.importBackup(json, 'replace')).toMatchObject({ ok: true });
+    expect(readGyms(await other.getSetting('gyms', null)).list).toEqual(list);
+    expect((await other.getSession('s'))!.gym).toBe('park');
+    expect((await other.listExercises())[0]).toMatchObject({ goalKg: 73, gymGoals: { park: 15 }, load: 'stack' });
+  });
+  it('fusion : mes salles restent, les nouvelles s’ajoutent, je reste où je suis', async () => {
+    const mine = { list: [{ id: 'basic-fit', name: 'Basic Fit République', weights: 'free' as const }], here: 'basic-fit' };
+    await repo.setSetting('gyms', { list, here: 'park' });
+    const json = await repo.exportBackup();
+    const other = createRepo(new WegogymDB(freshDbName()));
+    await other.setSetting('gyms', mine);
+    await other.importBackup(json, 'merge');
+    expect(readGyms(await other.getSetting('gyms', null))).toEqual({ list: [mine.list[0], list[1], park], here: 'basic-fit' });
+  });
+  it('une sauvegarde v14 (sans salles) se restaure et ne touche pas aux miennes', async () => {
+    await repo.setSetting('gyms', { list, here: 'park' });
+    const { gyms: _g, ...v14 } = JSON.parse(await createRepo(new WegogymDB(freshDbName())).exportBackup());
+    expect(await repo.importBackup(JSON.stringify({ ...v14, version: 14 }), 'replace')).toMatchObject({ ok: true });
+    expect(readGyms(await repo.getSetting('gyms', null))).toEqual({ list, here: 'park' });
+  });
+  it('un fichier avec une salle abîmée est refusé', async () => {
+    const raw = JSON.parse(await repo.exportBackup());
+    for (const gyms of [[{ ...park, weights: [5, 5] }], [{ ...park, name: '' }], [park, park], [{ ...park, id: '../x' }], [{ ...park, extra: 1 }]]) {
+      expect((await repo.importBackup(JSON.stringify({ ...raw, gyms }), 'replace')).ok).toBe(false);
+    }
   });
 });
 
@@ -579,7 +617,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(14);
+    expect(raw.version).toBe(15);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

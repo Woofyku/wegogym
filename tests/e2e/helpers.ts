@@ -46,3 +46,13 @@ export async function noViolation(page: Page, where: string) {
   const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`), where).toEqual([]);
 }
+
+/** Tape reps et poids de la série en cours, dans la langue de l'appli. */
+export async function typeSet(page: Page, reps: string, kg?: string, kgLabel = 'Weight in kilograms') {
+  if ((await page.getByRole('textbox', { name: 'Reps', exact: true }).count()) === 0) await page.getByRole('spinbutton', { name: 'Reps', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Reps', exact: true }).fill(reps);
+  if (kg !== undefined) await page.getByRole('textbox', { name: kgLabel, exact: true }).fill(kg);
+}
+
+/** Une série notée, telle qu'elle se lit en haut du plan de travail. */
+export const setChip = (page: Page, name: string) => page.locator('.set-chips').getByRole('button', { name, exact: true });

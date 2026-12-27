@@ -28,4 +28,4 @@ Masque de cheval des modèles 3D : `node scripts/build-horse.mjs`, à relancer a
 
 Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (géométrie que l'appli fait tourner et images fixes, Python avec `pip install bpy` ; `--models` pour la géométrie seule).
 
-Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs` (Chromium requis, variable `CHROMIUM`).
+Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs`, puis `node scripts/measure-thumbs.mjs` (où la figure pose ses pieds) ; zoom studio : `node scripts/build-studio.mjs <catalog.json de talktofit>` (Chromium requis, variable `CHROMIUM`).

@@ -6,6 +6,7 @@ import { AI_MODELS, type AiModel } from '../../domain/meal-ai';
 import { isLang, phoneLang, setLang, type Lang } from '../../i18n';
 import { readDrive, type DriveState } from '../../domain/cloud';
 import type { BackupState } from '../../domain/backup-reminder';
+import { readGyms, type Gyms } from '../../domain/gyms';
 import { readLayout, type HomeLayout } from '../../domain/home-layout';
 import { readOutfit, type Outfit } from '../../domain/outfit';
 import { lookOf, readPalette, TOKENS, type Palette } from '../../domain/palette';
@@ -33,6 +34,8 @@ export interface Settings {
   outfit: Outfit;
   /** Clés des amis retirés, tant que le serveur d'amis ne le sait pas. */
   friendsDropped: string[];
+  /** Les salles, et celle où l'on est. La liste, elle, part avec la sauvegarde. */
+  gyms: Gyms;
 }
 
 export type Theme = 'light' | 'dark' | 'auto';
@@ -41,7 +44,7 @@ const isTheme = (x: unknown): x is Theme => THEMES.includes(x as Theme);
 
 export const REST_CHOICES: readonly number[] = [60, 90, 120, 180, 240];
 
-const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', palette: 'palette', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt', drive: 'drive', outfit: 'outfit', friendsDropped: 'friendsDropped' };
+const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', palette: 'palette', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt', drive: 'drive', outfit: 'outfit', friendsDropped: 'friendsDropped', gyms: 'gyms' };
 
 function readAi(x: unknown): Settings['ai'] {
   const a = (typeof x === 'object' && x !== null ? x : {}) as Partial<Settings['ai']>;
@@ -50,8 +53,8 @@ function readAi(x: unknown): Settings['ai'] {
 }
 
 export async function loadSettings(repo: Repo): Promise<Settings> {
-  const [rest, bars, backup, language, theme, palette, ai, home, light, drive, outfit, dropped] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null), repo.getSetting<unknown>(KEYS.palette, null), repo.getSetting<unknown>(KEYS.ai, null), repo.getSetting<unknown>(KEYS.home, null), repo.getSetting<unknown>(KEYS.lightSnoozedAt, null), repo.getSetting<unknown>(KEYS.drive, null), repo.getSetting<unknown>(KEYS.outfit, null), repo.getSetting<unknown>(KEYS.friendsDropped, null)]);
-  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light', palette: readPalette(palette), ai: readAi(ai), home: readLayout(home), lightSnoozedAt: typeof light === 'string' && !Number.isNaN(Date.parse(light)) ? light : null, drive: readDrive(drive), outfit: readOutfit(outfit), friendsDropped: Array.isArray(dropped) ? dropped.filter((k): k is string => friendToken.safeParse(k).success).slice(-FRIENDS_MAX) : [] };
+  const [rest, bars, backup, language, theme, palette, ai, home, light, drive, outfit, dropped, gyms] = await Promise.all([repo.getSetting<unknown>(KEYS.restSeconds, null), repo.getSetting<Record<string, number>>(KEYS.bars, {}), repo.getSetting<BackupState>(KEYS.backup, { lastAt: null, snoozedAt: null }), repo.getSetting<unknown>(KEYS.language, null), repo.getSetting<unknown>(KEYS.theme, null), repo.getSetting<unknown>(KEYS.palette, null), repo.getSetting<unknown>(KEYS.ai, null), repo.getSetting<unknown>(KEYS.home, null), repo.getSetting<unknown>(KEYS.lightSnoozedAt, null), repo.getSetting<unknown>(KEYS.drive, null), repo.getSetting<unknown>(KEYS.outfit, null), repo.getSetting<unknown>(KEYS.friendsDropped, null), repo.getSetting<unknown>(KEYS.gyms, null)]);
+  return { restSeconds: typeof rest === 'number' && rest >= 10 && rest <= 900 ? rest : null, bars, backup, language: isLang(language) ? language : phoneLang(navigator.language), theme: isTheme(theme) ? theme : 'light', palette: readPalette(palette), ai: readAi(ai), home: readLayout(home), lightSnoozedAt: typeof light === 'string' && !Number.isNaN(Date.parse(light)) ? light : null, drive: readDrive(drive), outfit: readOutfit(outfit), friendsDropped: Array.isArray(dropped) ? dropped.filter((k): k is string => friendToken.safeParse(k).success).slice(-FRIENDS_MAX) : [], gyms: readGyms(gyms) };
 }
 
 export async function storeSettings(repo: Repo, patch: Partial<Settings>): Promise<void> {
@@ -99,7 +102,7 @@ export function applyLastLook(): void {
 }
 
 /** La barre d'état du téléphone prend la couleur du haut de l'écran. */
-export function paintStatusBar(hero: boolean): void {
-  const color = getComputedStyle(document.documentElement).getPropertyValue(hero ? '--hero' : '--bg').trim();
+export function paintStatusBar(scene: boolean): void {
+  const color = getComputedStyle(document.documentElement).getPropertyValue(scene ? '--thumb' : '--bg').trim();
   if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }

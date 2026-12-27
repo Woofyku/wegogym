@@ -143,20 +143,19 @@ describe('bilan et stagnation', () => {
 });
 
 describe('accueil à la main', () => {
-  const titles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '');
   it('masquer et déplacer un bloc ; gardé à la prochaine ouverture ; retour à l’origine', async () => {
     const repo = await setup();
     const view = mount(repo);
     await user.click(await screen.findByRole('link', { name: /edit my home screen/i }));
     await user.click(await screen.findByRole('checkbox', { name: 'Stuck exercises' }));
-    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Move Meals up' }));
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Move Meals up' }));
     expect(screen.getByRole('button', { name: 'Move Meals up' })).toBeDisabled();
     view.unmount();
     mount(repo);
     await screen.findByRole('link', { name: /edit my home screen/i });
-    const now = titles();
-    expect(now).not.toContain('Stuck exercises');
-    expect(now.findIndex((x) => x.startsWith('Meals'))).toBeLessThan(now.findIndex((x) => x.startsWith('This week')));
+    expect(screen.queryByRole('heading', { name: 'Stuck exercises' })).toBeNull();
+    const regions = screen.getAllByRole('region').map((x) => x.getAttribute('aria-label'));
+    expect(regions.indexOf('Meals')).toBeLessThan(regions.indexOf('This week'));
     await user.click(screen.getByRole('link', { name: /edit my home screen/i }));
     await user.click(await screen.findByRole('button', { name: 'Back to the original order' }));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Stuck exercises' })).toBeChecked());
@@ -170,26 +169,25 @@ describe('accueil à la main', () => {
     mount(repo, '#/home');
     await user.click(await screen.findByRole('button', { name: 'Move Meals up' }));
     const rows = () => screen.getAllByRole('checkbox').map((x) => x.textContent);
-    expect(rows().indexOf('Meals')).toBe(4);
+    expect(rows().indexOf('Meals')).toBe(3);
     write();
-    await waitFor(() => expect(rows().indexOf('Meals')).toBe(3));
+    await waitFor(() => expect(rows().indexOf('Meals')).toBe(2));
     expect(await repo.getSetting<{ order: string[] }>('home', { order: [] })).toMatchObject({ order: expect.arrayContaining(['meals']) });
   });
 });
 
 describe('blocs du bas de l’accueil', () => {
-  const title = (name: string) => screen.findByRole('heading', { name: new RegExp(`^${name}`) });
   it('chaque bloc a son titre et sa propre information', async () => {
     const repo = await setup();
     await repo.saveRun({ id: 'r1', date: SUN, distanceKm: 6.4, durationMin: 38, note: null } as Run);
     await repo.saveRun({ id: 'r2', date: addDays(SUN, -8), distanceKm: 5, durationMin: 30, note: null } as Run);
     for (const [i, kg] of [82, 81.4, 81].entries()) await repo.saveBody({ id: `body-${addDays(SUN, -40 + i * 20)}`, date: addDays(SUN, -40 + i * 20), weightKg: kg, parts: {} });
     mount(repo);
-    for (const name of ['Meals', 'Running', 'Body weight', 'Last workout']) expect(await title(name)).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Meals' })).toBeInTheDocument();
     const run = screen.getByRole('region', { name: 'Running' });
-    expect(run).toHaveTextContent('6.4km1 of 2 runs'); // la semaine en cours seulement
-    expect(run.querySelectorAll('.weeks i')).toHaveLength(8);
-    const body = screen.getByRole('link', { name: /81\s*kg/ });
+    expect(run).toHaveTextContent('Running6.4 km'); // la semaine en cours seulement
+    expect(run.querySelectorAll('.line-weeks i')).toHaveLength(8);
+    const body = screen.getByRole('link', { name: /^Body weight\s*81\s*kg/ });
     expect(body).toHaveAttribute('href', '#/body');
     expect(body.querySelector('svg path')).not.toBeNull();
     const last = screen.getByRole('region', { name: 'Last workout' });
@@ -199,11 +197,12 @@ describe('blocs du bas de l’accueil', () => {
   });
   it('rien de noté : pas de courbe ni de barres inventées', async () => {
     mount(await setup(0));
-    await title('Running');
-    const run = screen.getByRole('region', { name: 'Running' });
-    expect(run).toHaveTextContent('0km0 of 2 runs');
-    expect(run.querySelectorAll('.weeks i')).toHaveLength(0);
-    expect(screen.getByRole('link', { name: 'Add my weight' })).toHaveAttribute('href', '#/body');
+    const run = await screen.findByRole('region', { name: 'Running' });
+    expect(run).toHaveTextContent('Running0/2');
+    expect(run.querySelectorAll('.line-weeks i')).toHaveLength(0);
+    const body = screen.getByRole('link', { name: /^Body weight\s*Add$/ });
+    expect(body).toHaveAttribute('href', '#/body');
+    expect(body.querySelector('.line-curve')).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Last workout/ })).toBeNull();
   });
   it('le + de la course ouvre la saisie, et le total de la semaine suit', async () => {
@@ -212,7 +211,7 @@ describe('blocs du bas de l’accueil', () => {
     await user.click(await screen.findByRole('button', { name: 'Log a run' }));
     await user.type(screen.getByLabelText('Distance in kilometres'), '7,5');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Running' })).toHaveTextContent('7.5km1 of 2 runs'));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Running' })).toHaveTextContent('Running7.5 km'));
   });
 });
 
@@ -229,7 +228,7 @@ describe('couleur des playlists', () => {
     window.location.hash = '#/history';
     const chip = await screen.findByRole('button', { name: 'PEKDO' });
     expect(colors(chip)).toEqual(['plate c-orange']);
-    const rows = [...document.querySelectorAll('.list-row')];
+    const rows = [...document.querySelectorAll('.lines a.line')];
     for (const r of rows) expect(colors(r)).toEqual(/PEKDO/.test(r.textContent!) ? ['plate c-orange'] : []);
   });
   it('dans la playlist : nom et couleur ensemble, puis enlevée', async () => {

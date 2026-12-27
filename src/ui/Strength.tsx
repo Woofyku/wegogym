@@ -42,7 +42,7 @@ export function StrengthList() {
         {list.map((s) => (
           <a key={s.exerciseId} className="list-row" href={href('exercises', s.exerciseId)}>
             <span className="meta"><span className="name">{data.exercises.find((e) => e.id === s.exerciseId)?.name}</span><br /><span className="sub">{[t('1RM {0} kg', formatWeight(roundHalf(s.oneRepMax))), was(s)].filter(Boolean).join(' · ')}</span></span>
-            {s.before && s.ratio > s.before.ratio && <span className="up" role="img" aria-label={t('Up')}><Icon name="up" size={14} stroke={2.5} /></span>}
+            {s.before && s.ratio > s.before.ratio && <span className="delta up" role="img" aria-label={t('Up')}><Icon name="up" size={14} stroke={2.5} /></span>}
             <span style={{ whiteSpace: 'nowrap' }}><span className="wt" style={{ fontSize: 20 }}>{dec(s.ratio.toFixed(2))}</span> <span className="muted small">×</span></span>
           </a>
         ))}

@@ -1,8 +1,7 @@
 import { dec, t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
-import { cleanName, knownPartners, myCard, NAME_MAX, setPartners, sharedSession, together, type SharedSession } from '../domain/friends';
+import { cleanName, knownPartners, myCard, NAME_MAX, setPartners, sharedSession, together, type Card, type SharedSession } from '../domain/friends';
 import { commonLifts, LOG_LIFTS } from '../domain/friends-live';
-import { stepOf } from '../domain/rank';
 import type { Partner, Session } from '../domain/types';
 import { encodeCard } from '../data/friend-link';
 import { friendsUrl, keyOf, newSecret } from '../data/friends-server';
@@ -10,7 +9,7 @@ import { RepsWeight, Sheet } from './components';
 import { Icon } from './icons';
 import { qrPath } from './lib/qr';
 import { longDay, nowISO, todayISO } from './lib/time';
-import { gradeName, useRank } from './Rank';
+import { gradesText, useRank } from './Rank';
 import { useStore } from './store';
 
 export const tonnes = (kg: number): string => `${dec((kg / 1000).toFixed(1))} t`;
@@ -18,10 +17,11 @@ export const tonnes = (kg: number): string => `${dec((kg / 1000).toFixed(1))} t`
 export const withNames = (names: readonly string[]): string => t('with {0}', names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('and')} ${names.at(-1)!}` : names[0]!);
 
 /** Ce que l'ami lira dans son message. */
-function shareText(s: SharedSession | null, step: number | null): string {
+function shareText(s: SharedSession | null, steps: Card['steps']): string {
   const lines = [];
   if (s) lines.push([s.title, s.minutes ? `${s.minutes} min` : '', `${s.sets} ${t('sets')}`, s.volume > 0 ? tonnes(s.volume) : ''].filter(Boolean).join(' · ') + (s.with.length > 0 ? ` ${withNames(s.with)}` : ''));
-  if (step !== null) lines.push(t('My grade: {0}', gradeName(step)));
+  const grades = gradesText(steps);
+  if (grades) lines.push(t('My grades: {0}', grades));
   return lines.join('\n');
 }
 
@@ -64,7 +64,7 @@ export function ShareSheet({ session, onClose }: { session?: Session; onClose: (
       if (friendsUrl() && profile.secret) card.key = await keyOf(profile.secret);
       const url = `${window.location.origin}${window.location.pathname}#/friend/${await encodeCard(card)}`;
       const qr = await qrPath(url).catch(() => null);
-      if (live) setReady({ url, text: shareText(session ? card.session : null, card.score === null ? null : stepOf(card.score)), qr });
+      if (live) setReady({ url, text: shareText(session ? card.session : null, card.steps), qr });
     })();
     return () => {
       live = false;

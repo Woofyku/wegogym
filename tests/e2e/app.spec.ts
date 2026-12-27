@@ -5,7 +5,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { STACK_STEPS } from '../../src/domain/weights';
-import { importNotebooks, noViolation, phonePhoto, watchNetwork } from './helpers';
+import { importNotebooks, noViolation, phonePhoto, setChip, typeSet, watchNetwork } from './helpers';
 
 const NOTES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/notes');
 const noteFiles = () => readdirSync(NOTES).map((f) => join(NOTES, f));
@@ -44,7 +44,8 @@ test.describe('smoke', () => {
   test('démarre sans erreur ni requête externe, avec le manifeste PWA', async ({ page }) => {
     const net = watchNetwork(page);
     await page.goto('/');
-    await expect(page.getByText('WE GO GYM').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Next workout' })).toBeVisible();
+    await expect(page).toHaveTitle('WE GO GYM');
     await expect(page.getByRole('navigation')).toBeVisible();
     const manifest = await page.request.get('/manifest.webmanifest').then((r) => r.json());
     expect(manifest).toMatchObject({ name: 'WE GO GYM', display: 'standalone' });
@@ -69,14 +70,14 @@ test.describe('premier lancement', () => {
     await page.goto('/');
     await expect(page.getByText('Last workout')).toBeVisible();
     await page.goto('/#/history');
-    expect(await page.locator('a.list-row').count()).toBeGreaterThan(10);
+    expect(await page.locator('.lines a.line').count()).toBeGreaterThan(10);
     await page.goto('/#/settings');
     await page.getByRole('button', { name: /delete all my data/i }).click();
     await page.getByRole('dialog').getByRole('button', { name: /^delete all my data$/i }).click();
     await expect(page.getByText('All data deleted')).toBeVisible();
     await page.reload();
     await page.goto('/#/history');
-    await expect(page.locator('a.list-row')).toHaveCount(0);
+    await expect(page.locator('.lines a.line')).toHaveCount(0);
   });
 });
 
@@ -86,46 +87,42 @@ test.describe('parcours complet', () => {
     await importNotebooks(page);
     await planEveryDay(page, 'Back / Biceps');
     await expect(page.getByRole('heading', { name: 'Back / Biceps' })).toBeVisible();
-    await expect(page.getByText('First exercises')).toBeVisible();
+    expect(await page.locator('.scene .pile .slab-main .kg').count()).toBeGreaterThan(0); // la pile montre les poids de la dernière fois
 
     await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.getByRole('heading', { level: 2 }).or(page.getByRole('heading', { level: 1 })).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Add set' }).click();
-    await page.getByRole('button', { name: 'Work set' }).click();
-    await page.getByLabel('Set 1 reps').fill('12');
-    await page.getByLabel('Set 1 weight in kilograms').fill('45');
-    await page.getByRole('button', { name: 'Save Set 1' }).click();
-    await expect(page.getByLabel('Sets').locator('.reps').first()).toHaveText('12');
-    await expect(page.getByLabel('Sets').locator('.wt').first()).toHaveText('45');
+    await expect(page.getByRole('group', { name: 'Set 1', exact: true })).toBeVisible();
+    await typeSet(page, '12', '45');
+    await page.getByRole('button', { name: 'Log 12 × 45' }).click();
+    await expect(setChip(page, 'Set 1: 12 × 45')).toBeVisible();
 
     // la séance en cours survit à un rechargement (une fois la série réellement enregistrée)
     await waitForSavedReps(page, 12);
     await page.reload();
-    await expect(page.getByLabel('Sets').locator('.reps').first()).toHaveText('12');
+    await expect(setChip(page, 'Set 1: 12 × 45')).toBeVisible();
 
-    // une série pas encore validée se supprime ; « Eccentric focus » est marquée E
+    // une série pas encore faite se supprime
     await page.getByRole('button', { name: 'Add set' }).click();
     await page.getByRole('button', { name: 'Eccentric focus' }).click();
-    await expect(page.locator('.set-row .mark').last()).toHaveText('E');
+    await setChip(page, 'Eccentric set').click();
+    await page.getByRole('button', { name: 'Add set' }).click();
     await page.getByRole('button', { name: 'Delete Eccentric set' }).click();
-    await expect(page.locator('.set-row')).toHaveCount(1);
+    await expect(setChip(page, 'Eccentric set')).toHaveCount(0);
 
     // on reprend à l'exo où on en était, pas au premier
-    await page.getByRole('button', { name: 'Next exercise' }).click();
-    await page.getByRole('button', { name: 'Next exercise' }).click();
-    await expect(page.getByText('Exercise 3 of')).toBeVisible();
+    await page.getByRole('tab', { name: /^Exercise 3: / }).click();
+    await expect(page.getByRole('button', { name: /^Exercise 3 of/ })).toBeVisible();
     await page.getByRole('button', { name: 'Back to home' }).click();
     await page.getByRole('button', { name: 'Resume workout' }).click();
-    await expect(page.getByText('Exercise 3 of')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Exercise 3 of/ })).toBeVisible();
 
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await page.getByRole('button', { name: 'Finish workout' }).click();
     await expect(page.getByLabel('Recap')).toBeVisible();
 
     await page.goto('/#/history');
-    await expect(page.locator('a.list-row').first()).toContainText('Back / Biceps');
+    await expect(page.locator('.lines a.line').first()).toContainText('Back / Biceps');
     await page.reload();
-    await expect(page.locator('a.list-row').first()).toContainText('Back / Biceps');
+    await expect(page.locator('.lines a.line').first()).toContainText('Back / Biceps');
     expect(net.errors).toEqual([]);
     expect(net.external).toEqual([]);
   });
@@ -133,19 +130,21 @@ test.describe('parcours complet', () => {
   test('l’objectif se règle échelon par échelon : le poids choisi est toujours un palier du stack', async ({ page }) => {
     await importNotebooks(page);
     await page.goto('/#/exercises');
-    await page.getByRole('searchbox', { name: 'Search exercises' }).fill('lat pulldown');
+    await page.getByRole('button', { name: 'Search exercises' }).click();
+    await page.getByRole('searchbox', { name: 'Search' }).fill('lat pulldown');
     await page.getByRole('link', { name: /lat pulldown/i }).first().click();
-    await page.getByRole('button', { name: /set a goal|^goal/i }).first().click();
+    await page.getByRole('button', { name: 'Set a goal' }).click();
     const sheet = page.getByRole('dialog');
     const value = async () => Number((await sheet.locator('.wt').first().textContent())!.replace(',', '.'));
-    expect(STACK_STEPS).toContain(await value());
+    // au départ, son meilleur poids : 100 kg noté dans un carnet, au-delà de la pile standard
+    expect([...STACK_STEPS, 100]).toContain(await value());
     await sheet.getByRole('button', { name: 'Previous step' }).click();
     const lower = await value();
     expect(STACK_STEPS).toContain(lower);
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    // l'objectif est enregistré et affiché (on retrouve le poids dans la carte Goal)
-    await expect(page.locator('.card', { hasText: 'Goal' }).first()).toContainText(String(lower));
+    // l'objectif est enregistré et affiché
+    await expect(page.getByRole('button', { name: 'Edit goal' })).toContainText(String(lower));
   });
 
   test('export puis restauration d’une sauvegarde', async ({ page }) => {
@@ -241,14 +240,14 @@ test.describe('modèle 3D', () => {
     await page.reload();
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     await page.goto('/#/exercises/lib-lat-pulldown');
-    await expect(page.locator('.model.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.studio.ready')).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Pause animation' }).click();
     await expect(page.getByRole('button', { name: 'Play animation' })).toBeVisible();
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator('.model.ready')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.studio.ready')).toBeVisible({ timeout: 20_000 });
     // les badges aussi, même jamais vus
-    expect(await page.evaluate(async () => (await Promise.all(Array.from({ length: 16 }, (_, s) => fetch(`badges/${s}-512.webp`)))).map((r) => r.headers.get('content-type')))).toEqual(Array(16).fill('image/webp'));
+    expect(await page.evaluate(async () => (await Promise.all(['chest', 'back', 'shoulders', 'arms', 'legs'].flatMap((m) => Array.from({ length: 16 }, (_, s) => fetch(`badges/${m}-${s}-176.webp`))))).map((r) => r.headers.get('content-type')))).toEqual(Array(80).fill('image/webp'));
     expect(net.errors).toEqual([]);
     expect(net.external).toEqual([]);
   });
@@ -282,14 +281,12 @@ test.describe('mise à jour', () => {
 
       await page.goto(`${base}/#/playlists/pl-gym-pekdo`);
       await page.getByRole('button', { name: 'Start this workout' }).click();
-      await page.getByRole('button', { name: 'Add set' }).click();
-      await page.getByRole('button', { name: 'Work set' }).click();
-      await page.getByLabel('Set 1 reps').fill('11');
+      await typeSet(page, '11');
       version = 3;
       await comeBack();
       await page.waitForTimeout(2500);
       expect(await shown()).toBe('2');
-      await expect(page.getByLabel('Set 1 reps')).toHaveValue('11');
+      await expect(page.getByRole('textbox', { name: 'Reps', exact: true })).toHaveValue('11');
       await page.getByRole('button', { name: 'Back to home' }).click();
       await expect.poll(shown).toBe('3');
     } finally {
@@ -310,8 +307,8 @@ test.describe('hors ligne', () => {
     await page.reload();
     await expect(page.getByText('Last workout')).toBeVisible();
     await page.goto('/#/exercises');
-    await expect(page.getByRole('searchbox', { name: 'Search exercises' })).toBeVisible();
-    await page.getByRole('searchbox', { name: 'Search exercises' }).fill('barbell curl');
+    await page.getByRole('button', { name: 'Search exercises' }).click();
+    await page.getByRole('searchbox', { name: 'Search' }).fill('barbell curl');
     await expect(page.getByRole('link', { name: /barbell curl/i }).first()).toBeVisible();
     // les images embarquées sont aussi servies hors ligne
     await expect(page.locator('img').first()).toBeVisible();
@@ -332,7 +329,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await look(page);
       for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
         await page.goto(hash);
-        await expect(page.locator('.top')).toBeVisible();
+        await expect(page.locator('.top, .scene, .studio').first()).toBeVisible();
         await page.waitForTimeout(300);
         await noViolation(page, hash);
       }
@@ -346,14 +343,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: 'Start this workout' })).toBeVisible();
       await noViolation(page, 'playlist');
       await page.getByRole('button', { name: 'Start this workout' }).click();
+      await expect(page.getByRole('group', { name: 'Set 1', exact: true })).toBeVisible();
+      await noViolation(page, 'saisie');
       await page.getByRole('button', { name: 'Add set' }).click();
       await noViolation(page, 'choix de la série');
-      await page.getByRole('button', { name: 'Work set' }).click();
-      await expect(page.getByRole('button', { name: /same as last time/i })).toBeVisible();
-      await noViolation(page, 'saisie');
-      await page.getByLabel('Set 1 reps').fill('5');
-      await page.getByLabel('Set 1 weight in kilograms').fill('200');
-      await page.getByRole('button', { name: 'Save Set 1' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      for (const i of [1, 2, 3, 4]) { // haltères, pile, disques, poids du corps
+        await page.getByRole('tab').nth(i).click();
+        await noViolation(page, `saisie, exo ${i + 1}`);
+      }
+      await page.getByRole('button', { name: 'Gym: Basic-Fit. Change' }).click();
+      await noViolation(page, 'choix de la salle');
+      await page.getByRole('menuitemradio', { name: /On Air/ }).click();
+      await page.getByRole('tab').nth(1).click();
+      await noViolation(page, 'poids libre');
+      await page.getByRole('tab').nth(0).click(); // haltères : les mêmes partout, donc un record à battre
+      await typeSet(page, '5', '200');
+      await noViolation(page, 'clavier');
+      await page.getByRole('button', { name: 'Log 5 × 200' }).click();
       await expect(page.getByText(/new best weight/i)).toBeVisible();
       await expect(page.getByRole('timer')).toContainText(/2:00|1:5\d/);
       await noViolation(page, 'record et chrono');
@@ -415,7 +422,7 @@ test.describe('nouvelles fonctions', () => {
     const shortcut = manifest.shortcuts.find((x: { name: string }) => x.name === 'Start workout');
     await page.goto('about:blank');
     await page.goto(new URL(shortcut.url, 'http://127.0.0.1:4173/').href);
-    await expect(page.getByText(/Exercise 1 of/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Exercise 1 of/ })).toBeVisible();
   });
 });
 
@@ -440,30 +447,24 @@ test.describe('téléphone en français', () => {
     expect(await white()).toBe('rgb(255, 255, 255)');
     for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
-      await expect(page.locator('.top')).toBeVisible();
+      await expect(page.locator('.top, .scene, .studio').first()).toBeVisible();
       await page.waitForTimeout(300);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `largeur de ${hash}`).toBeLessThanOrEqual(0);
       await noViolation(page, hash);
     }
-    // la barre du téléphone suit l'écran : blanche partout, bleu nuit sur l'accueil
+    // la barre du téléphone suit l'écran : blanche partout, la couleur de la scène sur l'accueil
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#(fff|ffffff)$/);
     await page.goto('/#/');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141a45');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#e3e7ed');
 
     await page.goto('/#/playlists');
     await page.getByRole('link', { name: /pekdo/i }).first().click();
     await page.getByRole('button', { name: 'Démarrer cette séance' }).click();
-    await page.getByRole('button', { name: 'Série', exact: true }).click();
-    await page.getByRole('button', { name: 'Série de travail' }).click();
-    await page.getByLabel('Série 1 reps').fill('8');
-    await page.getByLabel('Série 1 poids en kilos').fill('22,5');
-    await page.getByRole('button', { name: 'Enregistrer Série 1' }).click();
-    await expect(page.getByRole('button', { name: 'Modifier Série 1' })).toBeVisible();
-    await expect(page.locator('.wt', { hasText: /^22,5$/ }).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Modifier Série 1' }).click();
-    await expect(page.getByLabel('Série 1 poids en kilos')).toHaveValue('22,5');
-    await page.getByRole('button', { name: 'Enregistrer Série 1' }).click();
-    await expect(page.getByRole('button', { name: 'Modifier Série 1' })).toBeVisible();
+    await typeSet(page, '8', '22,5', 'Poids en kilos');
+    await page.getByRole('button', { name: 'Valider 8 × 22,5' }).click();
+    await setChip(page, 'Série 1: 8 × 22,5').click();
+    await expect(page.getByRole('button', { name: 'Enregistrer 8 × 22,5' })).toBeVisible();
+    await page.getByRole('button', { name: 'Enregistrer 8 × 22,5' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'largeur de la séance').toBeLessThanOrEqual(0);
     await noViolation(page, 'séance');
     expect(net.external).toEqual([]);
@@ -473,10 +474,10 @@ test.describe('téléphone en français', () => {
     await page.goto('/#/settings');
     await page.getByRole('button', { name: 'Comme le téléphone' }).click();
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    await expect.poll(bg).toBe('rgb(15, 16, 23)'); // l'apparence suit l'enregistrement du choix
+    await expect.poll(bg).toBe('rgb(18, 20, 25)'); // l'apparence suit l'enregistrement du choix
     await page.reload();
     await expect(page.getByRole('button', { name: 'Comme le téléphone' })).toHaveAttribute('aria-pressed', 'true');
-    expect(await bg()).toBe('rgb(15, 16, 23)');
+    expect(await bg()).toBe('rgb(18, 20, 25)');
     await page.emulateMedia({ colorScheme: 'light' });
     expect(await bg()).toBe('rgb(255, 255, 255)');
     await page.getByRole('button', { name: 'English' }).click();
@@ -497,7 +498,7 @@ test.describe('journal des repas', () => {
     await sheet.getByLabel('Usual meal name (optional)').fill('Poke bowl');
     await noViolation(page, 'nouveau repas');
     await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('img', { name: 'Protein: 1 of 1 meals this week' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Meals' })).toContainText('1 meal');
 
     const check = async () => {
       await page.goto('/#/meals');
@@ -532,7 +533,7 @@ test.describe('journal des repas', () => {
     const saved = await backup.path();
     await page.getByRole('button', { name: 'Delete all my data' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete all my data' }).click();
-    await expect(page.getByText('Ready when you are')).toBeVisible(); // l'effacement ramène à l'accueil
+    await expect(page.getByRole('heading', { name: 'Ready?' })).toBeVisible(); // l'effacement ramène à l'accueil
     await page.goto('/#/meals');
     await expect(page.getByText('No meal this week.')).toBeVisible();
     await page.goto('/#/settings');

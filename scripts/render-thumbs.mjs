@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Photographie chaque modèle 3D (public/models) en vignette public/exercises/<clip>.webp, fond transparent.
- * Usage : node scripts/render-thumbs.mjs   (après scripts/build-models.mjs)
+ * Usage : node scripts/render-thumbs.mjs   (après scripts/build-models.mjs, avant scripts/measure-thumbs.mjs)
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +14,9 @@ const { chromium } = createRequire(import.meta.url)('@playwright/test');
 const models = JSON.parse(readFileSync(join(root, 'src/ui/models.json'), 'utf8'));
 const clips = new Map(Object.values(models).map((m) => [m.clip, m.shares]));
 const out = join(root, 'public/exercises');
-rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+// les zooms (public/exercises/studio) viennent d'un autre script
+for (const f of readdirSync(out)) if (f.endsWith('.webp')) rmSync(join(out, f));
 
 const server = await createServer({ root, configFile: false, server: { port: 4199 }, logLevel: 'error' });
 await server.listen();

@@ -20,6 +20,7 @@ import { FRIENDS_MAX, type Friend, type Profile } from '../domain/friends';
 import { mergeProfile } from '../domain/profile';
 import { LIBRARY } from '../domain/library';
 import { fromBase64, toBase64, validateImage } from '../domain/media';
+import { GYMS_MAX, readGyms, type Gyms } from '../domain/gyms';
 import { exerciseHistory as computeHistory, personalRecords } from '../domain/stats';
 import { cleanData, type DataSet } from '../domain/import/cleanup';
 import type { ImportResult } from '../domain/import/importer';
@@ -93,7 +94,7 @@ export function createRepo(db: WegogymDB) {
    * restent sur le téléphone : leur repas est sauvegardé sans elles, et `skippedPhotos` les compte.
    */
   async function exportAll(photoBudget: number = BACKUP_PHOTO_BUDGET): Promise<{ json: string; skippedPhotos: number }> {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile] = await Promise.all([
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, gyms] = await Promise.all([
       db.exercises.toArray(),
       db.playlists.toArray(),
       db.sessions.toArray(),
@@ -105,6 +106,7 @@ export function createRepo(db: WegogymDB) {
       db.shoes.toArray(),
       db.friends.toArray(),
       getProfile(),
+      getGyms(),
     ]);
     const media: { id: string; mime: MediaRow['mime']; data: string }[] = [];
     let used = 0;
@@ -129,7 +131,12 @@ export function createRepo(db: WegogymDB) {
       if (!kept) skippedPhotos++;
       saved.push(kept ? m : { ...m, imageId: null });
     }
-    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile: me })), skippedPhotos };
+    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile: me, gyms: gyms.list })), skippedPhotos };
+  }
+
+  /** La liste des salles et celle où l'on est : un réglage, mais la liste part avec la sauvegarde. */
+  async function getGyms(): Promise<Gyms> {
+    return readGyms((await db.meta.get('gyms'))?.value);
   }
 
   return {
@@ -256,6 +263,7 @@ export function createRepo(db: WegogymDB) {
           secondary: to.secondary.length ? to.secondary : from.secondary,
           description: to.description ?? from.description,
           goalKg: to.goalKg ?? from.goalKg,
+          ...((to.gymGoals || from.gymGoals) && { gymGoals: { ...from.gymGoals, ...to.gymGoals } }),
           imageId: to.imageId ?? from.imageId,
         });
         // l'image de l'exo supprimé n'est conservée que si elle a été reprise par l'autre
@@ -469,7 +477,7 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number; runs: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { media, plan, runs, body, meals, intakes, shoes, friends, profile } = parsed.data;
+      const { media, plan, runs, body, meals, intakes, shoes, friends, profile, gyms } = parsed.data;
       // une sauvegarde d'avant le nettoyage des carnets passe par la même mise à jour que l'appareil
       const { exercises, playlists, sessions } = parsed.data.version === 3 ? cleanData(parsed.data) : parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
@@ -497,6 +505,12 @@ export function createRepo(db: WegogymDB) {
           await db.meta.put({ key: 'profile', value: next });
           if (profile.photoId && next.photoId !== profile.photoId) await db.media.delete(profile.photoId);
         } else if (mode === 'replace' && myPhoto) await db.media.put(myPhoto); // fichier d'avant les profils : le mien reste entier
+        // en fusion, mes salles restent comme elles sont et celles que je n'ai pas s'ajoutent
+        if (gyms.length > 0) {
+          const known = await getGyms();
+          const list = mode === 'replace' ? gyms : [...known.list, ...gyms.filter((g) => !known.list.some((k) => k.id === g.id || k.name === g.name))].slice(0, GYMS_MAX);
+          await db.meta.put({ key: 'gyms', value: readGyms({ list, here: known.here }) });
+        }
         await db.body.bulkPut(body);
         await db.intakes.bulkPut(intakes);
         // en fusion : la photo déjà sur le téléphone reste si le fichier ne l'a pas, et n'est pas laissée orpheline s'il en a une autre

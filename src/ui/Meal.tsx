@@ -9,6 +9,7 @@ import { ConfirmSheet, Segments, Sheet, useUserImage } from './components';
 import { Icon } from './icons';
 import { TodayIntake } from './Intake';
 import { DetailEditor, NO_DETAIL, ProductCard } from './MealDetail';
+import { HomeLine } from './HomeBlocks';
 import { href } from './router';
 import { AI_FAILURE } from './lib/ai-text';
 import { useStore } from './store';
@@ -235,42 +236,27 @@ export function MealWeekRows({ total, byTag, only = WEEK_TAGS }: { total: number
   ));
 }
 
-function MealThumb({ meal, onOpen }: { meal: Meal; onOpen: () => void }) {
-  const { data } = useStore();
-  const url = useUserImage(mealImage(meal, data.meals));
-  return (
-    <button type="button" className="shot" aria-label={[t('Edit the {0} meal', meal.time), meal.name, tagNames(meal.tags)].filter(Boolean).join(', ')} onClick={onOpen}>
-      {url ? <img src={url} alt="" decoding="async" /> : <Icon name="meal" size={28} stroke={1.6} />}
-      <span>{meal.time}</span>
-    </button>
-  );
-}
-
-/** Sur l'accueil : les photos du jour, et l'appareil photo à un toucher. */
+/** Accueil : les repas du jour, leurs photos, et l'appareil photo à un toucher. */
 export function HomeMeals() {
   const { data } = useStore();
   const [shot, setShot] = useState<Shot | null>(null);
   const picker = usePhotoPicker(setShot);
-  const today = todayISO();
-  const [open, setOpen] = useState<Meal | null>(null);
-  const eaten = data.meals.filter((m) => m.date === today).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)).slice(-3);
-  const week = weekMeals(data.meals, weekStartOf(today));
+  const eaten = data.meals.filter((m) => m.date === todayISO()).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
   return (
-    <>
-      <h2 className="section-title">{t('Meals')}<a href={href('meals')}>{t('Open the journal')}</a></h2>
-      <section className="home-meals" aria-label={t('Meals')}>
-        <div className="shots">
-          {eaten.map((m) => <MealThumb key={m.id} meal={m} onOpen={() => setOpen(m)} />)}
-          <button type="button" className="shot add" aria-label={t('Photograph a meal')} disabled={picker.busy} onClick={picker.camera}><Icon name="camera" size={26} />{eaten.length === 0 && t('Photograph a meal')}</button>
-        </div>
-        {week.total > 0 && <MealWeekRows total={week.total} byTag={week.byTag} only={['protein']} />}
-        <TodayIntake />
-      </section>
+    <section aria-label={t('Meals')}>
+      <HomeLine icon="meal" label={t('Meals')} to={href('meals')} value={eaten.length > 0 ? tn(eaten.length, '{0} meal', '{0} meals') : ''} action={{ icon: 'camera', label: t('Photograph a meal'), disabled: picker.busy, go: picker.camera }}>
+        {eaten.some((m) => m.imageId) && <span className="line-shots">{eaten.filter((m) => m.imageId).slice(-3).map((m) => <LineShot key={m.id} id={m.imageId!} />)}</span>}
+      </HomeLine>
+      <TodayIntake />
       {picker.inputs}
       {shot && <MealSheet meal={null} draft={{ shot }} onClose={() => setShot(null)} />}
-      {open && <MealSheet meal={open} onClose={() => setOpen(null)} />}
-    </>
+    </section>
   );
+}
+
+function LineShot({ id }: { id: string }) {
+  const url = useUserImage(id);
+  return url ? <img src={url} alt="" /> : null;
 }
 
 const FACTS = { fish: 'Fish', produce: 'Different fruits and vegetables', fried: 'Fried food', processed: 'Processed food' } as const satisfies Record<keyof MealFacts, string>;

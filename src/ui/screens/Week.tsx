@@ -2,11 +2,13 @@ import { dec, t, tn } from '../../i18n';
 import { useMemo } from 'react';
 import { muscleLabel } from '../../domain/format';
 import { addDays } from '../../domain/planning';
+import { weeklyMuscleFrequency } from '../../domain/insights';
 import { weekStartOf } from '../../domain/stats';
 import { weekReview, type WeekTip } from '../../domain/week-review';
 import { BackButton, Empty } from '../components';
 import { Icon } from '../icons';
 import { MealFactRows, MealWeekRows } from '../Meal';
+import { MusclesMap } from '../Muscles';
 import { plateauTip } from '../Plateau';
 import { href } from '../router';
 import { useStore } from '../store';
@@ -49,18 +51,21 @@ export function Week({ start }: { start: string | undefined }) {
   const r = useMemo(() => weekReview({ ...data, sessions: history, weekStart: key, today }), [data, history, key, today]);
   const nameOf = (id: string): string => data.exercises.find((e) => e.id === id)?.name ?? '';
   const body = r.bodyWeight;
+  const frequency = useMemo(() => weeklyMuscleFrequency(history, data.exercises, key), [history, data.exercises, key]);
 
   return (
     <div className="screen">
       <header className="top">
         <div className="topbar">
           <BackButton to={href()} />
+        </div>
+        <div className="row between">
+          <h1 className="page-title">{weekRange(key, addDays(key, 6))}</h1>
           <span className="row" style={{ gap: 8 }}>
             {key > first && <a className="icon-btn" href={href('week', addDays(key, -7))} aria-label={t('Previous week')}><Icon name="back" /></a>}
             {key < now && <a className="icon-btn" href={href('week', addDays(key, 7))} aria-label={t('Next week')}><Icon name="chevron" /></a>}
           </span>
         </div>
-        <h1 className="page-title">{weekRange(key, addDays(key, 6))}</h1>
         {!r.empty && (
           <div className="stat3" style={{ textAlign: 'left' }} aria-label={t('Totals')} role="group">
             <div><b>{r.sessions}{r.quota && <small>/{r.quota.target}</small>}</b><span>{r.sessions === 1 ? t('workout') : t('workouts')}</span></div>
@@ -91,6 +96,7 @@ export function Week({ start }: { start: string | undefined }) {
       {r.muscles.length > 0 && (
         <section className="card" aria-label={t('Sets per muscle')}>
           <h2 className="sep-title" style={{ marginBottom: 6 }}>{t('Sets per muscle')}</h2>
+          <MusclesMap worked={frequency} />
           {r.muscles.map((m) => <div key={m.muscle} className="hbar"><span>{muscleLabel(m.muscle)}</span><i style={{ width: `${(m.sets / r.muscles[0]!.sets) * 100}%` }} /><span>{m.sets}</span></div>)}
           {r.forgotten.length > 0 && r.days === 7 && (
             <div className="stack" style={{ marginTop: 14 }}>

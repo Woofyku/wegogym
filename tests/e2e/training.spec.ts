@@ -39,11 +39,11 @@ for (const theme of ['Light', 'Night']) {
     await noViolation(page, 'séance courte');
     await page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click();
     await expect(page.getByText('Light week: 2 sets instead of 4')).toBeVisible();
-    await page.getByRole('button', { name: /Warm-up 12 × 20/ }).click();
-    await expect(page.getByLabel('Warm-up', { exact: true })).toHaveCount(3);
+    await page.getByRole('button', { name: /^Warm-up 12 × 20/ }).click();
+    await expect(page.locator('.set-chips').getByRole('button', { name: /^Warm-up: / })).toHaveCount(3);
     await noViolation(page, 'séance avec échauffement');
     await page.reload();
-    await expect(page.getByLabel('Warm-up', { exact: true })).toHaveCount(3);
+    await expect(page.locator('.set-chips').getByRole('button', { name: /^Warm-up: / })).toHaveCount(3);
 
     for (const at of ['body', 'exercises/lib-bench-press']) {
       await page.goto(`/#/${at}`);
@@ -51,7 +51,8 @@ for (const theme of ['Light', 'Night']) {
       await noViolation(page, at);
     }
     // la courbe se lit au doigt et au clavier
-    const curve = page.getByRole('region', { name: 'Progress chart' }).getByRole('slider');
+    await page.getByRole('button', { name: 'See all' }).click();
+    const curve = page.getByRole('dialog').getByRole('slider');
     const last = await curve.getAttribute('aria-valuemax');
     await expect(curve).toHaveAttribute('aria-valuenow', last!);
     await curve.click({ position: { x: 36, y: 60 } });

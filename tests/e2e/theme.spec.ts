@@ -44,8 +44,8 @@ test('un thème change toute l’appli, jusqu’aux muscles des vignettes, et re
   // relu avant le premier affichage, barre du téléphone comprise
   await page.goto('/#/');
   await page.reload({ waitUntil: 'commit' });
-  await expect.poll(() => color(page, '--hero')).toBe('#022717');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#022717');
+  await expect.poll(() => color(page, '--hero')).toBe('#203429');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#e2e9e5');
 
   // retour au thème d'origine : les vignettes livrées avec l'appli reviennent
   await page.goto('/#/settings');
@@ -68,12 +68,12 @@ for (const [theme, name] of [['Night', 'Ember'], ['Light', 'Graphite'], ['Light'
       // au doigt, sur la glissière : la couleur suit
       const box = (await page.getByRole('slider', { name }).boundingBox())!;
       await page.mouse.click(box.x + box.width * 0.28, box.y + box.height / 2);
-      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.palette)).toMatch(/^hue-(9|10|11)\d?$/);
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.palette)).toMatch(/^hue-(8|9|10|11)\d$/);
     }
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
-    for (const s of ['settings', '', 'playlists', 'history', 'year', 'friends', 'meals', 'exercises/lib-bench-press']) {
+    for (const s of ['settings', '', 'rank', 'playlists', 'history', 'year', 'friends', 'meals', 'exercises/lib-bench-press']) {
       await page.goto(`/#/${s}`);
-      await expect(page.locator('.screen')).toBeVisible();
+      await expect(page.locator('.screen').first()).toBeVisible();
       await noViolation(page, `${name} #/${s}`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), s).toBeLessThanOrEqual(0);
     }
@@ -83,8 +83,8 @@ for (const [theme, name] of [['Night', 'Ember'], ['Light', 'Graphite'], ['Light'
 test('la photo du profil est dans le classement entre amis', async ({ page }) => {
   await importNotebooks(page);
   await page.goto('/#/friends');
-  await expect(page.locator('.board .me .avatar svg')).toBeVisible();
-  await page.locator('.board .me a').click();
+  await expect(page.locator('.standings .me .avatar svg')).toBeVisible();
+  await page.locator('.standings .me a').click();
   await page.getByRole('link', { name: 'Fill in my profile' }).click();
   await page.getByLabel('Nickname').fill('Woofy');
   await page.getByRole('button', { name: 'Profile picture' }).click();
@@ -93,7 +93,7 @@ test('la photo du profil est dans le classement entre amis', async ({ page }) =>
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Woofy' })).toBeVisible();
   await page.goto('/#/friends');
-  const photo = page.locator('.board .me .avatar img');
+  const photo = page.locator('.standings .me .avatar img');
   await expect(photo).toBeVisible();
   expect(await photo.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(480);
   await noViolation(page, 'classement avec photo');

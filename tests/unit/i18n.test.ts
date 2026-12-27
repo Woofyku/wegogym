@@ -30,12 +30,12 @@ describe('dictionnaire', () => {
   it('en anglais le texte est la clé, sans la précision de sens', () => {
     expect(t('Add set')).toBe('Add set');
     expect(t('Back|pad')).toBe('Back');
-    expect(t('{0} of {1} runs', 1, 2)).toBe('1 of 2 runs');
+    expect(t('Exercise {0} of {1}. See the list', 1, 2)).toBe('Exercise 1 of 2. See the list');
   });
   it('en français, un même mot anglais suit son sens', () => {
     setLang('fr');
     expect([t('Back'), t('Back|pad'), t('Back|muscle')]).toEqual(['Retour', 'Dossier', 'Dos']);
-    expect(t('{0} of {1} runs', 1, 2)).toBe('1 courses sur 2');
+    expect(t('Exercise {0} of {1}. See the list', 1, 2)).toBe('Exercice 1 sur 2. Voir la liste');
   });
   it('un nom qui contient {0} ou $& reste tel quel', () => {
     setLang('fr');
@@ -110,7 +110,7 @@ describe('contenus en français', () => {
     expect(ALL_MUSCLES.map(muscleLabel)).toHaveLength(new Set(ALL_MUSCLES.map(muscleLabel)).size);
     expect([muscleLabel('chest'), equipmentLabel('cable'), muscleLabel(null)]).toEqual(['Pecs', 'Poulie', 'À compléter']);
     expect([dayMonth('2026-03-12'), dayMonth('2026-08-01'), weekRange('2026-03-09', '2026-03-15'), weekRange('2026-02-23', '2026-03-01')]).toEqual(['12 mars', '1er août', '9 – 15 mars', '23 févr. – 1 mars']);
-    expect([longDay('2025-07-14', '2026-01-01'), monthName('2026-11'), weekdayInitials().join('')]).toEqual(['LUN 14 JUIL. 2025', 'Novembre 2026', 'LMMJVSD']);
+    expect([longDay('2025-07-14', '2026-01-01'), monthName('2026-11'), weekdayInitials().join('')]).toEqual(['Lundi 14 juil. 2025', 'Novembre 2026', 'LMMJVSD']);
   });
   it('un message avec une valeur est traduit, valeur comprise', () => {
     setLang('fr');

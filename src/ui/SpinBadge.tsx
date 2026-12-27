@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import type { BadgeSpinner, Frame } from '../badge';
 import { badgeFile } from '../badge/file';
 import { Swipe } from '../badge/spin';
+import type { RankMuscle } from '../domain/rank';
 import { can3D } from './lib/player';
 import { gradeName, RankBadge } from './Rank';
 
@@ -15,7 +16,7 @@ export function placeCanvas(f: Frame, size: number): { left: number; top: number
 }
 
 /** Le grade en 3D : glisser de côté le fait tourner, sans fin et avec de l'élan. L'image fixe reste en place tant que la 3D n'est pas là. */
-export function SpinBadge({ step, size }: { step: number; size: number }) {
+export function SpinBadge({ muscle, step, size }: { muscle: RankMuscle; step: number; size: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const spinner = useRef<BadgeSpinner | null>(null);
@@ -28,7 +29,7 @@ export function SpinBadge({ step, size }: { step: number; size: number }) {
     let live = true;
     const lost = (): void => setReady(false);
     el.addEventListener('webglcontextlost', lost);
-    void Promise.all([import('../badge'), badgeFile()]).then(([{ BadgeSpinner, readBadges }, data]) => {
+    void Promise.all([import('../badge'), badgeFile(muscle)]).then(([{ BadgeSpinner, readBadges }, data]) => {
       if (!live) return;
       spinner.current = new BadgeSpinner(el, readBadges(data), (a) => box.current?.setAttribute('aria-valuenow', String(((Math.round((a * 180) / Math.PI) % 360) + 360) % 360)));
       setReady(true);
@@ -38,8 +39,9 @@ export function SpinBadge({ step, size }: { step: number; size: number }) {
       el.removeEventListener('webglcontextlost', lost);
       spinner.current?.dispose();
       spinner.current = null;
+      setReady(false);
     };
-  }, []);
+  }, [muscle]);
 
   useEffect(() => {
     const s = spinner.current;
@@ -77,7 +79,7 @@ export function SpinBadge({ step, size }: { step: number; size: number }) {
   const turning = ready ? { role: 'slider', tabIndex: 0, 'aria-label': t('Turn the badge'), 'aria-valuemin': 0, 'aria-valuemax': 359, 'aria-valuenow': 0, 'aria-valuetext': gradeName(step), onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onKeyDown: key } : {};
   return (
     <div ref={box} className={`spin-badge${ready ? ' ready' : ''}`} style={{ width: size, height: size }} {...turning}>
-      <RankBadge step={step} size={size} />
+      <RankBadge muscle={muscle} step={step} size={size} />
       <canvas ref={canvas} aria-hidden="true" />
     </div>
   );

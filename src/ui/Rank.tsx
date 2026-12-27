@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { useMemo } from 'react';
-import { gradeAt, progressOf, rank, rankUps, stepOf, LAST_STEP, TIER_LABEL, type ExerciseGrade, type Rank, type RankUps } from '../domain/rank';
+import { gradeAt, LAST_STEP, muscleOf, muscleRanks, muscleSteps, progressOf, rank, RANK_MUSCLE_LABEL, RANK_MUSCLES, rankUps, stepOf, TIER_LABEL, type ExerciseGrade, type Rank, type RankMuscle, type RankUps } from '../domain/rank';
 import { formatWeight } from '../domain/format';
 import type { Session } from '../domain/types';
 import { Icon } from './icons';
@@ -15,12 +15,31 @@ export function gradeName(step: number): string {
   return g.division === null ? t(TIER_LABEL[g.tier]) : `${t(TIER_LABEL[g.tier])} ${ROMAN[g.division]}`;
 }
 
-const badge = (step: number, side: number): string => `${import.meta.env.BASE_URL}badges/${step}-${side}.webp`;
+export const muscleName = (m: RankMuscle): string => t(`${RANK_MUSCLE_LABEL[m]}|muscle`);
 
-/** Le grade en image : un cheval de métal dont la corne grandit à chaque palier, un disque de plus sur la barre à chaque division (scripts/build-badges.mjs). Toujours à côté du nom. Sans grade, un rond vide. */
-export function RankBadge({ step, size }: { step: number | null; size: number }) {
+const badge = (muscle: RankMuscle, step: number, side: number): string => `${import.meta.env.BASE_URL}badges/${muscle}-${step}-${side}.webp`;
+
+/** Le grade d'un muscle en image : le cheval de métal, dans la pose qui montre ce muscle ; la corne grandit à chaque palier, un disque s'ajoute sur la barre à chaque division (scripts/build-badges.mjs). Toujours à côté du nom. Sans grade, un rond vide. */
+export function RankBadge({ muscle, step, size }: { muscle: RankMuscle; step: number | null; size: number }) {
   if (step === null) return <span className="rank-badge none" style={{ width: size, height: size }} aria-hidden="true" />;
-  return <img className="rank-badge" src={badge(step, 512)} srcSet={`${badge(step, 176)} 176w, ${badge(step, 512)} 512w`} sizes={`${size}px`} width={size} height={size} alt="" draggable={false} />;
+  return <img className="rank-badge" src={badge(muscle, step, 512)} srcSet={`${badge(muscle, step, 176)} 176w, ${badge(muscle, step, 512)} 512w`} sizes={`${size}px`} width={size} height={size} alt="" draggable={false} onError={(e) => {
+    // hors ligne, le grand format n'est là que s'il a déjà été vu ; le petit l'est toujours
+    if (!e.currentTarget.srcset) return;
+    e.currentTarget.srcset = '';
+    e.currentTarget.src = badge(muscle, step, 176);
+  }} />;
+}
+
+/** Les cinq badges d'un ami, en ligne. */
+export function BadgeStrip({ steps, size }: { steps: readonly (number | null)[]; size: number }) {
+  const by = muscleSteps(steps);
+  return <span className="badge-strip" role="img" aria-label={gradesText(steps)}>{RANK_MUSCLES.map((m) => <RankBadge key={m} muscle={m} step={by[m]} size={size} />)}</span>;
+}
+
+/** « Dos Or II · Bras Argent I », du plus fort au moins fort. */
+export function gradesText(steps: readonly (number | null)[]): string {
+  const by = muscleSteps(steps);
+  return RANK_MUSCLES.filter((m) => by[m] !== null).sort((a, b) => by[b]! - by[a]!).map((m) => `${muscleName(m)} ${gradeName(by[m]!)}`).join(' · ');
 }
 
 /** Mon grade ; `rank` est null sans barème choisi ou sans pesée. */
@@ -43,19 +62,29 @@ export function RankBar({ score }: { score: number }) {
   );
 }
 
-/** Accueil : mon grade global. */
+/** Mes cinq badges, un par muscle ; chacun ouvre sa page. */
+export function MyBadges({ rank: r }: { rank: Rank }) {
+  return (
+    <div className="my-badges">
+      {muscleRanks(r).map(({ muscle, best }) => (
+        <a key={muscle} href={href('rank', muscle)}>
+          <RankBadge muscle={muscle} step={best && stepOf(best.score)} size={64} />
+          <b>{muscleName(muscle)}</b>
+          <span>{best ? gradeName(stepOf(best.score)) : '–'}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** Accueil : un badge par muscle. */
 export function HomeRank() {
   const r = useRank();
   return (
-    <>
-      <h2 className="section-title">{t('My grade')}<a href={href('friends')}>{t('Friends')}</a></h2>
-      {!r ? <a className="btn" href={href('rank')}><Icon name="trophy" size={18} /> {t('Find out my grade')}</a> : (
-        <a className="card home-rank" href={href('rank')}>
-          <RankBadge step={stepOf(r.score)} size={104} />
-          <span className="meta"><b>{gradeName(stepOf(r.score))}</b><RankBar score={r.score} /></span>
-        </a>
-      )}
-    </>
+    <section aria-label={t('My grades')}>
+      <h2 className="section-title">{t('My grades')}<a href={href('friends')}>{t('Friends')}</a></h2>
+      {r ? <MyBadges rank={r} /> : <a className="btn" href={href('rank')}><Icon name="trophy" size={18} /> {t('Find out my grades')}</a>}
+    </section>
   );
 }
 
@@ -67,8 +96,8 @@ export function ExerciseRank({ exerciseId }: { exerciseId: string }) {
   const e = useRank()?.exercises.find((x) => x.exerciseId === exerciseId);
   if (!e) return null;
   return (
-    <a className="card row rank-link" href={href('rank')} aria-label={t('Grade')}>
-      <RankBadge step={stepOf(e.score)} size={56} />
+    <a className="card row rank-link" href={href('rank', muscleOf(e.group))} aria-label={t('Grade')}>
+      <RankBadge muscle={muscleOf(e.group)} step={stepOf(e.score)} size={56} />
       <span className="meta"><b>{gradeName(stepOf(e.score))}</b><br /><span className="muted small">{toNext(e)}</span></span>
       <Icon name="chevron" size={18} />
     </a>
@@ -86,16 +115,19 @@ export function RankUpCard({ session }: { session: Session }) {
   const { data } = useStore();
   const ups = useRankUps(session);
   if (!ups) return null;
-  const lines = [...(ups.overall ? [{ id: 'all', name: t('My grade'), ...ups.overall }] : []), ...ups.exercises.map((e) => ({ id: e.exerciseId, name: data.exercises.find((x) => x.id === e.exerciseId)?.name ?? '', from: e.from as number | null, to: e.to }))];
+  const was = (from: number | null) => from !== null && <span className="muted small"> {t('(was')} {gradeName(from)})</span>;
   return (
     <section className="card stack" aria-label={t('New grades')}>
-      <span className="sep-title">{t('New grades')}</span>
-      {lines.map((l) => (
-        <div key={l.id} className="row">
-          <RankBadge step={l.to} size={64} />
-          <span className="meta">{l.name}<br /><b>{gradeName(l.to)}</b>{l.from !== null && <span className="muted small"> {t('(was')} {gradeName(l.from)})</span>}</span>
-        </div>
+      <h2 className="sep-title">{t('New grades')}</h2>
+      {ups.muscles.map((m) => (
+        <a key={m.muscle} className="row rank-link" href={href('rank', m.muscle)}>
+          <RankBadge muscle={m.muscle} step={m.to} size={72} />
+          <span className="meta">{muscleName(m.muscle)}<br /><b>{gradeName(m.to)}</b>{was(m.from)}</span>
+        </a>
       ))}
+      <div className="lines">
+        {ups.exercises.map((e) => <div key={e.exerciseId} className="line"><span className="grow">{data.exercises.find((x) => x.id === e.exerciseId)?.name}</span><span><b>{gradeName(e.to)}</b>{was(e.from)}</span></div>)}
+      </div>
     </section>
   );
 }

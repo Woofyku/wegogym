@@ -1,6 +1,6 @@
 /**
  * Le badge d'un grade, en 3D, qu'on fait tourner sans fin autour de son axe vertical.
- * La géométrie vient de scripts/build-badges.mjs (public/badges/models.bin) ; la lumière reprend le studio des images fixes.
+ * La géométrie vient de scripts/build-badges.mjs (public/badges/<muscle>.bin) ; la lumière reprend le studio des images fixes.
  */
 import * as THREE from 'three';
 import { Spin } from './spin';

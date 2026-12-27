@@ -26,7 +26,6 @@ import { Week } from './screens/Week';
 import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
-/** Tous les écrans sauf l'accueil, seul à garder un haut bleu nuit. */
 const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend', 'profile'];
 
 export function App() {
@@ -37,7 +36,9 @@ export function App() {
     window.scrollTo(0, 0);
   }, [path.join('/')]);
 
-  useEffect(() => paintStatusBar(!a || !SCREENS.includes(a)), [a, theme, palette]);
+  // l'accueil, une fiche et la séance commencent par la figure dans son studio
+  const scene = !a || !SCREENS.includes(a) || (b !== undefined && (a === 'exercises' || a === 'workout'));
+  useEffect(() => paintStatusBar(scene), [scene, theme, palette]);
 
   let screen;
   let nav: string | null = a ?? '';
@@ -95,7 +96,7 @@ export function App() {
       nav = '';
       break;
     case 'rank':
-      screen = <RankScreen />;
+      screen = <RankScreen key={b} muscle={b} />;
       nav = '';
       break;
     case 'profile':

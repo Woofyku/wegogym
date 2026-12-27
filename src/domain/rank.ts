@@ -16,7 +16,12 @@ export const TIER_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', pl
 
 export const RANK_GROUPS = ['chest', 'back', 'shoulders', 'arms', 'quads', 'hamstrings'] as const;
 export type RankGroup = (typeof RANK_GROUPS)[number];
-export const RANK_GROUP_LABEL = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', quads: 'Quads', hamstrings: 'Hamstrings and glutes' } as const satisfies Record<RankGroup, string>;
+
+/** Un badge par muscle. */
+export const RANK_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs'] as const;
+export type RankMuscle = (typeof RANK_MUSCLES)[number];
+export const RANK_MUSCLE_LABEL = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', legs: 'Legs' } as const satisfies Record<RankMuscle, string>;
+export const muscleOf = (g: RankGroup): RankMuscle => (g === 'quads' || g === 'hamstrings' ? 'legs' : g);
 
 export const SCALES = ['men', 'women'] as const;
 export type Scale = (typeof SCALES)[number];
@@ -94,8 +99,8 @@ export const STANDARDS: Readonly<Record<string, Standard>> = {
 
 const BY_ID: ReadonlyMap<string, Standard> = new Map(LIBRARY.flatMap((e) => (STANDARDS[e.name] ? [[e.id, STANDARDS[e.name]!] as const] : [])));
 
-/** Les exos qui comptent pour ce groupe, dans l'ordre du barème. */
-export const gradedNames = (g: RankGroup): string[] => Object.keys(STANDARDS).filter((n) => STANDARDS[n]![0] === g);
+/** Les exos qui comptent pour ce muscle, dans l'ordre du barème. */
+export const gradedNames = (m: RankMuscle): string[] => Object.keys(STANDARDS).filter((n) => muscleOf(STANDARDS[n]![0]) === m);
 
 /* ------------------------------------------------------------------ grade */
 
@@ -216,12 +221,35 @@ export function rank({ sessions, exercises, body, scale }: RankInput): Rank | nu
   return { score: r2(groups.reduce((n, g) => n + (g.best?.score ?? 0), 0) / groups.length), groups, exercises: list };
 }
 
+export interface MuscleRank {
+  muscle: RankMuscle;
+  /** L'exo qui donne le badge ; null sur un muscle jamais noté. */
+  best: ExerciseGrade | null;
+  /** Tous les exos notés de ce muscle, du meilleur au moins bon. */
+  exercises: ExerciseGrade[];
+}
+
+/** Un badge par muscle : celui de son meilleur exo. */
+export const muscleRanks = (r: Rank | null): MuscleRank[] =>
+  RANK_MUSCLES.map((muscle) => {
+    const exercises = (r?.exercises ?? []).filter((e) => muscleOf(e.group) === muscle);
+    return { muscle, best: exercises[0] ?? null, exercises };
+  });
+
+/** Les mêmes badges à partir des marches d'une carte d'ami (ordre de RANK_GROUPS). */
+export const muscleSteps = (steps: readonly (number | null)[]): Record<RankMuscle, number | null> =>
+  Object.fromEntries(RANK_MUSCLES.map((m) => {
+    const known = RANK_GROUPS.flatMap((g, i) => (muscleOf(g) === m && steps[i] != null ? [steps[i]!] : []));
+    return [m, known.length > 0 ? Math.max(...known) : null];
+  })) as Record<RankMuscle, number | null>;
+
 /* --------------------------------------------------------- montée de grade */
 
 export interface RankUps {
-  overall: { from: number; to: number } | null;
+  /** Les badges de muscle gagnés ; `from` null : le premier pour ce muscle. */
+  muscles: { muscle: RankMuscle; from: number | null; to: number }[];
   /** `from` null : premier grade sur cet exo. Marches, du plus haut au plus bas. */
-  exercises: { exerciseId: string; from: number | null; to: number }[];
+  exercises: { exerciseId: string; muscle: RankMuscle; from: number | null; to: number }[];
 }
 
 /** Les grades gagnés pendant cette séance, face à tout ce qui la précède ; null s'il n'y en a pas. */
@@ -233,9 +261,13 @@ export function rankUps(session: Session, i: RankInput): RankUps | null {
   if (!before || !after) return null;
   const was = new Map(before.exercises.map((e) => [e.exerciseId, stepOf(e.score)]));
   const exercises = after.exercises
-    .map((e) => ({ exerciseId: e.exerciseId, from: was.get(e.exerciseId) ?? null, to: stepOf(e.score) }))
+    .map((e) => ({ exerciseId: e.exerciseId, muscle: muscleOf(e.group), from: was.get(e.exerciseId) ?? null, to: stepOf(e.score) }))
     .filter((e) => e.from === null || e.to > e.from);
-  const [from, to] = [stepOf(before.score), stepOf(after.score)];
-  const overall = to > from ? { from, to } : null;
-  return overall || exercises.length > 0 ? { overall, exercises } : null;
+  const had = muscleRanks(before);
+  const muscles = muscleRanks(after).flatMap(({ muscle, best }, i) => {
+    const old = had[i]!.best;
+    const [from, to] = [old && stepOf(old.score), best && stepOf(best.score)];
+    return to !== null && (from === null || to > from) ? [{ muscle, from, to }] : [];
+  });
+  return exercises.length > 0 ? { muscles, exercises } : null;
 }

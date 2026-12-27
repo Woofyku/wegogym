@@ -167,6 +167,10 @@ export interface Exercise {
   description: string | null;
   /** Id d'une image ajoutée par l'utilisateur (table `media`), sinon null. */
   imageId: string | null;
+  /** Comment il se charge, quand on l'a dit à la main ; absent = déduit du matériel. */
+  load?: 'stack' | 'discs' | 'dumbbell' | 'free';
+  /** Objectif dans les autres salles (une machine n'y a pas les mêmes plaques) ; `goalKg` vaut pour la première. */
+  gymGoals?: Record<string, number>;
 }
 
 /** Une course à pied (suivi à part de la musculation). */
@@ -343,6 +347,8 @@ export interface Session {
   partners?: Partner[];
   /** Amis retirés de cette séance à la main : ils n'y reviennent pas tout seuls. */
   without?: string[];
+  /** Salle où elle a été faite ; absente = la première (gyms.ts). */
+  gym?: string;
 }
 
 export type MealTag = 'protein' | 'veg' | 'carbs' | 'drink';

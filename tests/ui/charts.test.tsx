@@ -51,15 +51,20 @@ describe('courbes', () => {
     expect(within(card).getByText('weigh-in')).toBeInTheDocument();
   });
 
-  it('exercice : la séance choisie sur la courbe s’affiche dessous', async () => {
+  it('exercice : les plaques de la fiche ; « See all » ouvre la courbe, et la séance choisie s’affiche dessous', async () => {
     const user = userEvent.setup();
     mount(await athlete(), '#/exercises/lib-bench-press');
     const card = await screen.findByRole('region', { name: 'Progress chart' });
-    const before = within(card).getByRole('link').getAttribute('href');
-    within(card).getByRole('slider').focus();
-    await user.keyboard('{Home}');
-    expect(within(card).getByRole('link').getAttribute('href')).not.toBe(before);
+    expect(within(card).getByRole('img').getAttribute('aria-label')).toMatch(/^Weight per workout, from /);
     expect(card.textContent).not.toMatch(/SEP|OCT|NOV|DEC/);
+    await user.click(screen.getByRole('button', { name: 'See all' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Bench press' });
+    const all = within(sheet).getByRole('region', { name: 'Progress chart' });
+    const before = within(all).getByRole('link').getAttribute('href');
+    within(all).getByRole('slider').focus();
+    await user.keyboard('{Home}');
+    expect(within(all).getByRole('link').getAttribute('href')).not.toBe(before);
+    expect(screen.getByRole('dialog', { name: 'Bench press' })).toBeInTheDocument(); // on reste sur la courbe
   });
 
   it('kilomètres par semaine : chaque barre porte sa valeur, un appui choisit la semaine', async () => {

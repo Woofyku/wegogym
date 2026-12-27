@@ -14,6 +14,7 @@ import {
   weekStartOf,
   type ExerciseSessionStats,
 } from './stats';
+import { gymOf, sessionsAt, type LocalView } from './gyms';
 import type { Exercise, Muscle, Plan, Playlist, Run, Session, SetEntry } from './types';
 import { playlistOf } from './playlist-editor';
 import { runProgress, type RunProgress } from './runs';
@@ -118,7 +119,7 @@ export function sessionRecap(s: Session, exercises: readonly Exercise[], history
     workSets,
     volume,
     muscles,
-    records: recordsOf(s, everBefore(s, history)),
+    records: recordsOf(s, sessionsAt(gymOf(s), exercises, everBefore(s, history))),
     vsPrevious,
   };
 }
@@ -355,20 +356,33 @@ export function weekDetail(sessions: readonly Session[], exercises: readonly Exe
 
 /* ----------------------------------------------------------------- accueil */
 
-/** Un exercice de la prochaine séance, tel qu'il s'affiche sur l'accueil. */
-export interface NextWorkoutItem {
+/** Un exo de la séance, tel qu'il se lit sur sa plaque : combien de séries la dernière fois, et le poids à mettre aujourd'hui. */
+export interface WorkoutPlate {
   exerciseId: string;
   name: string;
-  muscle: Muscle | null;
-  /** Les 2 séries de travail les plus lourdes de la dernière fois (vide si jamais fait). */
-  lastSets: SetEntry[];
-  lastDate: string | null;
-  /** Ce que la progression conseille aujourd'hui (null si jamais fait). */
-  suggestion: { action: Suggestion['action']; weight: number | null; reps: number | null } | null;
+  /** Séries de travail de la dernière fois ; 0 si l'exo n'a jamais été fait. */
+  sets: number;
+  /** Reps de la série la plus lourde. */
+  reps: number | null;
+  weight: number | null;
+  /** La progression conseille de monter : `weight` est alors le nouveau poids. */
+  up: boolean;
 }
 
-/** Combien d'exercices de la prochaine séance montrer sur l'accueil. */
-export const NEXT_PREVIEW_COUNT = 3;
+export function workoutPlates(exerciseIds: readonly string[], view: LocalView): WorkoutPlate[] {
+  const byId = new Map(view.exercises.map((e) => [e.id, e]));
+  const recent = [...view.sessions].sort(compareSessions).reverse();
+  return exerciseIds.flatMap((id) => {
+    const ex = byId.get(id);
+    if (!ex) return [];
+    const last = recent.flatMap((s) => s.exercises.filter((e) => e.exerciseId === id && e.sets.length > 0)).at(0)?.sets ?? [];
+    const work = last.filter((x) => x.kind === 'work');
+    const heavy = lastHeavySets(view.sessions, id, 1)?.sets[0];
+    const sug = last.length > 0 ? suggestNext({ lastSets: last, steps: ex.weightSteps, step: defaultStep(ex.equipment) }) : null;
+    const up = sug?.action === 'increase' && sug.weight !== null;
+    return [{ exerciseId: id, name: ex.name, sets: work.length, reps: heavy?.reps ?? null, weight: up ? sug.weight : (heavy?.weight ?? null), up }];
+  });
+}
 
 export interface HomeSummary {
   next: { date: string; playlistId: string; playlistName: string; isToday: boolean } | null;
@@ -379,10 +393,6 @@ export interface HomeSummary {
   volumeLastWeek: number;
   volumeChangePct: number | null;
   lastSession: { id: string; title: string; date: string; recap: SessionRecap } | null;
-  /** Les premiers exercices de la prochaine séance, pour savoir ce qui m'attend. */
-  nextPreview: NextWorkoutItem[];
-  /** Exos de la prochaine séance où la progression conseille d'augmenter la charge. */
-  toIncrease: { exerciseId: string; name: string; weight: number | null; reps: number | null; reason: string }[];
   recentRecords: (RecordHit & { date: string; sessionId: string })[];
   /** Séances faites cette semaine par rapport au quota (ou aux séances prévues). */
   quota: QuotaProgress | null;
@@ -405,7 +415,6 @@ export interface HomeInput {
 export function homeSummary(input: HomeInput): HomeSummary {
   const { sessions, exercises, playlists, today } = input;
   const plan = sanitizePlan(input.plan, playlists.map((p) => p.id));
-  const byId = new Map(exercises.map((e) => [e.id, e]));
   const weekStart = weekStartOf(today);
 
   const n = nextPlanned(plan, today, sessions);
@@ -428,38 +437,10 @@ export function homeSummary(input: HomeInput): HomeSummary {
     ? { id: last.id, title: last.title, date: last.date as string, recap: sessionRecap(last, exercises, sessions) }
     : null;
 
-  const toIncrease: HomeSummary['toIncrease'] = [];
-  const nextPreview: NextWorkoutItem[] = [];
-  const playlist = next ? playlists.find((p) => p.id === next.playlistId) : undefined;
-  if (playlist) {
-    const ordered = [...sessions].sort(compareSessions);
-    for (const slot of playlist.slots) {
-      const ex = slot.exerciseIds.map((id) => byId.get(id)).find((e): e is Exercise => !!e);
-      if (!ex) continue;
-      const lastTime = ordered.filter((s) => s.exercises.some((e) => e.exerciseId === ex.id)).at(-1);
-      const lastSets = lastTime?.exercises.find((e) => e.exerciseId === ex.id)?.sets;
-      const sug = lastSets ? suggestNext({ lastSets, steps: ex.weightSteps, step: defaultStep(ex.equipment) }) : null;
-      if (sug?.action === 'increase') {
-        toIncrease.push({ exerciseId: ex.id, name: ex.name, weight: sug.weight, reps: sug.reps, reason: sug.reason });
-      }
-      if (nextPreview.length < NEXT_PREVIEW_COUNT) {
-        const heavy = lastHeavySets(sessions, ex.id);
-        nextPreview.push({
-          exerciseId: ex.id,
-          name: ex.name,
-          muscle: ex.muscle,
-          lastSets: heavy?.sets ?? [],
-          lastDate: heavy?.date ?? null,
-          suggestion: sug ? { action: sug.action, weight: sug.weight, reps: sug.reps } : null,
-        });
-      }
-    }
-  }
-
   const since = addDays(today, -30);
   const recentRecords: HomeSummary['recentRecords'] = [];
   for (const s of dated.filter((x) => (x.date as string) >= since)) {
-    for (const r of recordsOf(s, priorTo(s, sessions))) {
+    for (const r of recordsOf(s, sessionsAt(gymOf(s), exercises, priorTo(s, sessions)))) {
       recentRecords.push({ ...r, date: s.date as string, sessionId: s.id });
     }
   }
@@ -474,8 +455,6 @@ export function homeSummary(input: HomeInput): HomeSummary {
     volumeLastWeek: lastWeek.volume,
     volumeChangePct,
     lastSession,
-    nextPreview,
-    toIncrease,
     recentRecords: recentRecords.slice(0, 5),
     quota: quotaProgress(plan, sessions, weekStart),
     muscleFrequency: weeklyMuscleFrequency(sessions, exercises, weekStart),

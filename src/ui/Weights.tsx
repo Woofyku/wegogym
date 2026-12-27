@@ -1,0 +1,214 @@
+import { dec, t } from '../i18n';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { formatWeight } from '../domain/format';
+import { BARS, PLATES, plateLoad } from '../domain/plates';
+import { nearestStep } from '../domain/weights';
+import { Sheet } from './components';
+import { Icon } from './icons';
+
+/** Un cran de roulette, en pixels sous le doigt. */
+const NOTCH = 40;
+
+const click = (): void => void navigator.vibrate?.(5);
+
+/** Fait défiler des valeurs du doigt : un cran tous les 40 px, et l'élan continue un peu quand on lâche. */
+function useDrag(index: number, count: number, onIndex: (i: number) => void) {
+  const [shift, setShift] = useState(0);
+  const drag = useRef<{ id: number; y: number; from: number; at: number; moved: boolean; trail: [number, number][] } | null>(null);
+  const set = (i: number): number => {
+    const next = Math.min(count - 1, Math.max(0, i));
+    if (next !== index) {
+      click();
+      onIndex(next);
+    }
+    return next;
+  };
+  return {
+    shift,
+    dragging: drag.current?.moved ?? false,
+    handlers: {
+      onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        drag.current = { id: e.pointerId, y: e.clientY, from: index, at: index, moved: false, trail: [[e.timeStamp, e.clientY]] };
+      },
+      onPointerMove: (e: PointerEvent<HTMLElement>) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        const dy = d.y - e.clientY;
+        if (!d.moved && Math.abs(dy) < 8) return;
+        if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+        d.moved = true;
+        d.trail = [...d.trail.slice(-5), [e.timeStamp, e.clientY]];
+        d.at = set(d.from + Math.round(dy / NOTCH));
+        const rest = dy - (d.at - d.from) * NOTCH;
+        setShift(Math.max(-NOTCH / 2, Math.min(NOTCH / 2, rest)));
+      },
+      onPointerUp: () => {
+        const d = drag.current;
+        drag.current = null;
+        setShift(0);
+        if (!d?.moved) return;
+        const [t0, y0] = d.trail[0]!;
+        const [t1, y1] = d.trail.at(-1)!;
+        const speed = t1 > t0 ? (y0 - y1) / (t1 - t0) : 0;
+        if (Math.abs(speed) > 0.5) set(d.at + Math.round(speed * 2.2));
+      },
+      onPointerCancel: () => {
+        drag.current = null;
+        setShift(0);
+      },
+    },
+  };
+}
+
+const arrows = (index: number, count: number, onIndex: (i: number) => void) => (e: KeyboardEvent) => {
+  const to = { ArrowUp: index + 1, ArrowRight: index + 1, ArrowDown: index - 1, ArrowLeft: index - 1, PageUp: index + 5, PageDown: index - 5, Home: 0, End: count - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  onIndex(Math.min(count - 1, Math.max(0, to)));
+};
+
+const MAX_REPS = 100;
+
+/** Les reps : le nombre au milieu, ses voisins au-dessus et en dessous. Toucher le grand nombre ouvre le clavier. */
+export function RepsWheel({ value, label, onChange, onType }: { value: number; /** Texte à montrer à la place du nombre (« 8-10 »). */ label: string; onChange: (n: number) => void; onType: () => void }) {
+  const { shift, dragging, handlers } = useDrag(value, MAX_REPS + 1, onChange);
+  return (
+    <div className={`wheel reps-wheel${dragging ? ' held' : ''}`} {...handlers}>
+      <div className="reel" style={{ transform: `translateY(${-shift}px)` }}>
+        <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => onChange(Math.max(0, value - 1))}>{value > 0 ? value - 1 : ''}</button>
+        <div className="big" role="spinbutton" tabIndex={0} aria-label={t('Reps')} aria-valuenow={value} aria-valuemin={0} aria-valuemax={MAX_REPS} aria-valuetext={label} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value, MAX_REPS + 1, onChange)(e))} onClick={onType}>
+          <b className={label.length > 4 ? 'longer' : label.length > 2 ? 'long' : ''}>{label}</b><small>{t('reps')}</small>
+        </div>
+        <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => onChange(Math.min(MAX_REPS, value + 1))}>{value < MAX_REPS ? value + 1 : ''}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Où se pose la plaque à `d` rangs de celle qu'on a choisie. */
+const plateAt = (d: number): number => (d === 0 ? -36 : d < 0 ? -36 + 39 * d : 48 + 39 * (d - 1));
+
+/** La pile de plaques : la goupille reste au milieu, la pile monte ou descend. */
+export function StackWheel({ steps, value, goal, onChange, onType }: { steps: readonly number[]; value: number | null; goal: number | null; onChange: (kg: number) => void; onType: () => void }) {
+  const near = nearestStep(steps, value ?? steps[Math.min(3, steps.length - 1)]!)!;
+  const index = steps.indexOf(near);
+  const pick = (i: number): void => onChange(steps[i]!);
+  const { shift, dragging, handlers } = useDrag(index, steps.length, pick);
+  const shown = value ?? near;
+  return (
+    <div className={`wheel stack-wheel${dragging ? ' held' : ''}`} {...handlers}>
+      <span className="rods" aria-hidden="true" />
+      <div className="reel">
+        {steps.map((kg, i) => {
+          const d = i - index;
+          if (Math.abs(d) > 4) return null;
+          const style: CSSProperties = { transform: `translateY(${plateAt(d) - shift}px)` };
+          const cls = `slab${d > 0 ? ' pale' : ''}${goal !== null && Math.abs(kg - goal) < 0.05 ? ' goal' : ''}`;
+          if (d !== 0) return <button key={kg} type="button" className={cls} style={style} tabIndex={-1} aria-hidden="true" onClick={() => { click(); pick(i); }}>{dec(kg)}</button>;
+          return (
+            <div key={kg} className={`${cls} cur`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={shown} aria-valuemin={steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(index, steps.length, pick)(e))} onClick={onType}>
+              <b className={dec(shown).length > 3 ? 'long' : ''}>{dec(shown)}</b><small>{t('kg')}</small>
+            </div>
+          );
+        })}
+      </div>
+      <span className="pin" aria-hidden="true"><i /></span>
+    </div>
+  );
+}
+
+/** Poids libre : on touche pour taper ; dessous, les derniers poids notés ici. */
+export function FreeWeight({ value, used, goal, empty, onChange, onType }: { value: number | null; used: readonly number[]; goal: number | null; /** Ce qu'on montre quand il n'y a pas de poids. */ empty: string; onChange: (kg: number) => void; onType: () => void }) {
+  return (
+    <div className="free-weight">
+      <button type="button" className="typed" onClick={onType} aria-label={value === null ? t('Type the weight') : t('Weight: {0} kilograms. Type another', value)}>
+        {value === null ? <span className="none">{empty}</span> : <><b className={dec(value).length > 4 ? 'long' : ''}>{dec(value)}</b><small>{t('kg')}</small></>}
+      </button>
+      {used.length > 0 && <div className="used">{used.map((kg) => <button key={kg} type="button" className="slab pale" onClick={() => { click(); onChange(kg); }} aria-label={t('{0} kilograms', kg)}>{dec(kg)}</button>)}</div>}
+      {goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)} {t('kg')}</span>}
+    </div>
+  );
+}
+
+const discSize = (p: number): CSSProperties => ({ height: 40 + Math.min(p, 20) * 3.4, width: p >= 10 ? 20 : p >= 5 ? 16 : 13 });
+
+/** La barre et ses disques, les deux côtés d'un coup : on touche un disque de la rangée pour l'ajouter, un disque de la barre pour le retirer. */
+export function BarLoader({ total, bar, goal, onChange, onType, onBar }: { total: number | null; bar: number; goal: number | null; onChange: (kg: number) => void; onType: () => void; onBar: () => void }) {
+  const kg = total ?? bar;
+  const side = plateLoad(Math.max(kg, 0.001), bar)?.side ?? [];
+  const add = (p: number): void => { click(); onChange(Math.round((Math.max(kg, bar) + 2 * p) * 100) / 100); };
+  const drop = (p: number): void => { click(); onChange(Math.round((kg - 2 * p) * 100) / 100); };
+  const discs = (out: boolean): ReactNode =>
+    (out ? [...side].reverse() : side).map((p, i) => <button key={i} type="button" className="disc" style={discSize(p)} tabIndex={out ? -1 : 0} aria-hidden={out || undefined} aria-label={out ? undefined : t('Remove {0} kg on each side', p)} onClick={() => drop(p)} />);
+  return (
+    <div className="bar-loader">
+      <div className="bar" role="group" aria-label={side.length ? t('Each side: {0} kilograms', side.map(dec).join(' + ')) : t('Empty bar')}>
+        <span className="shaft" aria-hidden="true" />
+        <div className="arm left"><i className="collar" />{discs(true)}<i className="stop" /></div>
+        <button type="button" className="bar-kg" onClick={onBar} aria-label={bar === 0 ? t('No bar. Change') : t('Bar: {0} kilograms. Change', bar)}>{bar === 0 ? t('No bar') : t('{0} kg', bar)}</button>
+        <div className="arm"><i className="stop" />{discs(false)}<i className="collar" /></div>
+      </div>
+      <div className="tray" role="group" aria-label={t('Add on each side')}>
+        {PLATES.map((p) => <button key={p} type="button" onClick={() => add(p)} aria-label={t('Add {0} kg on each side', p)}><b>{dec(p)}</b></button>)}
+      </div>
+      <button type="button" className="total-kg" onClick={onType} aria-label={t('Total: {0} kilograms. Type another', kg)}><b className={dec(kg).length > 3 ? 'long' : ''}>{dec(kg)}</b><small>{t('kg')}</small>{goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)}</span>}</button>
+    </div>
+  );
+}
+
+export function BarSheet({ bar, onPick, onClose }: { bar: number; onPick: (kg: number) => void; onClose: () => void }) {
+  return (
+    <Sheet title={t('Bar weight')} onClose={onClose}>
+      <div className="stack">
+        {BARS.map((b) => <button key={b} type="button" className={`opt${b === bar ? ' on' : ''}`} aria-pressed={b === bar} onClick={() => onPick(b)}>{b === 0 ? t('No bar') : t('{0} kg', b)}</button>)}
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * Le clavier de la séance : deux champs, des touches larges. Les champs sont de vrais champs (un clavier d'ordinateur
+ * y écrit), mais ils n'ouvrent pas le clavier du téléphone. La première touche remplace ce qui était écrit.
+ */
+export function Keypad({ reps, weight, field, onReps, onWeight, onField, onDone }: { reps: string; weight: string; field: 'reps' | 'weight'; onReps: (s: string) => void; onWeight: (s: string) => void; onField: (f: 'reps' | 'weight') => void; onDone: () => void }) {
+  const fresh = useRef(true);
+  const inputs = { reps: useRef<HTMLInputElement>(null), weight: useRef<HTMLInputElement>(null) };
+  const value = field === 'reps' ? reps : weight;
+  const set = field === 'reps' ? onReps : onWeight;
+  const point = field === 'reps' ? '-' : ',';
+  const press = (k: string): void => {
+    const base = fresh.current ? '' : value;
+    fresh.current = false;
+    const next = k === 'erase' ? value.slice(0, -1) : base + k;
+    if (next.length <= 6 && !(k === point && (base === '' || base.includes(point)))) set(next);
+  };
+  const box = (name: 'reps' | 'weight', text: string, on: (s: string) => void, label: string, unit: string, ref: RefObject<HTMLInputElement | null>) => (
+    <label className={`key-field${field === name ? ' on' : ''}`}>
+      <input
+        ref={ref}
+        inputMode="none"
+        autoComplete="off"
+        autoFocus={field === name}
+        aria-label={label}
+        style={{ width: `${Math.max(1, text.length) + 0.3}ch` }}
+        value={text}
+        onFocus={(e) => { if (field !== name) { fresh.current = true; onField(name); } e.target.select(); }}
+        onChange={(e) => { fresh.current = false; on(e.target.value); }}
+        onKeyDown={(e) => e.key === 'Enter' && onDone()}
+      />
+      <small>{unit}</small>
+    </label>
+  );
+  return (
+    <div className="keypad">
+      <div className="key-fields">
+        {box('reps', reps, onReps, t('Reps'), t('reps'), inputs.reps)}
+        {box('weight', weight, onWeight, t('Weight in kilograms'), t('kg'), inputs.weight)}
+      </div>
+      <div className="keys" onPointerDown={(e) => e.preventDefault()}>
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9', point, '0'].map((k) => <button key={k} type="button" onClick={() => press(k)}>{k === '-' ? '–' : k === ',' ? dec('.') : k}</button>)}
+        <button type="button" onClick={() => press('erase')} aria-label={t('Erase')}><Icon name="erase" size={26} /></button>
+      </div>
+    </div>
+  );
+}

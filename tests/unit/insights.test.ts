@@ -8,7 +8,9 @@ import {
   weekDetail,
   weeklyMuscleFrequency,
   weeklySeries,
+  workoutPlates,
 } from '../../src/domain/insights';
+import { DEFAULT_GYMS, viewFrom } from '../../src/domain/gyms';
 import { emptyPlan, setTemplateDay, setWeekDays, setWeeklyRuns } from '../../src/domain/planning';
 import type { Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
@@ -217,25 +219,6 @@ describe('homeSummary — l’essentiel sur l’écran d’accueil', () => {
     expect(h.lastSession?.id).toBe('p3');
     expect(h.lastSession?.recap.workSets).toBe(1);
   });
-  it('à monter : exos de la prochaine séance dont la double progression dit d’augmenter la charge', () => {
-    // bench 60 × 12/12 en haut de fourchette 8-12 ⇒ augmenter ; curl 12×10 ⇒ pas encore
-    expect(h.toIncrease.map((x) => x.exerciseId)).toEqual(['bench']);
-    expect(h.toIncrease[0]!.weight).toBeGreaterThan(60);
-  });
-  it('aperçu de la prochaine séance : ses premiers exos, avec les 2 séries lourdes de la dernière fois', () => {
-    expect(h.nextPreview.map((x) => x.exerciseId)).toEqual(['bench', 'curl']);
-    const bench = h.nextPreview[0]!;
-    expect(bench).toMatchObject({ name: 'Bench press', muscle: 'chest', lastDate: '2026-03-09' });
-    expect(bench.lastSets.map((x) => [x.reps, x.weight])).toEqual([[12, 60], [12, 60]]);
-    expect(bench.suggestion).toMatchObject({ action: 'increase' });
-    expect(h.nextPreview[1]!.suggestion?.action).not.toBe('increase');
-  });
-  it('aperçu limité à 3 exos ; exo jamais fait : pas de séries ni de conseil', () => {
-    const many = { ...playlists[0]!, slots: ['bench', 'curl', 'row', 'bench', 'curl'].map((id, i) => ({ ...playlists[0]!.slots[0]!, id: `s${i}`, exerciseIds: [id] })) };
-    const r = homeSummary({ plan, sessions: [], exercises, playlists: [many, ...playlists.slice(1)], today });
-    expect(r.nextPreview).toHaveLength(3);
-    expect(r.nextPreview[0]).toMatchObject({ lastSets: [], lastDate: null, suggestion: null });
-  });
   it('records récents (30 jours)', () => {
     const withPr = [...history, sess('p4', '2026-03-17', 'pl-back', { row: sets([60, 10]) })];
     const r = homeSummary({ plan, sessions: withPr, exercises, playlists, today }).recentRecords;
@@ -246,8 +229,6 @@ describe('homeSummary — l’essentiel sur l’écran d’accueil', () => {
     const e = homeSummary({ plan: emptyPlan(), sessions: [], exercises, playlists, today });
     expect(e.next).toBeNull();
     expect(e.lastSession).toBeNull();
-    expect(e.toIncrease).toEqual([]);
-    expect(e.nextPreview).toEqual([]);
     expect(e.recentRecords).toEqual([]);
     expect(e.volumeChangePct).toBeNull();
   });
@@ -345,5 +326,20 @@ describe('homeSummary — courses', () => {
   });
   it('sans courses ni objectif : null (et le paramètre est facultatif)', () => {
     expect(homeSummary({ plan: emptyPlan(), sessions: [], exercises: [], playlists: [], today: '2026-03-18' }).runs).toBeNull();
+  });
+});
+
+describe('workoutPlates — la pile de l’accueil', () => {
+  const past = [sess('a', '2026-03-02', null, { bench: sets([70, 12]) }), sess('b', '2026-03-09', null, { bench: sets([60, 12], [60, 12]) })];
+  it('une plaque par exo : la série la plus lourde de la dernière fois, et le poids à prendre quand il faut monter', () => {
+    const plates = workoutPlates(['bench', 'curl', 'gone'], viewFrom(DEFAULT_GYMS[0]!, exercises, past));
+    expect(plates[0]).toMatchObject({ exerciseId: 'bench', name: 'Bench press', sets: 2, reps: 12, up: true });
+    expect(plates[0]!.weight).toBeGreaterThan(60);
+    expect(plates.slice(1)).toEqual([{ exerciseId: 'curl', name: 'Curl', sets: 0, reps: null, weight: null, up: false }]);
+  });
+  it('dans une autre salle, une machine jamais faite là-bas repart sans poids', () => {
+    const rows = [sess('c', '2026-03-10', null, { row: sets([50, 10]), bench: sets([60, 8]) })];
+    const plates = workoutPlates(['row', 'bench'], viewFrom(DEFAULT_GYMS[1]!, exercises, rows));
+    expect(plates.map((p) => p.weight)).toEqual([null, 60]);
   });
 });

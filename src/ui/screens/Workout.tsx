@@ -1,12 +1,13 @@
 import { dec, t, tn, type Key } from '../../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
-import { formatSetParts, formatWeight, setPrefix } from '../../domain/format';
+import { formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
-import { alreadyWarm, warmupSets } from '../../domain/warmup';
+import { HOME_GYM, gymOf, loadOf, sameEverywhere, usedWeights, type Gym } from '../../domain/gyms';
+import { alreadyWarm, warmupSets, type WarmupSet } from '../../domain/warmup';
 import { upTo } from '../../domain/insights';
-import { lastHeavySets } from '../../domain/stats';
+import { compareSessions, lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
   addExercise,
@@ -25,19 +26,23 @@ import {
 } from '../../domain/session-builder';
 import type { Exercise, Session, SessionExercise, SetEntry } from '../../domain/types';
 import { CancelWorkout } from '../CancelWorkout';
-import { ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
+import { ExerciseImage, RepsWeight, Sheet } from '../components';
 import { Icon } from '../icons';
 import { PlateOf } from '../PlaylistTag';
 import { back, go, href } from '../router';
 import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { parseRepsInput, parseWeightInput } from '../lib/inputs';
-import { barOf, PlatesSheet, platesText, useBar } from '../Plates';
+import { GymMenu } from '../GymMenu';
+import { Studio } from '../Model3D';
+import { barOf } from '../lib/bar';
+import { BarLoader, BarSheet, FreeWeight, Keypad, RepsWheel, StackWheel } from '../Weights';
 import { LightWeekNote } from '../LightWeek';
+import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
-import { dayMonth, longDay, nowISO } from '../lib/time';
+import { longDay, nowISO } from '../lib/time';
 
 type Result = { ok: true; session: Session } | { ok: false; error: string };
 
@@ -45,10 +50,11 @@ export function Workout({ id }: { id: string }) {
   const store = useStore();
   const { data, commitSession, toast, repo, reload } = store;
   const session = data.sessions.find((s) => s.id === id);
-  const history = useMemo(() => (session ? upTo(store.history, session) : store.history), [store.history, session]);
-  const [sheet, setSheet] = useState<null | 'add' | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel'>(null);
+  // tout ce qui compare des charges regarde la salle de la séance
+  const history = useMemo(() => (session ? upTo(store.local.sessions, session) : store.local.sessions), [store.local.sessions, session]);
+  const [sheet, setSheet] = useState<null | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel'>(null);
   const [record, setRecord] = useState<LiveRecord | null>(null);
-  const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
+  const byId = useMemo(() => new Map(store.local.exercises.map((e) => [e.id, e])), [store.local.exercises]);
 
   useEffect(() => {
     if (session && session.endedAt !== null) go('history', session.id);
@@ -93,105 +99,84 @@ export function Workout({ id }: { id: string }) {
         <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>{t('Add an exercise')}</button>
         <button type="button" className="btn big ghost danger" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>
         {sheet === 'cancel' && <CancelWorkout session={session} onClose={() => setSheet(null)} onDone={() => go()} />}
-        {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: e.defaultSetup }))) setSheet(null); }} />}
+        {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: byId.get(e.id)?.defaultSetup ?? null }))) setSheet(null); }} />}
       </div>
     );
   }
   const ex = byId.get(se.exerciseId);
-  if (!ex) return <div className="screen no-nav"><p className="error">{t('Unknown exercise.')}</p></div>;
+  const raw = data.exercises.find((e) => e.id === se.exerciseId);
+  if (!ex || !raw) return <div className="screen no-nav"><p className="error">{t('Unknown exercise.')}</p></div>;
 
-  const last = lastHeavySets(history, ex.id);
-  const doneCount = (e: SessionExercise): number => e.sets.filter((x) => x.weight !== null || x.reps !== null).length;
-  const isLast = index === n - 1;
+  const here = lastHeavySets(history, ex.id, 3);
+  const last = here ?? lastHeavySets(upTo(store.history, session), ex.id, 3);
+  const doneCount = (e: SessionExercise): number => e.sets.filter((x) => !isBlank(x)).length;
   // échauffement proposé tant que rien n'est noté, d'après le poids de la dernière fois
-  const warmups = doneCount(se) > 0 || !last ? [] : warmupSets(ex, Math.max(0, ...last.sets.map((s) => s.weight ?? 0)), barOf(ex, data.settings.bars), alreadyWarm(session, index, data.exercises));
+  const warmups = doneCount(se) > 0 || !here ? [] : warmupSets(ex, Math.max(0, ...here.sets.map((s) => s.weight ?? 0)), barOf(ex, data.settings.bars), alreadyWarm(session, index, data.exercises));
   const slot = data.playlists.find((p) => p.id === session.playlistId)?.slots.find((s) => s.id === se.slotId);
   const stored = slot ? slotReference(slot, ex.id) : null;
   // inutile d'afficher deux fois les mêmes séries quand la référence est aussi la dernière fois
   const values = (sets: readonly SetEntry[]): string => sets.filter((s) => s.kind === 'work').map((s) => `${s.reps}-${s.repsMax}-${s.weight}`).join('|');
   const reference = stored && !(stored.label === null && last && values(stored.sets) === values(last.sets)) ? stored : null;
+  const away = last && !here ? store.data.sessions.find((s) => s.id === last.sessionId) : undefined;
 
   return (
-    <div className="screen no-nav">
-      <header className="top">
-        <div className="topbar">
+    <div className="session">
+      <Studio ex={ex}>
+        <div className="over">
           <button type="button" className="icon-btn" aria-label={t('Back to home')} onClick={() => back([''])}><Icon name="back" /></button>
-          <h1><PlateOf session={session} />{session.title}</h1>
-          <button type="button" className="btn sm" onClick={() => setSheet('finish')}>{t('Finish')}</button>
+          <RestBar />
+          {session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
+          <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>
         </div>
-        {session.startedAt === null && session.date && <span className="eyebrow past">{longDay(session.date)}</span>}
+        <div className="side">
+          <button type="button" className="icon-btn" aria-label={t('Replace')} onClick={() => setSheet('or')}><Icon name="swap" /></button>
+          <button type="button" className={`icon-btn${se.nextTime ? ' marked' : ''}`} aria-label={t('Note')} onClick={() => setSheet('note')}><Icon name="note" /></button>
+          {!se.setup && <button type="button" className="icon-btn" aria-label={t('Setup')} onClick={() => setSheet('setup')}><Icon name="sliders" /></button>}
+        </div>
+      </Studio>
+
+      <div className="board">
         <div className="progress" role="tablist" aria-label={t('Exercises')}>
           {session.exercises.map((e, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={t('Exercise {0}: {1}', i + 1, byId.get(e.exerciseId)?.name ?? '')} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
           ))}
         </div>
-        <div className="row between" style={{ marginTop: -8, position: 'relative', zIndex: 1 }}>
-          <button type="button" className="link" onClick={() => setSheet('list')}>{t('Exercise')} {index + 1} {t('of')} {n}</button>
-          <button type="button" className="link" onClick={() => setSheet('picker')}>+ {t('Add exercise')}</button>
+        <div className="title-row">
+          <h1><a href={href('exercises', ex.id)}>{ex.name}</a></h1>
+          <button type="button" className="count" aria-label={t('Exercise {0} of {1}. See the list', index + 1, n)} onClick={() => setSheet('list')}>{index + 1}/{n}<Icon name="fold" size={16} /></button>
         </div>
-        <div className="ex-head">
-          <ExerciseImage ex={ex} />
-          <div className="ex-title"><h2><a href={href('exercises', ex.id)} style={{ color: 'inherit', textDecoration: 'none' }}>{ex.name}</a></h2></div>
-          <div className="chips">
-            {ex.goalKg !== null && <a className="chip" href={href('exercises', ex.id)} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={t('Goal {0} kilograms', ex.goalKg)}><Icon name="target" size={16} />{formatWeight(ex.goalKg)} {t('kg')}</a>}
-            {se.setup ? (
-              <button type="button" className="chip" onClick={() => setSheet('setup')} aria-label={t('Machine setup: {0}. Edit', se.setup)}>{se.setup} <Icon name="pencil" size={14} /></button>
-            ) : (
-              <button type="button" className="chip dashed" onClick={() => setSheet('setup')}><Icon name="plus" size={14} /> {t('Setup')}</button>
-            )}
+        <div className="meta-row">
+          {last && last.sets.length > 0 ? (
+            <div className="last" aria-label={t('Last time')}><span>{away ? gymName(data.settings.gyms.list, away) : t('Last')}</span>{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</div>
+          ) : <span />}
+          <GymMenu />
+        </div>
+        {reference && <div className="last ref" aria-label={t('Reference')}><span>{t('Ref')}</span><ReferenceLine reference={reference} /></div>}
+        {se.setup && <button type="button" className="setup-line" onClick={() => setSheet('setup')} aria-label={t('Machine setup: {0}. Edit', se.setup)}><Icon name="sliders" size={18} />{se.setup}</button>}
+        {se.nextTime && (
+          <div className="nudge" role="note">
+            <Icon name="note" size={18} />
+            <span style={{ flex: 1 }}>{se.nextTime}</span>
+            <button type="button" className="link" style={{ color: 'inherit' }} onClick={() => void apply(setExerciseNextTime(session, index, ''))}>{t('Got it')}</button>
           </div>
-        </div>
-      </header>
-
-      {se.nextTime && (
-        <div className="nudge" role="note">
-          <Icon name="note" size={18} />
-          <span style={{ flex: 1 }}>{se.nextTime}</span>
-          <button type="button" className="link" style={{ color: 'inherit' }} onClick={() => void apply(setExerciseNextTime(session, index, ''))}>{t('Got it')}</button>
-        </div>
-      )}
-
-      {last && last.sets.length > 0 && (
-        <div className="last-box" aria-label={t('Last time')}>
-          <div className="lbl">{t('Last')}<small>{last.date ? dayMonth(last.date) : t('Notebook')}</small></div>
-          <div className="sets">{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</div>
-        </div>
-      )}
-
-      {reference && (
-        <div className="last-box" aria-label={t('Reference')}>
-          <div className="lbl">{t('Ref')}{reference.label && <small>{reference.label}</small>}</div>
-          <div className="sets"><ReferenceLine reference={{ ...reference, label: null }} /></div>
-        </div>
-      )}
-
-      <LightWeekNote exerciseId={ex.id} date={session.date} />
-
-      {warmups.length > 0 && (
-        <button type="button" className="btn warmup-btn" onClick={() => void apply(addWarmups(session, index, warmups))}>
-          <Icon name="plus" size={18} /> {t('Warm-up')} <span>{warmups.map((w) => `${w.reps} × ${dec(w.weight)}`).join(' · ')}</span>
-        </button>
-      )}
-
-      <SetsTable key={`${session.id}-${index}`} session={session} index={index} ex={ex} se={se} apply={apply} onRecord={setRecord} />
-
-      <div className="actions3">
-        <button type="button" className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={18} /> {t('Add set')}</button>
-        <button type="button" className="btn" onClick={() => setSheet('note')}><Icon name="note" size={18} /> {t('Note')}</button>
-        <button type="button" className="btn" onClick={() => setSheet('or')}><Icon name="swap" size={18} /> {t('Replace')}</button>
-      </div>
-
-      <div className="sticky-cta">
-        <RestBar />
-        {isLast ? (
-          <button type="button" className="btn primary big" onClick={() => setSheet('finish')}>{t('Finish workout')}</button>
-        ) : (
-          <button type="button" className="btn primary big" onClick={() => goTo(index + 1)}>{t('Next exercise')}</button>
         )}
+        <LightWeekNote exerciseId={ex.id} date={session.date} />
+
+        <Sets
+          key={`${session.id}-${index}-${ex.id}`}
+          session={session}
+          index={index}
+          ex={ex}
+          se={se}
+          history={history}
+          warmups={warmups}
+          apply={apply}
+          onRecord={setRecord}
+          next={index === n - 1 ? { label: t('Finish workout'), go: () => setSheet('finish') } : { label: t('Next exercise'), go: () => goTo(index + 1) }}
+        />
       </div>
 
       {record && <RecordBanner record={record} name={ex.name} onClose={() => setRecord(null)} />}
-      {sheet === 'add' && <AddSetSheet onClose={() => setSheet(null)} onPick={(t) => { setSheet(null); void apply(addTypedSet(session, index, t)); }} />}
       {sheet === 'note' && <NoteSheet initial={se.nextTime ?? ''} onClose={() => setSheet(null)} onSave={async (text) => { if (await apply(setExerciseNextTime(session, index, text))) { setSheet(null); toast(text.trim() ? t('Note saved for next time') : t('Note removed')); } }} />}
       {sheet === 'setup' && (
         <SetupSheet
@@ -199,11 +184,14 @@ export function Workout({ id }: { id: string }) {
           initial={se.setup ?? ''}
           onClose={() => setSheet(null)}
           onSave={async (text) => {
-            const clean = setDefaultSetup(ex, text.trim() === '' ? null : text);
+            const clean = setDefaultSetup(raw, text.trim() === '' ? null : text);
             if (!clean.ok) return toast(clean.error, true);
             if (await apply(setExerciseSetup(session, index, clean.exercise.defaultSetup))) {
-              await repo.upsertExercise(clean.exercise);
-              await reload();
+              // ailleurs, le réglage se retrouve dans la dernière séance faite là-bas : celui de la première salle ne bouge pas
+              if (store.gym.id === HOME_GYM || sameEverywhere(raw)) {
+                await repo.upsertExercise(clean.exercise);
+                await reload();
+              }
               setSheet(null);
             }
           }}
@@ -216,27 +204,26 @@ export function Workout({ id }: { id: string }) {
           exclude={session.exercises.flatMap((e) => [e.exerciseId, ...e.options])}
           onClose={() => setSheet(null)}
           onPick={async (e) => {
-            const r = addExercise(session, e.id, { setup: e.defaultSetup });
+            const r = addExercise(session, e.id, { setup: byId.get(e.id)?.defaultSetup ?? null });
             if (await apply(r.ok ? goToExercise(r.session, session.exercises.length) : r)) setSheet(null);
           }}
         />
       )}
       {sheet === 'list' && (
-        <Sheet title={t('Exercises')} onClose={() => setSheet(null)}>
-          <div className="card flush divided">
+        <Sheet title={session.title} onClose={() => setSheet(null)}>
+          <div className="pile">
             {session.exercises.map((e, i) => {
               const x = byId.get(e.exerciseId);
+              const done = doneCount(e);
               return (
-                <div key={i} className="list-row" style={{ cursor: 'default' }}>
-                  <button type="button" className="list-row" style={{ padding: 0, flex: 1 }} onClick={() => { goTo(i); setSheet(null); }}>
-                    <span className="slot-num">{i + 1}</span>
-                    <span className="meta"><span className="name">{x?.name}</span><br /><span className="sub">{tn(doneCount(e), '{0} set', '{0} sets')}</span></span>
-                  </button>
-                  <button type="button" className="icon-btn plain danger" aria-label={t('Remove {0}', x?.name ?? t('exercise'))} onClick={() => void apply(removeExercise(session, i))}><Icon name="trash" size={18} /></button>
+                <div key={i} className={`slab-row${done > 0 || i === index ? '' : ' pale'}`}>
+                  <button type="button" className="slab-main" aria-current={i === index || undefined} onClick={() => { goTo(i); setSheet(null); }}><span className="name">{x?.name}</span><span className="sub">{tn(done, '{0} set', '{0} sets')}</span></button>
+                  <button type="button" className="slab-act" aria-label={t('Remove {0}', x?.name ?? t('exercise'))} onClick={() => void apply(removeExercise(session, i))}><Icon name="trash" size={18} /></button>
                 </div>
               );
             })}
           </div>
+          <button type="button" className="btn big" onClick={() => setSheet('picker')}><Icon name="plus" size={18} /> {t('Add an exercise')}</button>
         </Sheet>
       )}
       {sheet === 'finish' && (
@@ -251,64 +238,189 @@ export function Workout({ id }: { id: string }) {
   );
 }
 
+const gymName = (list: readonly Gym[], s: Session): string => list.find((g) => g.id === gymOf(s))?.name ?? t('Other gym');
+
 /* --------------------------------------------------------------- séries */
 
-type SetPatch = { reps: number | null; repsMax: number | null; approx: boolean; weight: number | null };
 const isBlank = (s: SetEntry): boolean => s.weight === null && s.reps === null;
 
-function SetsTable({ session, index, ex, se, apply, onRecord }: { session: Session; index: number; ex: Exercise; se: SessionExercise; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void }) {
-  const [editing, setEditing] = useState<number | null>(null);
-  const { toast, history: all, data } = useStore();
-  const history = useMemo(() => upTo(all, session), [all, session]);
+/** Nom d'une série : « Série 2 », « Échauffement », « Drop set »… */
+function setNames(sets: readonly SetEntry[]): { mark: string; name: string }[] {
+  let n = 0;
+  return sets.map((s) => {
+    const p = setPrefix(s);
+    if (p === null) return { mark: '', name: t('Set {0}', ++n) };
+    return { mark: p, name: { W: t('Warm-up'), D: t('Drop set'), E: t('Eccentric set') }[p] };
+  });
+}
+
+function Sets({ session, index, ex, se, history, warmups, apply, onRecord, next }: { session: Session; index: number; ex: Exercise; se: SessionExercise; history: Session[]; warmups: WarmupSet[]; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void; next: { label: string; go: () => void } }) {
+  const { data, gym, history: everywhere } = useStore();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [more, setMore] = useState(0);
+  const row = useRef<HTMLDivElement>(null);
+  // les séries prévues, autant que la dernière fois (moitié moins en semaine légère) : elles n'entrent dans la séance qu'une fois faites
+  const done = se.sets.filter((s) => s.kind === 'work').length;
+  const light = session.date !== null && isLightWeek(data.plan, session.date) ? lightTarget(everywhere, data.plan, ex.id) : null;
+  const usual = session.endedAt === null || se.sets.length === 0 ? (light?.sets ?? workSets(history, ex.id)) : done;
+  const ahead = Math.max(0, usual + more - done);
+  const sets = useMemo(() => [...se.sets, ...PLANNED.slice(0, ahead)], [se.sets, ahead]);
+  const real = se.sets.length;
+  const keys = useStableKeys(se.sets);
+  const names = setNames(sets);
+  const firstBlank = sets.findIndex(isBlank);
+  const chosen = picked === null ? -1 : keys.indexOf(picked);
+  const at = chosen >= 0 ? chosen : firstBlank;
+
+  useEffect(() => {
+    row.current?.querySelector('.cur')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [at, sets.length]);
+
   /** Valide une série : elle est enregistrée, le repos démarre si elle était vide, un record se fête. */
-  const save = async (i: number, patch: SetPatch): Promise<boolean> => {
-    const wasBlank = isBlank(se.sets[i]!);
-    const r = updateSet(session, index, i, patch);
-    if (!(await apply(r)) || !r.ok) return false;
+  const save = async (i: number, patch: SetPatch): Promise<void> => {
+    const wasBlank = isBlank(sets[i]!);
+    const base = i < real ? { ok: true as const, session } : addTypedSet(session, index, 'work');
+    const r = base.ok ? updateSet(base.session, index, i, patch) : base;
+    if (!(await apply(r)) || !r.ok) return;
+    setPicked(null);
     if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null && session.startedAt !== null) startRest(data.settings.restSeconds);
     const best = liveRecord(history, r.session, index, i);
     if (best) onRecord(best);
-    return true;
   };
-  const keys = useStableKeys(se.sets);
-  const listId = `steps-${ex.id}`;
-  let workNo = 0;
-  const labels = se.sets.map((s) => setPrefix(s) ?? String(++workNo));
-  const firstBlank = se.sets.findIndex(isBlank);
+  const remove = (i: number): void => {
+    setPicked(null);
+    if (i >= real) setMore(more - 1);
+    else void apply(removeSet(session, index, i));
+  };
+  const add = (type: SetType): void => {
+    setAdding(false);
+    setPicked(null);
+    if (type === 'work') setMore(done + ahead + 1 - usual);
+    else void apply(addTypedSet(session, index, type));
+  };
 
   return (
-    <div className="sets-table" aria-label={t('Sets')}>
-      {ex.weightSteps && <datalist id={listId}>{ex.weightSteps.map((w) => <option key={w} value={dec(w)} />)}</datalist>}
-      <div className="sets-head" aria-hidden="true"><span /><span>{t('Reps')}</span><span className="w">{t('Weight kg')}</span><span /></div>
-      {se.sets.length === 0 && <p className="muted small" style={{ margin: '14px 2px' }}>{t('No sets yet. Tap “Add set”.')}</p>}
-      {se.sets.map((s, i) => {
-        const edit = editing === keys[i] || isBlank(s);
-        return (
-          <SetRow
-            key={keys[i]}
-            label={labels[i]!}
-            s={s}
-            editing={edit}
-            autoFocus={i === firstBlank}
-            listId={ex.weightSteps ? listId : undefined}
-            onEdit={() => setEditing(keys[i]!)}
-            onDelete={() => void apply(removeSet(session, index, i))}
-            ex={ex}
-            same={isBlank(s) ? sameAsLast(history, ex.id, se.sets, i) : null}
-            onConfirm={async (patch) => {
-              if (await save(i, patch)) setEditing(null);
-              else toast(t('Check the numbers.'), true);
-            }}
-          />
-        );
-      })}
-    </div>
+    <>
+      <div className="set-chips" role="group" aria-label={t('Sets')} ref={row}>
+        {warmups.length > 0 && <button type="button" className="set-chip warm" aria-label={`${t('Warm-up')} ${warmups.map((w) => `${w.reps} × ${dec(w.weight)}`).join(' · ')}`} onClick={() => void apply(addWarmups(session, index, warmups))}><Icon name="plus" size={16} />{t('Warm-up')}</button>}
+        {sets.map((s, i) => {
+          const p = formatSetParts(s);
+          const done = !isBlank(s);
+          const text = [p.reps, p.weight].filter(Boolean).join(' × ');
+          return (
+            <button key={keys[i] ?? `p${i - real}`} type="button" disabled={i > real && i !== at} aria-pressed={i === at} aria-label={done ? `${names[i]!.name}: ${text}` : names[i]!.name} className={`set-chip${i === at ? ' cur' : done ? ' done' : ''}`} onClick={() => setPicked(keys[i] ?? null)}>
+              {done ? <>{names[i]!.mark && <small>{names[i]!.mark}</small>}{text}</> : names[i]!.name}
+            </button>
+          );
+        })}
+        <button type="button" className="set-chip more" aria-label={t('Add set')} onClick={() => setAdding(true)}><Icon name="plus" size={18} /></button>
+      </div>
+
+      {at >= 0 ? (
+        <SetEditor
+          key={`${keys[at] ?? `p${at}`}-${gym.id}`}
+          ex={ex}
+          set={sets[at]!}
+          name={names[at]!.name}
+          start={startValues(sets, at, history, ex)}
+          used={usedWeights([...history, session], ex.id)}
+          onSave={(patch) => void save(at, patch)}
+          onDelete={isBlank(sets[at]!) ? null : () => remove(at)}
+        />
+      ) : (
+        <div className="cta">
+          <button type="button" className="btn big" onClick={() => add('work')}><Icon name="plus" size={18} /> {t('Set|one')}</button>
+          <button type="button" className="btn primary big" onClick={next.go}>{next.label}</button>
+        </div>
+      )}
+      {adding && <AddSetSheet onClose={() => setAdding(false)} onPick={add} remove={at >= 0 && isBlank(sets[at]!) ? { name: names[at]!.name, go: () => { setAdding(false); remove(at); } } : null} />}
+    </>
   );
 }
 
+const PLANNED: readonly SetEntry[] = Array.from({ length: 50 }, () => ({ kind: 'work', reps: null, repsMax: null, approx: false, weight: null, drop: false, tags: [], note: null }));
+
+/** Combien de séries de travail la dernière fois, sur cet exo ; 3 la première fois. */
+function workSets(history: readonly Session[], exerciseId: string): number {
+  const last = [...history].sort(compareSessions).filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId && e.sets.some((x) => x.kind === 'work'))).at(-1);
+  return last ? last.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter((x) => x.kind === 'work').length : 3;
+}
+
+/** De quoi partir : la série elle-même, celle de la dernière fois, ou celle qu'on vient de faire si on a changé de poids aujourd'hui. */
+function startValues(sets: readonly SetEntry[], i: number, history: readonly Session[], ex: Exercise): SetEntry | null {
+  const s = sets[i]!;
+  if (!isBlank(s)) return s;
+  const type = setPrefix(s);
+  const before = sets.slice(0, i).filter((x) => setPrefix(x) === type && !isBlank(x)).at(-1) ?? null;
+  const same = sameAsLast(history, ex.id, sets, i);
+  if (!before) return same;
+  const then = sameAsLast(history, ex.id, sets, sets.indexOf(before));
+  return same && then && then.weight === before.weight ? same : before;
+}
+
+/** Reps et poids de la série en cours, notés comme la machine se charge : pile, barre et disques, haltères ou poids libre. */
+function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; onSave: (p: SetPatch) => void; onDelete: (() => void) | null }) {
+  const { data, saveSettings, toast } = useStore();
+  const load = loadOf(ex);
+  const steps = ex.weightSteps;
+  const bar = barOf(ex, data.settings.bars) ?? data.settings.bars.machine ?? 0;
+  const [reps, setReps] = useState(() => (start ? formatSetParts(start).reps : '10') || (isBlank(set) ? '10' : ''));
+  const [weight, setWeight] = useState(() => {
+    if (start?.weight != null) return dec(start.weight);
+    if (!isBlank(set)) return '';
+    if (steps) return dec(steps[Math.min(3, steps.length - 1)]!);
+    return load === 'discs' && bar > 0 ? dec(bar) : '';
+  });
+  const [typing, setTyping] = useState<'reps' | 'weight' | null>(null);
+  const [barSheet, setBarSheet] = useState(false);
+
+  const r = parseRepsInput(reps);
+  const w = parseWeightInput(weight);
+  const kg = w ?? null;
+  const count = r?.reps ?? 0;
+  const text = [reps, kg !== null && kg > 0 ? dec(kg) : ''].filter(Boolean).join(' × ');
+  const submit = (): void => {
+    if (r === null) return toast(t('Reps: a number such as 12 or 8-10.'), true);
+    if (w === undefined) return toast(t('Weight: a number such as 45 or 22.5.'), true);
+    if (r.reps === null && w === null) return toast(t('Check the numbers.'), true);
+    onSave({ ...r, weight: w === 0 ? null : w });
+  };
+  const pickKg = (n: number): void => setWeight(n > 0 ? dec(n) : '');
+  const type = (f: 'reps' | 'weight') => (): void => setTyping(f);
+
+  return (
+    <>
+      <div className={`work ${typing ? 'typing' : steps ? 'stack-mode' : load === 'discs' ? 'discs-mode' : 'free-mode'}`} role="group" aria-label={name}>
+        {typing ? (
+          <Keypad reps={reps} weight={weight} field={typing} onReps={setReps} onWeight={setWeight} onField={setTyping} onDone={submit} />
+        ) : (
+          <>
+            <RepsWheel value={count} label={reps === '' ? '–' : reps} onChange={(n) => setReps(String(n))} onType={type('reps')} />
+            {steps ? (
+              <StackWheel steps={steps} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+            ) : load === 'discs' ? (
+              <BarLoader total={kg} bar={bar} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} onBar={() => setBarSheet(true)} />
+            ) : (
+              <FreeWeight value={kg} used={used} goal={ex.goalKg} empty={ex.bodyweight ? t('Bodyweight|free') : t('Weight|field')} onChange={pickKg} onType={type('weight')} />
+            )}
+          </>
+        )}
+      </div>
+      <div className="cta">
+        {onDelete && <button type="button" className="btn big square" aria-label={t('Delete {0}', name)} onClick={onDelete}><Icon name="trash" /></button>}
+        <button type="button" className="btn primary big" onClick={submit}>{isBlank(set) ? t('Log|set') : t('Save')} {text}{kg === null || kg === 0 ? ` ${t('reps')}` : ''}</button>
+      </div>
+      {barSheet && <BarSheet bar={bar} onClose={() => setBarSheet(false)} onPick={(b) => { setBarSheet(false); void saveSettings({ bars: { ...data.settings.bars, [ex.equipment ?? 'barbell']: b } }); if (kg !== null) pickKg(Math.max(b, kg - bar + b)); }} />}
+    </>
+  );
+}
+
+type SetPatch = { reps: number | null; repsMax: number | null; approx: boolean; weight: number | null };
+
 /**
  * Une clé par série qui la suit quand une autre est ajoutée ou supprimée : ce qu'on est en train
- * de taper dans une ligne ne passe jamais dans une autre.
+ * de régler pour une série ne passe jamais dans une autre.
  */
 function useStableKeys(sets: readonly SetEntry[]): number[] {
   const mem = useRef<{ sets: readonly SetEntry[]; keys: number[]; next: number }>({ sets: [], keys: [], next: 0 });
@@ -322,72 +434,6 @@ function useStableKeys(sets: readonly SetEntry[]): number[] {
   return m.keys;
 }
 
-function SetRow({ label, s, ex, same, editing, autoFocus, listId, onEdit, onDelete, onConfirm }: { label: string; s: SetEntry; ex: Exercise; same: SetEntry | null; editing: boolean; autoFocus: boolean; listId: string | undefined; onEdit: () => void; onDelete: () => void; onConfirm: (p: SetPatch) => void }) {
-  const p = formatSetParts(s);
-  const [reps, setReps] = useState(p.reps);
-  const [weight, setWeight] = useState(p.weight);
-  const [err, setErr] = useState('');
-  const [plates, setPlates] = useState(false);
-  const bar = useBar(ex);
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (editing && autoFocus) first.current?.focus();
-  }, [editing, autoFocus]);
-
-  const submit = () => {
-    const r = parseRepsInput(reps);
-    const w = parseWeightInput(weight);
-    if (r === null) return setErr(t('Reps: a number such as 12 or 8-10.'));
-    if (w === undefined) return setErr(t('Weight: a number such as 45 or 22.5.'));
-    setErr('');
-    onConfirm({ ...r, weight: w });
-  };
-  const mark = { W: t('Warm-up'), D: t('Drop set'), E: t('Eccentric set') }[label] ?? t('Set {0}', label);
-  const key = (e: React.KeyboardEvent) => e.key === 'Enter' && submit();
-
-  if (editing) {
-    const typed = parseWeightInput(weight);
-    const again = same && reps === '' && weight === '' ? formatSetParts(same) : null;
-    const helped = again !== null || bar !== null;
-    return (
-      <>
-        <div className={`set-row editing${helped ? ' helped' : ''}${s.kind === 'warmup' ? ' warm' : ''}`}>
-          <span className={`mark${autoFocus ? ' cur' : ''}`} aria-label={mark}>{label}</span>
-          <input ref={first} className="input num" inputMode="numeric" aria-label={t('{0} reps', mark)} value={reps} onChange={(e) => setReps(e.target.value)} onKeyDown={key} />
-          <input className="input num" inputMode="decimal" list={listId} aria-label={t('{0} weight in kilograms', mark)} value={weight} onChange={(e) => setWeight(e.target.value)} onKeyDown={key} />
-          <span className="acts"><button type="button" className="btn primary" aria-label={t('Save {0}', mark)} onClick={submit}><Icon name="check" size={20} /></button><button type="button" className="icon-btn plain" aria-label={t('Delete {0}', mark)} onClick={onDelete}><Icon name="trash" size={18} /></button></span>
-        </div>
-        {err && <p className="error" role="alert" style={{ margin: '0 0 6px 38px' }}>{err}</p>}
-        {helped && (
-          <div className="set-help">
-            {again && same && (
-              <button type="button" className="chip" aria-label={t('Same as last time: {0}', [again.reps && t('{0} reps', again.reps), again.weight && t('{0} kilograms', again.weight)].filter(Boolean).join(', '))} onClick={() => { setReps(again.reps); setWeight(again.weight); onConfirm({ reps: same.reps, repsMax: same.repsMax, approx: same.approx, weight: same.weight }); }}>
-                <Icon name="again" size={16} /> {t('Same as last')} <b>{[again.reps, again.weight].filter(Boolean).join(' × ')}</b>
-              </button>
-            )}
-            {bar !== null && <button type="button" className="chip" onClick={() => setPlates(true)}><Icon name="dumbbell" size={16} /> {platesText(typed ?? null, bar) ?? t('Plates')}</button>}
-          </div>
-        )}
-        {plates && <PlatesSheet ex={ex} initial={weight || (same?.weight != null ? dec(same.weight) : '')} onClose={() => setPlates(false)} onUse={(kg) => { setWeight(kg); setPlates(false); }} />}
-      </>
-    );
-  }
-  return (
-    <>
-      <div className={`set-row${s.kind === 'warmup' ? ' warm' : ''}`}>
-        <span className="mark" aria-label={mark}>{label}</span>
-        <span className="reps">{p.reps || '–'}</span>
-        <span className="wt">{p.weight || '–'}</span>
-        <span className="acts">
-          <button type="button" className="icon-btn plain" aria-label={t('Edit {0}', mark)} onClick={onEdit}><Icon name="pencil" size={18} /></button>
-          <button type="button" className="icon-btn plain" aria-label={t('Delete {0}', mark)} onClick={onDelete}><Icon name="trash" size={18} /></button>
-        </span>
-      </div>
-      {visibleNote(s.note) && <p className="set-note">{visibleNote(s.note)}</p>}
-    </>
-  );
-}
-
 /* --------------------------------------------------------------- repos */
 
 function RestBar() {
@@ -396,17 +442,16 @@ function RestBar() {
   const over = rest.left === 0;
   return (
     <div className={`rest${over ? ' over' : ''}`} role="timer" aria-label={over ? t('Rest is over') : t('Rest')}>
-      {!over && <span className="fill" style={{ width: `${(rest.left / rest.total) * 100}%` }} />}
       <b>{over ? t('Go') : clock(rest.left)}</b>
       {!over && <button type="button" onClick={() => addRest(15)} aria-label={t('Add 15 seconds')}>+15 s</button>}
-      <button type="button" onClick={stopRest}>{over ? 'OK' : t('Skip')}</button>
+      <button type="button" onClick={stopRest} aria-label={over ? 'OK' : t('Skip')}><Icon name="close" size={18} /></button>
     </div>
   );
 }
 
 /* --------------------------------------------------------------- feuilles */
 
-function AddSetSheet({ onClose, onPick }: { onClose: () => void; onPick: (t: SetType) => void }) {
+function AddSetSheet({ onClose, onPick, remove }: { onClose: () => void; onPick: (t: SetType) => void; remove: { name: string; go: () => void } | null }) {
   return (
     <Sheet title={t('Add a set')} onClose={onClose}>
       <div className="stack">
@@ -415,6 +460,7 @@ function AddSetSheet({ onClose, onPick }: { onClose: () => void; onPick: (t: Set
         <button type="button" className="opt" onClick={() => onPick('eccentric')}><b>E</b> {t('Eccentric focus')}</button>
         <button type="button" className="opt" onClick={() => onPick('work')}><b>#</b> {t('Work set')}</button>
       </div>
+      {remove && <button type="button" className="btn big ghost danger" onClick={remove.go}>{t('Delete {0}', remove.name)}</button>}
     </Sheet>
   );
 }
@@ -445,12 +491,13 @@ function SetupSheet({ ex, initial, onClose, onSave }: { ex: Exercise; initial: s
 }
 
 function OrSheet({ session, index, onClose, apply }: { session: Session; index: number; onClose: () => void; apply: (r: Result) => Promise<boolean> }) {
-  const { data, history, repo, reload, toast } = useStore();
+  const { data, local, repo, reload, toast } = useStore();
+  const history = local.sessions;
   const se = session.exercises[index]!;
   const [asDefault, setAsDefault] = useState(false);
   const [pick, setPick] = useState(false);
   const [refFor, setRefFor] = useState<Exercise | null>(null);
-  const byId = new Map(data.exercises.map((e) => [e.id, e]));
+  const byId = new Map(local.exercises.map((e) => [e.id, e]));
   const playlist = data.playlists.find((p) => p.id === session.playlistId);
 
   const slot = playlist?.slots.find((s) => s.id === se.slotId);

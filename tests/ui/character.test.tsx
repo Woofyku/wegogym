@@ -53,7 +53,7 @@ describe('mon personnage', () => {
     const { container } = mount(repo, '#/outfit');
     expect(await screen.findByText('3D is not available on this device.')).toBeInTheDocument();
     window.location.hash = '#/exercises';
-    await screen.findByRole('searchbox');
+    await screen.findByRole('button', { name: 'Search exercises' });
     expect(container.querySelector('img')!.getAttribute('src')).toMatch(/exercises\/.+\.webp$/);
     expect(container.querySelector('img')!.style.opacity).toBe('');
   });
@@ -62,10 +62,12 @@ describe('mon personnage', () => {
 describe('accueil : muscles et équilibre', () => {
   it('sans 3D, la liste des muscles ; pousser et tirer comptent leurs séries', async () => {
     mount(await setup({ id: 'a', date: '2026-06-03', kg: 60, reps: 8 }, { id: 'b', date: '2026-06-04', kg: 50, reps: 8, ex: PULL }));
-    const m = await screen.findByRole('region', { name: 'Muscles this week' });
-    expect(within(m).getByText('Chest')).toBeInTheDocument();
-    expect(within(m).getAllByRole('img', { name: '1 session' }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('region', { name: 'Push and pull' })).toHaveTextContent('1 push set1 pull set');
+    // rien au programme : la ligne dit ce qui a été travaillé, et mène à la semaine
+    const line = await screen.findByRole('link', { name: /^Muscles.*Chest/ });
+    const week = line.getAttribute('href')!;
+    expect(screen.getByRole('group', { name: /^Push and pull/ })).toHaveAccessibleName(/: 1 push set, 1 pull set$/);
+    window.location.hash = week;
+    expect(await screen.findByRole('region', { name: 'Muscles this week' })).toHaveTextContent(/Chest, 1 session/);
   });
 });
 

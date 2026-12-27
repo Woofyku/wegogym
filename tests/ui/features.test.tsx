@@ -16,7 +16,7 @@ import { stopRest } from '../../src/ui/lib/rest';
 import { toISODate, todayISO } from '../../src/ui/lib/time';
 import { mkSession, mkSet } from '../helpers/factories';
 import { JPEG } from '../helpers/images';
-import { freshRepo, mount } from '../helpers/ui';
+import { freshRepo, logSet, mount, setChips } from '../helpers/ui';
 
 // jsdom ne sait pas décoder une image : la vraie réduction est vérifiée dans les tests e2e
 vi.mock('../../src/ui/lib/photo', async (real) => ({ ...(await real<object>()), shrinkPhoto: vi.fn() }));
@@ -49,10 +49,12 @@ async function setup(past = 1): Promise<Repo> {
   return repo;
 }
 const user = userEvent.setup();
-async function addWorkSet() {
-  await user.click(screen.getByRole('button', { name: /add set/i }));
-  await user.click(await screen.findByRole('button', { name: /work set/i }));
-}
+/** Valide la série telle qu'elle est proposée. */
+const log = async (what: string) => user.click(await screen.findByRole('button', { name: `Log ${what}` }));
+const goTo = async (name: string) => {
+  await user.click(screen.getByRole('tab', { name: new RegExp(name) }));
+  await screen.findByRole('heading', { name });
+};
 async function openWorkout(repo: Repo) {
   mount(repo);
   await user.click(await screen.findByRole('button', { name: /start workout/i }));
@@ -62,55 +64,48 @@ async function openWorkout(repo: Repo) {
 beforeEach(() => stopRest());
 afterEach(() => vi.restoreAllMocks());
 
-describe('« Same as last »', () => {
-  it('un seul toucher remplit et valide chaque série avec la même série de la dernière fois', async () => {
+describe('la dernière fois, déjà réglée', () => {
+  it('chaque série part de la même série de la dernière fois : un toucher la valide', async () => {
     const repo = await setup();
     await openWorkout(repo);
-    await addWorkSet();
-    await user.click(await screen.findByRole('button', { name: /same as last time: 8 reps, 60 kilograms/i }));
-    await addWorkSet();
-    await user.click(await screen.findByRole('button', { name: /same as last time: 6 reps, 70 kilograms/i }));
+    expect(setChips().filter((c) => c.startsWith('Set'))).toEqual(['Set 1', 'Set 2']); // autant que la dernière fois
+    await log('8 × 60');
+    await log('6 × 70');
     await waitFor(async () => {
       const s = (await repo.listSessions()).find((x) => x.endedAt === null)!;
       expect(s.exercises[0]!.sets.map((x) => [x.reps, x.weight])).toEqual([[8, 60], [6, 70]]);
     });
     expect(screen.queryByText(/new best/i)).toBeNull(); // refaire pareil n'est pas un record
   });
-  it('absent dès qu’on commence à taper, et pour un exo jamais fait', async () => {
-    const repo = await setup();
-    await openWorkout(repo);
-    await addWorkSet();
-    await user.type(await screen.findByRole('textbox', { name: /set 1 reps/i }), '5');
-    expect(screen.queryByRole('button', { name: /same as last/i })).toBeNull();
-    await user.click(screen.getByRole('button', { name: /next exercise/i }));
-    await screen.findByRole('heading', { name: 'Seated row' });
-    await addWorkSet();
-    expect(screen.queryByRole('button', { name: /same as last/i })).toBeNull();
+  it('poids changé aujourd’hui : la série suivante part de celui-ci', async () => {
+    await openWorkout(await setup());
+    await logSet(user, '10', '50');
+    expect(await screen.findByRole('button', { name: 'Log 10 × 50' })).toBeInTheDocument();
   });
 });
 
 describe('disques', () => {
-  it('80 kg à la barre : 20 + 10 par côté, en direct sous la ligne et sur le dessin ; la barre choisie est retenue', async () => {
+  it('on charge la barre disque par disque ; un disque touché s’enlève ; la barre choisie est retenue', async () => {
     const repo = await setup();
     await openWorkout(repo);
-    await addWorkSet();
-    await user.type(await screen.findByLabelText(/set 1 weight/i), '80');
-    await user.click(screen.getByRole('button', { name: '20 + 10 per side' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Plates' });
-    expect(within(sheet).getByRole('img', { name: 'Each side: 20 + 10 kilograms' })).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('button', { name: '15 kg' }));
-    expect(await within(sheet).findByText('20 + 10 + 2.5 per side')).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('button', { name: 'Use 80 kg' }));
-    expect(screen.getByLabelText(/set 1 weight/i)).toHaveValue('80');
+    expect(await screen.findByRole('group', { name: 'Each side: 20 kilograms' })).toBeInTheDocument(); // 60 kg la dernière fois
+    await user.click(screen.getByRole('button', { name: 'Add 10 kg on each side' }));
+    expect(screen.getByRole('group', { name: 'Each side: 20 + 10 kilograms' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Total: 80 kilograms. Type another' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove 20 kg on each side' }));
+    expect(screen.getByRole('button', { name: 'Log 8 × 40' })).toBeInTheDocument();
+    // une autre barre : les disques restent, le total suit
+    await user.click(screen.getByRole('button', { name: 'Bar: 20 kilograms. Change' }));
+    await user.click(await screen.findByRole('button', { name: '15 kg' }));
+    expect(await screen.findByRole('group', { name: 'Each side: 10 kilograms' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log 8 × 35' })).toBeInTheDocument();
     await waitFor(async () => expect(await repo.getSetting('bars', {})).toEqual({ barbell: 15 }));
   });
-  it('pas de disques sur une poulie', async () => {
-    const repo = await setup();
-    await openWorkout(repo);
-    await user.click(screen.getByRole('button', { name: /next exercise/i }));
-    await screen.findByRole('heading', { name: 'Seated row' });
-    await addWorkSet();
-    expect(screen.queryByRole('button', { name: /plates|per side/i })).toBeNull();
+  it('pas de disques sur une poulie : sa pile de plaques', async () => {
+    await openWorkout(await setup());
+    await goTo('Seated row');
+    expect(screen.queryByRole('group', { name: 'Add on each side' })).toBeNull();
+    expect(screen.getByRole('spinbutton', { name: 'Weight in kilograms' })).toBeInTheDocument();
   });
 });
 
@@ -118,30 +113,24 @@ describe('records et 1RM', () => {
   it('une série plus lourde que jamais est fêtée, puis visible sur la fiche de l’exo', async () => {
     const repo = await setup();
     await openWorkout(repo);
-    await addWorkSet();
-    await user.type(await screen.findByRole('textbox', { name: /set 1 reps/i }), '5');
-    await user.type(screen.getByLabelText(/set 1 weight/i), '75');
-    await user.click(screen.getByRole('button', { name: /save set 1/i }));
+    await logSet(user, '5', '75');
     const banner = await screen.findByText(/new best weight/i);
     expect(banner.closest('button')).toHaveTextContent('75 kgBefore: 70 kg · Estimated 1RM 87.5 kg');
     await user.click(banner);
     expect(screen.queryByText(/new best weight/i)).toBeNull();
     await act(async () => { window.location.hash = `#/exercises/${BENCH}`; });
-    const records = await screen.findByRole('region', { name: 'Records' });
-    expect(records).toHaveTextContent('Best weight70 kg'); // la séance en cours compte une fois terminée
-    expect(records).toHaveTextContent('Estimated 1RM84 kg');
+    const best = (await screen.findByText('Best set')).parentElement!.parentElement!;
+    expect(best).toHaveTextContent('Best set6×70'); // la séance en cours compte une fois terminée
+    expect(best).toHaveTextContent('Estimated 1RM84 kg');
   });
 });
 
 describe('chrono de repos', () => {
-  const doSet = async () => {
-    await addWorkSet();
-    await user.click(await screen.findByRole('button', { name: /same as last/i }));
-  };
+  const doSet = () => log('8 × 60');
   it('coupé par défaut', async () => {
     await openWorkout(await setup());
     await doSet();
-    await screen.findByRole('button', { name: /edit set 1/i });
+    await screen.findByRole('button', { name: 'Set 1: 8 × 60' });
     expect(screen.queryByRole('timer')).toBeNull();
   });
   it('réglé à 1:30 : démarre à la série validée, se prolonge, survit au changement d’exo et se coupe', async () => {
@@ -155,8 +144,7 @@ describe('chrono de repos', () => {
     expect(await screen.findByRole('timer')).toHaveTextContent('1:30');
     await user.click(screen.getByRole('button', { name: /add 15 seconds/i }));
     expect(screen.getByRole('timer')).toHaveTextContent(/1:4[45]/);
-    await user.click(screen.getByRole('button', { name: /next exercise/i }));
-    await screen.findByRole('heading', { name: 'Seated row' });
+    await goTo('Seated row');
     await user.click(within(screen.getByRole('timer')).getByRole('button', { name: 'Skip' }));
     expect(screen.queryByRole('timer')).toBeNull();
   });
@@ -205,7 +193,7 @@ describe('poids du corps', () => {
   it('ajoute une mesure, la retrouve à l’accueil, la complète le même jour, la supprime', async () => {
     const repo = await setup();
     mount(repo);
-    await user.click(await screen.findByRole('link', { name: /add my weight/i }));
+    await user.click(await screen.findByRole('link', { name: /^body weight/i }));
     await user.click(await screen.findByRole('button', { name: /add my weight/i }));
     await user.type(await screen.findByLabelText('Body weight in kilograms'), '78,5');
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -215,7 +203,7 @@ describe('poids du corps', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect(await repo.listBody()).toMatchObject([{ weightKg: 78.5, parts: { waist: 82 } }]));
     await act(async () => { window.location.hash = '#/'; });
-    expect(await screen.findByRole('link', { name: /^78\.5\s*kg/ })).toHaveAttribute('href', '#/body');
+    expect(await screen.findByRole('link', { name: /^Body weight\s*78\.5\s*kg/ })).toHaveAttribute('href', '#/body');
     await act(async () => { window.location.hash = '#/body'; });
     await user.click(await screen.findByRole('button', { name: /^delete /i }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
@@ -284,7 +272,7 @@ describe('langue et apparence', () => {
     view.unmount();
     setLang('en');
     mount(repo, '#/exercises/lib-bench-press');
-    expect(await screen.findByText('Meilleur poids')).toBeInTheDocument();
+    expect(await screen.findByText('Meilleure série')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bench press' })).toBeInTheDocument(); // le nom des exos ne change pas
     // retour à l'anglais
     act(() => { window.location.hash = '#/settings'; });
@@ -382,7 +370,7 @@ describe('journal des repas', () => {
     mount(repo);
     const card = await screen.findByRole('region', { name: 'Meals' });
     expect(within(card).queryByRole('button', { name: /edit the/i })).toBeNull();
-    expect(within(card).getByRole('button', { name: 'Photograph a meal' })).toHaveTextContent('Photograph a meal');
+    expect(within(card).getByRole('button', { name: 'Photograph a meal' })).toBeEnabled();
     await user.upload(screen.getByLabelText('Camera'), photo());
     const sheet = await screen.findByRole('dialog', { name: 'New meal' });
     expect(within(sheet).getByAltText('Photo of the meal')).toBeInTheDocument();
@@ -391,9 +379,9 @@ describe('journal des repas', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Vegetables' }));
     await user.click(within(sheet).getByRole('button', { name: 'Vegetables' })); // changé d'avis
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    // la photo du jour prend sa place, et se touche pour la modifier
-    expect(await within(card).findByRole('button', { name: /edit the .* meal, Protein/i })).toBeInTheDocument();
-    expect(within(card).getByRole('img', { name: 'Protein: 1 of 1 meals this week' })).toBeInTheDocument();
+    // la ligne compte le repas et montre sa photo
+    expect(await within(card).findByRole('link', { name: /^Meals\s*1 meal$/ })).toHaveAttribute('href', '#/meals');
+    await waitFor(() => expect(card.querySelectorAll('.line-shots img')).toHaveLength(1));
     const [m] = await repo.listMeals();
     expect(m).toMatchObject({ date: todayISO(), tags: ['protein'], name: null });
     expect([...(await repo.getImage(m!.imageId!))!.data]).toEqual([...JPEG]);

@@ -347,7 +347,7 @@ function cloth(piece: Piece, uniforms: Record<string, IUniform>): Material {
   const own: Record<string, IUniform> = {
     ...uniforms,
     through: { value: piece.through },
-    ink: { value: new Color(light ? 0x141a45 : 0xffffff) },
+    ink: { value: new Color(light ? 0x17191e : 0xffffff) },
     place: { value: new Vector3(0.065, 1.45, 0.13) }, // bord gauche, haut et taille du W, en mètres
     stamp: { value: map },
     stamped: { value: map ? 1 : 0 },

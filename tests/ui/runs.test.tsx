@@ -144,7 +144,7 @@ describe('machine prise', () => {
   it('séries déjà faites : elles restent, on continue sur l’exo suivant', async () => {
     const repo = await pick([mkSet({ weight: 40 })]);
     await waitFor(async () => expect((await repo.getSession('now'))?.exercises.map((e) => e.exerciseId)).toEqual(['lib-bench-press', 'lib-inclined-bench-press']));
-    expect(await screen.findByText(/exercise 2/i)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^exercise 2 of 2/i })).toBeInTheDocument();
   });
 });
 

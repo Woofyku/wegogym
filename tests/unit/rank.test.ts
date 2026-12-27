@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/domain/library';
-import { gradeAt, gradedNames, LAST_STEP, progressOf, rank, RANK_GROUPS, rankUps, STANDARDS, stepOf, type RankInput } from '../../src/domain/rank';
+import { gradeAt, gradedNames, LAST_STEP, muscleOf, muscleRanks, muscleSteps, progressOf, rank, RANK_GROUPS, RANK_MUSCLES, rankUps, STANDARDS, stepOf, type RankInput } from '../../src/domain/rank';
 import type { BodyEntry, Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkSession, mkSet } from '../helpers/factories';
 
 const lib = (name: string) => LIBRARY.find((e) => e.name === name)!;
 const BENCH = lib('Bench press');
+const DIP = lib('Dips');
+const SQUAT = lib('Squat');
+const RDL = lib('Romanian deadlift');
 const PULLUP = LIBRARY.find((e) => e.bodyweight && STANDARDS[e.name]?.[0] === 'back')!;
 const bodyAt = (date: string, weightKg: number | null): BodyEntry => ({ id: `body-${date}`, date, weightKg, parts: {} });
 const done = (id: string, date: string | null, exerciseId: string, sets: Partial<SetEntry>[]): Session => {
@@ -22,13 +25,14 @@ describe('barème', () => {
     for (const [name, [group, men, women]] of Object.entries(STANDARDS)) {
       expect(names.has(name), name).toBe(true);
       expect(RANK_GROUPS).toContain(group);
+      expect(RANK_MUSCLES).toContain(muscleOf(group));
       for (const levels of [men, women]) {
         expect(levels, name).toHaveLength(5);
         levels.forEach((v, i) => expect(v, `${name} ${i}`).toBeGreaterThan(levels[i - 1] ?? 0));
       }
       men.forEach((v, i) => expect(women[i]!, name).toBeLessThanOrEqual(v));
     }
-    for (const g of RANK_GROUPS) expect(gradedNames(g).length, g).toBeGreaterThanOrEqual(2);
+    for (const m of RANK_MUSCLES) expect(gradedNames(m).length, m).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -111,6 +115,21 @@ describe('grade', () => {
   });
 });
 
+describe('un badge par muscle', () => {
+  it('chacun vient de son meilleur exo ; quadriceps et ischios font les jambes ; rien de travaillé, rien d’affiché', () => {
+    const r = rank(input({ sessions: [done('a', '2026-06-01', BENCH.id, [{ weight: 100, reps: 3 }]), done('b', '2026-06-02', SQUAT.id, [{ weight: 60, reps: 3 }]), done('c', '2026-06-03', RDL.id, [{ weight: 150, reps: 3 }])] }));
+    const all = muscleRanks(r);
+    expect(all.map((m) => m.muscle)).toEqual([...RANK_MUSCLES]);
+    expect(all.map((m) => m.best?.exerciseId ?? null)).toEqual([BENCH.id, null, null, null, RDL.id]);
+    expect(all.at(-1)!.exercises.map((e) => e.exerciseId)).toEqual([RDL.id, SQUAT.id]);
+    expect(muscleRanks(null).every((m) => m.best === null && m.exercises.length === 0)).toBe(true);
+  });
+  it('les marches d’une carte d’ami donnent les mêmes cinq badges', () => {
+    expect(muscleSteps([3, null, 0, 15, 4, 7])).toEqual({ chest: 3, back: null, shoulders: 0, arms: 15, legs: 7 });
+    expect(muscleSteps([])).toEqual({ chest: null, back: null, shoulders: null, arms: null, legs: null });
+  });
+});
+
 describe('montée de grade', () => {
   const first = done('a', '2026-06-01', BENCH.id, [{ weight: 50, reps: 5 }]);
   it('compare à ce qui précède, pas à la suite', () => {
@@ -121,7 +140,16 @@ describe('montée de grade', () => {
     expect(ups.exercises[0]!.to).toBeGreaterThan(ups.exercises[0]!.from!);
   });
   it('premier grade sur un exo : pas de grade d’avant', () => {
-    expect(rankUps(first, input({ sessions: [first] }))!.exercises).toEqual([{ exerciseId: BENCH.id, from: null, to: expect.any(Number) }]);
+    expect(rankUps(first, input({ sessions: [first] }))!.exercises).toEqual([{ exerciseId: BENCH.id, muscle: 'chest', from: null, to: expect.any(Number) }]);
+  });
+  it('un badge de muscle gagné quand son meilleur exo monte, pas quand un autre exo le suit de loin', () => {
+    expect(rankUps(first, input({ sessions: [first] }))!.muscles).toEqual([{ muscle: 'chest', from: null, to: expect.any(Number) }]);
+    const strong = done('b', '2026-06-08', BENCH.id, [{ weight: 120, reps: 5 }]);
+    const [up] = rankUps(strong, input({ sessions: [first, strong] }))!.muscles;
+    expect(up!.to).toBeGreaterThan(up!.from!);
+    const next = done('c', '2026-06-15', DIP.id, [{ weight: null, reps: 1 }]);
+    const ups = rankUps(next, input({ sessions: [first, strong, next] }))!;
+    expect([ups.muscles, ups.exercises.length]).toEqual([[], 1]);
   });
   it('rien à fêter : null ; séance sans date : null ; sans pesée : null', () => {
     const same = done('b', '2026-06-08', BENCH.id, [{ weight: 50, reps: 5 }]);

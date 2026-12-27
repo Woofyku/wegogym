@@ -3,13 +3,13 @@ import { useState, type ReactNode } from 'react';
 import { bodyStat, newBodyEntry } from '../../domain/body';
 import { cleanName, NAME_MAX, volumeOf } from '../../domain/friends';
 import { ageOn, AIM_LABEL, AIMS, BIO_MAX, BIRTH_MIN, GYM_MAX, readDetails, type Aim } from '../../domain/profile';
-import { stepOf, type Scale } from '../../domain/rank';
+import type { Scale } from '../../domain/rank';
 import { Avatar, MyAvatar, PhotoSheet } from '../Avatar';
 import { BackButton, useUserImage } from '../components';
 import { Icon } from '../icons';
 import { todayISO } from '../lib/time';
 import { useBytesUrl } from '../Meal';
-import { gradeName, RankBadge, RankBar, useRank } from '../Rank';
+import { MyBadges, useRank } from '../Rank';
 import { back, href } from '../router';
 import { useStore } from '../store';
 import { ScalePick } from './Rank';
@@ -42,12 +42,7 @@ export function ProfileScreen() {
         {p?.bio && <p>{p.bio}</p>}
       </section>
       {!filled && <a className="btn primary big" href={href('profile', 'edit')}>{t('Fill in my profile')}</a>}
-      {r && (
-        <a className="card home-rank" href={href('rank')} aria-label={t('My grade')}>
-          <RankBadge step={stepOf(r.score)} size={88} />
-          <span className="meta"><b>{gradeName(stepOf(r.score))}</b><RankBar score={r.score} /></span>
-        </a>
-      )}
+      {r && <section aria-label={t('My grades')}><MyBadges rank={r} /></section>}
       <section className="card stat3" aria-label={t('Totals')}>
         <div><b>{history.length}</b><span>{t('workouts')}</span></div>
         <div><b>{short(history.reduce((n, s) => n + volumeOf(s), 0) / 1000)} t</b><span>{t('lifted|total')}</span></div>

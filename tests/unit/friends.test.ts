@@ -77,9 +77,13 @@ describe('réception et classement', () => {
     expect(receive(old, friend(), NOW).score).toBe(2.5);
     expect(receive(undefined, friend({ at: '2030-01-01T00:00:00.000Z' }), NOW).at).toBe(NOW);
   });
-  it('classe par grade, ou par volume de la semaine en cours', () => {
-    const cards = [friend({ id: 'a', name: 'A', score: null }), friend({ id: 'b', name: 'B', score: 1 }), friend({ id: 'c', name: 'C', score: 4, week: { start: '2026-12-07', sessions: 9, volume: 99_999 } })];
-    expect(leaderboard(cards, 'grade', '2026-12-21').map((c) => c.id)).toEqual(['c', 'b', 'a']);
+  it('classe sur un muscle, ou par volume de la semaine en cours', () => {
+    const none = [null, null, null, null, null, null];
+    const cards = [friend({ id: 'a', name: 'A', score: null, steps: none }), friend({ id: 'b', name: 'B', score: 1, steps: [2, 8, null, null, 1, 9] }), friend({ id: 'c', name: 'C', score: 4, steps: [3, 8, null, null, 7, null], week: { start: '2026-12-07', sessions: 9, volume: 99_999 } })];
+    const order = (by: Parameters<typeof leaderboard>[1]) => leaderboard(cards, by, '2026-12-21').map((c) => c.id);
+    expect(order('chest')).toEqual(['c', 'b', 'a']);
+    expect(order('legs')).toEqual(['b', 'c', 'a']); // quadriceps ou ischios : le meilleur des deux
+    expect(order('back')).toEqual(['c', 'b', 'a']); // même badge : le score d'ensemble départage
     expect(leaderboard(cards, 'week', '2026-12-21').map((c) => c.id)).toEqual(['a', 'b', 'c']);
   });
 });

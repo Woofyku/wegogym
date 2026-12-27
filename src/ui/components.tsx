@@ -6,6 +6,8 @@ import { Icon } from './icons';
 import { useDressed } from './lib/dressed';
 import { href } from './router';
 import models from './models.json';
+import STANCE from './stance.json';
+import studio from './studio.json';
 import { useStore } from './store';
 
 /* ------------------------------------------------------------ illustrations */
@@ -15,6 +17,18 @@ const MODELS = models as Record<string, { clip: string; shares: number[] }>;
 
 export function exerciseModel(ex: Pick<Exercise, 'libraryId'>): { clip: string; shares: number[] } | null {
   return ex.libraryId ? (MODELS[ex.libraryId.replace(/^lib-/, '')] ?? null) : null;
+}
+
+/** Zoom studio : où poser la caméra pour voir travailler les muscles (généré par scripts/build-studio.mjs). */
+export interface StudioView { center: [number, number, number]; from: [number, number, number]; height: number; /** Nom du muscle dans le catalogue, et un point de la peau où accrocher ce nom (-1 : on ne le voit pas d'ici). */ muscles: [string, number][] }
+const STUDIO = studio as unknown as Record<string, StudioView>;
+export const studioView = (clip: string): StudioView | null => STUDIO[clip] ?? null;
+export const studioImageUrl = (clip: string): string => `${import.meta.env.BASE_URL}exercises/studio/${clip}.webp`;
+
+/** Où sont le haut de la figure et le sol, en part de l'image (généré par scripts/measure-thumbs.mjs). */
+export function stance(ex: Pick<Exercise, 'libraryId'>): [top: number, floor: number] {
+  const m = exerciseModel(ex);
+  return (m && (STANCE as unknown as Record<string, [number, number]>)[m.clip]) ?? [0, 1];
 }
 
 /** Vignette du modèle 3D d'un exo de la bibliothèque (null s'il n'en a pas). */
@@ -49,15 +63,15 @@ export function useUserImage(imageId: string | null): string | null {
 
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
-export function ExerciseImage({ ex, hero = false, className, alt }: { ex: Exercise; hero?: boolean; className?: string; alt?: string }) {
+export function ExerciseImage({ ex, className, alt }: { ex: Exercise; className?: string; alt?: string }) {
   const { data } = useStore();
   const own = useUserImage(ex.imageId);
   const dressed = useDressed(ex.imageId ? null : exerciseModel(ex), data.settings);
   const src = own ?? dressed.url ?? exerciseImageUrl(ex);
-  const cls = className ?? (hero ? 'hero-img' : 'thumb');
-  if (!src) return hero || className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
+  const cls = className ?? 'thumb';
+  if (!src) return className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
   // le temps de savoir si l'image habillée existe déjà, on ne montre pas l'autre
-  return <img ref={dressed.ref} className={cls} style={dressed.looking ? { opacity: 0 } : undefined} src={src} alt={alt ?? (hero ? t('{0} illustration', ex.name) : '')} loading="lazy" decoding="async" />;
+  return <img ref={dressed.ref} className={cls} style={dressed.looking ? { opacity: 0 } : undefined} src={src} alt={alt ?? ''} loading="lazy" decoding="async" />;
 }
 
 /* ------------------------------------------------------------------- séries */
@@ -134,16 +148,6 @@ export function ConfirmSheet({ title, text, confirm, danger = true, keep, onConf
 }
 
 /* ------------------------------------------------------------------ divers */
-
-export function TopBar({ title, left, right }: { title?: string; left?: ReactNode; right?: ReactNode }) {
-  return (
-    <div className="topbar">
-      <div style={{ minWidth: 44 }}>{left}</div>
-      {title && <h1>{title}</h1>}
-      <div style={{ minWidth: 44, display: 'flex', justifyContent: 'flex-end' }}>{right}</div>
-    </div>
-  );
-}
 
 export function BackButton({ to }: { to: string }) {
   return (

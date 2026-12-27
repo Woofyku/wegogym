@@ -118,9 +118,11 @@ export function RaceGoalRow({ href }: { href: string }) {
   const p = useRaceProgress();
   if (!p) return null;
   return (
-    <a className="freq" href={href} style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
-      <span>{goalText(p.goal)}</span>
-      {p.estimate && <span style={{ textAlign: 'right' }}><span className="wt">{time(p.estimate.seconds)}</span> <span className="muted small">{gapText(p.gap!)}</span></span>}
+    <a className="line" href={href}>
+      <Icon name="target" size={20} />
+      <span className="grow">{goalText(p.goal)}</span>
+      {p.estimate && <><span className="sub">{gapText(p.gap!)}</span><span className="value">{time(p.estimate.seconds)}</span></>}
+      <Icon name="chevron" size={16} />
     </a>
   );
 }

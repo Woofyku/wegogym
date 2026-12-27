@@ -1,8 +1,8 @@
 import { dec, t, tn } from '../../i18n';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatWeight } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
-import { homeSummary } from '../../domain/insights';
+import { homeSummary, workoutPlates } from '../../domain/insights';
 import { addDays, setTemplateDay, setWeekDays, trainingDays } from '../../domain/planning';
 import { backupDue } from '../../domain/backup-reminder';
 import type { HomeBlock } from '../../domain/home-layout';
@@ -14,7 +14,8 @@ import { playlistMuscles, playlistOf } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { weekReview, weekToReview } from '../../domain/week-review';
 import { CancelWorkout } from '../CancelWorkout';
-import { Empty, ExerciseImage, RepsWeight, Segments, Sheet } from '../components';
+import { Empty, Segments, Sheet, stance } from '../components';
+import { GymMenu } from '../GymMenu';
 import { HomeMeals } from '../Meal';
 import { LiveModel } from '../Model3D';
 import { HomeBalance, HomeMuscles } from '../Muscles';
@@ -24,28 +25,53 @@ import { Plate } from '../PlaylistTag';
 import { Icon, Mark } from '../icons';
 import { PlateauRow } from '../Plateau';
 import { LightWeekCard } from '../LightWeek';
-import { HomeBody, HomeLast, HomeRun } from '../HomeBlocks';
+import { HomeBody, HomeLast, HomeRun, WeekBar, type WeekDisc } from '../HomeBlocks';
 import { ShortWorkoutSheet } from '../ShortWorkout';
 import { useBackup } from '../lib/backup-file';
 import { useStartWorkout } from '../lib/start';
+import { fitPoster } from '../lib/poster';
 import { go, href } from '../router';
 import { CloudReminder } from '../Cloud';
 import { clientId } from '../lib/google';
 import { useStore } from '../store';
-import { weekdayInitials, dayMonth, dayOfMonth, monthName, nowISO, todayISO, weekRange, weekdayShort } from '../lib/time';
+import { weekdayInitials, dayNear, dayOfMonth, fullDay, monthName, nowISO, todayISO, weekRange } from '../lib/time';
 
 const STUCK_SHOWN = 3;
+const ROWS: ReadonlySet<HomeBlock> = new Set(['meals', 'run', 'body', 'muscles', 'balance']);
+/** Plaques de la pile, « + N exos » compris. */
+const PILE = 6;
+
+/** Hauteur de l'écran, suivie quand il tourne ou que la barre du navigateur se replie. */
+const useTall = (): number => useSyncExternalStore(
+  (change) => { window.addEventListener('resize', change); return () => window.removeEventListener('resize', change); },
+  () => window.innerHeight,
+);
+
+/** Le nom de la séance prend toute la largeur ; un nom court passe derrière la figure, un nom long reste au-dessus d'elle. */
+function fitName(name: string): { size: number; lines: number; behind: boolean } {
+  const em = (c: string): number => (/[MWmw]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.62 : /[iljtfrI]/.test(c) ? 0.32 : /[\s/&'.-]/.test(c) ? 0.32 : 0.55);
+  const wide = (word: string): number => [...word].reduce((n, c) => n + em(c), 0);
+  const words = name.split(/\s+/).filter(Boolean);
+  const size = Math.round(Math.max(40, Math.min(name.length <= 6 ? 132 : 76, 340 / Math.max(1, ...words.map(wide)))));
+  let [lines, at] = [1, 0];
+  for (const w of words) {
+    const n = wide(w) * size;
+    if (at > 0 && at + 0.3 * size + n > 354) [lines, at] = [lines + 1, n];
+    else at += (at > 0 ? 0.3 * size : 0) + n;
+  }
+  return { size, lines, behind: lines === 1 && at < 270 };
+}
 
 export function Home() {
   const store = useStore();
-  const { data, history, active, repo, reload, saveSettings } = store;
+  const { data, history, local, active, saveSettings } = store;
+  const tall = useTall();
   const today = todayISO();
   const [sheet, setSheet] = useState<'days' | 'start' | 'short' | 'cancel' | null>(null);
 
-  const summary = useMemo(
-    () => homeSummary({ plan: data.plan, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, today }),
-    [data, history, today],
-  );
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const summary = useMemo(() => homeSummary({ plan: data.plan, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, today }), [data, history, today]);
   const byId = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises]);
 
   const start = useStartWorkout();
@@ -64,7 +90,7 @@ export function Home() {
   const lastMonth = shiftMonth(monthOf(today), -1);
   const review = dayOfMonth(today) <= 7 && history.some((x) => x.date?.startsWith(lastMonth));
 
-  const goals = data.exercises.filter((e) => e.goalKg !== null);
+  const goals = local.exercises.filter((e) => e.goalKg !== null);
   const worked = summary.muscleFrequency;
   const workedSet = new Set(worked.map((m) => m.muscle));
   // muscles prévus cette semaine (playlists au planning) mais pas encore travaillés : affichés en gris
@@ -74,117 +100,67 @@ export function Home() {
     if (pl) for (const m of playlistMuscles(pl, data.exercises)) planned.add(m);
   }
   const waiting = [...planned].filter((m) => !workedSet.has(m));
-  const hero = active
-    ? { eyebrow: t('In progress'), title: active.title, sub: t('{0} exercises', active.exercises.length), cta: t('Resume workout'), playlistId: active.playlistId }
-    : summary.next
-      ? {
-          eyebrow: summary.next.isToday ? t('Today, {0} {1}', weekdayShort(today), dayOfMonth(today)) : `${weekdayShort(summary.next.date)} ${dayOfMonth(summary.next.date)}`,
-          title: summary.next.playlistName,
-          sub: t('{0} exercises', data.playlists.find((p) => p.id === summary.next!.playlistId)?.slots.length ?? 0),
-          cta: t('Start workout'),
-          playlistId: summary.next.playlistId,
-        }
-      : null;
 
-  const heroList = data.playlists.find((p) => p.id === summary.next?.playlistId);
-  // le modèle 3D du premier exo (ou de celui en cours) habille l'en-tête
-  const heroId = active ? active.exercises[currentExercise(active)]?.exerciseId : (summary.nextPreview[0]?.exerciseId ?? data.playlists[0]?.slots[0]?.exerciseIds[0]);
-  const heroEx = heroId ? byId.get(heroId) : undefined;
+  // la séance à l'affiche : celle en cours, celle qu'on vient de choisir, ou la prochaine prévue
+  const listId = active ? null : (picked ?? summary.next?.playlistId);
+  const list = data.playlists.find((p) => p.id === listId);
+  const next = !active && !picked && summary.next && !summary.next.isToday ? summary.next : null;
+  const title = active?.title ?? list?.name ?? t('Ready?');
+  const plates = useMemo(() => {
+    const ids = active ? active.exercises.map((e) => e.exerciseId) : (list?.slots ?? []).flatMap((s) => s.exerciseIds.find((id) => byId.has(id)) ?? []);
+    return workoutPlates(ids, local);
+  }, [active, list, byId, local]);
+  const now = active ? currentExercise(active) : 0;
+  const heroEx = byId.get(plates[now]?.exerciseId ?? data.playlists[0]?.slots[0]?.exerciseIds[0] ?? '');
+  const fit = fitName(title);
+  const [headAt, feetAt] = heroEx && heroEx.imageId === null ? stance(heroEx) : [0, 1];
+  const titleTall = fit.lines * fit.size * 0.85;
+  const { figure, rows } = fitPoster(tall, 6 + (fit.behind ? 0 : titleTall) + (active || next ? 34 : 0) + 8, feetAt - headAt, plates.length || data.playlists.length, PILE);
+  // un nom court passe derrière la tête ; un nom long reste lisible au-dessus d'elle
+  const lift = Math.round((fit.behind ? 8 - titleTall : 8) - headAt * figure);
+  // on garde l'exo en cours en vue
+  const room = plates.length > rows ? rows - 1 : rows;
+  const from = active ? Math.max(0, Math.min(now, plates.length - room)) : 0;
+  const shown = plates.slice(from, from + room);
 
   const week = summary.week;
   const quota = summary.quota;
-  const weekColors = data.playlists.some((p) => p.color);
+  const discs: WeekDisc[] = week.days.flatMap((d) => {
+    const day = d.date === today ? t('today|day') : dayNear(d.date);
+    const done = history.filter((s) => s.date === d.date);
+    const planned = d.planned.map((p, i) => {
+      const pl = data.playlists.find((x) => x.id === p.playlistId);
+      return { key: `${d.date}-${i}`, name: pl?.name ?? '', day, color: pl?.color ?? null, state: p.status };
+    });
+    const extra = week.extra.filter((s) => s.date === d.date).map((s) => ({ key: s.id, name: s.title, day, color: playlistOf(s, data.playlists)?.color ?? null, state: 'done' as const }));
+    const open = planned.length + extra.length === 0 && done.length === 0 && trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
+    return [...planned, ...extra, ...(open ? [{ key: d.date, name: '', day, color: null, state: d.date === today ? ('today' as const) : d.date < today ? ('missed' as const) : ('upcoming' as const) }] : [])];
+  });
 
   const blocks: Record<HomeBlock, ReactNode> = {
-    first: summary.nextPreview.length > 0 && (
-        <>
-          <h2 className="section-title">
-            {t('First exercises')}
-            {summary.next && <a href={href('playlists', summary.next.playlistId)}>{t('See all')} {data.playlists.find((p) => p.id === summary.next!.playlistId)?.slots.length}</a>}
-          </h2>
-          <div className="card flush divided">
-            {summary.nextPreview.map((it) => {
-              const ex = byId.get(it.exerciseId);
-              if (!ex) return null;
-              return (
-                <a key={it.exerciseId} className="next-item" href={href('exercises', it.exerciseId)} style={{ padding: '10px 14px' }}>
-                  <ExerciseImage ex={ex} />
-                  <div className="meta">
-                    <div className="name">{it.name}</div>
-                    <div className="last">
-                      {it.lastSets.length === 0 ? <span className="muted">{t('New exercise')}</span> : it.lastSets.map((s, i) => <RepsWeight key={i} s={s} />)}
-                    </div>
-                  </div>
-                  {light ? null : it.suggestion?.action === 'increase' && it.suggestion.weight !== null ? (
-                    <div className="up" aria-label={t('Increase to {0} kilograms', it.suggestion.weight)}><Icon name="up" size={14} stroke={2.5} /><b>{formatWeight(it.suggestion.weight)}</b> {t('kg')}</div>
-                  ) : it.suggestion?.action === 'add_reps' && it.suggestion.reps !== null ? (
-                    <div className="muted small" style={{ textAlign: 'right' }}>{t('Aim')} {it.suggestion.reps} {t('reps')}</div>
-                  ) : null}
-                </a>
-              );
-            })}
-          </div>
-        </>
-      ),
     stuck: (
       <>
         {stuck.length > 0 && <h2 className="section-title">{t('Stuck exercises')}</h2>}
         <LightWeekCard plateaus={allStuck} />
-        {stuck.length > 0 && <div className="card flush divided">{stuck.map((p) => <PlateauRow key={p.exerciseId} plateau={p} nameOf={nameOf} />)}</div>}
+        {stuck.length > 0 && <div className="lines">{stuck.map((p) => <PlateauRow key={p.exerciseId} plateau={p} nameOf={nameOf} />)}</div>}
       </>
     ),
     week: (
-      <>
-      <h2 className="section-title"><span>{t('This week')} <span className="muted small" style={{ fontWeight: 500 }}>{weekRange(summary.weekStart, addDays(summary.weekStart, 6))}</span></span><a href={href('week', summary.weekStart)}>{t('Review')}</a></h2>
-      <section className="card" aria-label={t('This week')}>
-        <div className="week">
-          {week.days.map((d) => {
-            const first = d.planned[0];
-            const done = history.find((s) => s.date === d.date);
-            const status = first?.status ?? (done ? 'done' : d.date === today ? 'today' : null);
-            const chosen = trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
-            const playlist = first ? data.playlists.find((p) => p.id === first.playlistId) : done && playlistOf(done, data.playlists);
-            const name = first ? playlist?.name : undefined;
-            const state = status === 'done' ? 'done' : status === 'today' ? 'today' : chosen || status === 'upcoming' ? 'upcoming' : status === 'missed' ? 'missed' : 'none';
-            return (
-              <div key={d.date} className={`d${d.date === today ? ' today' : ''}`}>
-                <span>{weekdayInitials()[d.weekday]}</span>
-                <span className={`dot-state ${state}`} role="img" aria-label={`${dayOfMonth(d.date)}: ${t(`${state}|day`)}${name ? `, ${name}` : ''}`}>{dayOfMonth(d.date)}</span>
-                {weekColors && <span className="day-plate"><Plate color={playlist?.color} /></span>}
-                {week.days.some((x) => x.planned.length > 0) && <span className="plan-name">{name ?? ''}</span>}
-              </div>
-            );
-          })}
-        </div>
-        {quota && (
-          <>
-            <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '12px 0' }} />
-            <div className="row between">
-              <span><b>{quota.done}</b> {t('of')} {quota.target} {t('sessions')}</span>
-              <button type="button" className="link" onClick={() => setSheet('days')}>{t('Edit days')}</button>
-            </div>
-            <div style={{ marginTop: 8 }}><Segments total={quota.target} on={Math.min(quota.done, quota.target)} label={t('{0} of {1} sessions done', quota.done, quota.target)} thick /></div>
-          </>
-        )}
-        {!quota && (
-          <div className="row between" style={{ marginTop: 10 }}>
-            <span className="muted small">{t('No training days chosen.')}</span>
-            <button type="button" className="link" onClick={() => setSheet('days')}>{t('Choose days')}</button>
-          </div>
-        )}
+      <section className="home-week" aria-label={t('This week')}>
+        <h2 className="section-title"><span><a href={href('week', summary.weekStart)} aria-label={t('Review')}>{t('Week')} {quota && <small>{quota.done}/{quota.target}</small>}<Icon name="chevron" size={16} /></a></span><button type="button" className="link" onClick={() => setSheet('days')}>{quota ? t('Edit days') : t('Choose days')}</button></h2>
+        <WeekBar discs={discs} />
       </section>
-      </>
     ),
     rank: <HomeRank />,
     meals: <HomeMeals />,
-    muscles: <HomeMuscles worked={worked} waiting={waiting} />,
+    muscles: <HomeMuscles worked={worked} waiting={waiting} week={summary.weekStart} />,
     balance: <HomeBalance />,
     run: <HomeRun runs={summary.runs} />,
     goals: goals.length > 0 && (
         <>
           <h2 className="section-title">{t('Goals')}</h2>
-          <section className="card flush divided" aria-label={t('Goals')}>
-            {goals.map((ex) => <GoalRow key={ex.id} ex={ex} sessions={history} />)}
+          <section className="lines" aria-label={t('Goals')}>
+            {goals.map((ex) => <GoalRow key={ex.id} ex={ex} sessions={local.sessions} />)}
           </section>
         </>
       ),
@@ -192,53 +168,66 @@ export function Home() {
     last: summary.lastSession && <HomeLast last={summary.lastSession} />,
   };
 
+  // les blocs d'une ligne qui se suivent forment une seule liste
+  const groups = data.settings.home.order.filter((id) => !data.settings.home.hidden.includes(id)).reduce<HomeBlock[][]>((all, id) => {
+    const last = all.at(-1);
+    if (last && ROWS.has(id) && ROWS.has(last[0]!)) last.push(id);
+    else all.push([id]);
+    return all;
+  }, []);
+
   return (
     <div className="screen home">
-      <header className="top hero">
+      <section className="scene" aria-label={t('Next workout')}>
         <div className="topbar">
-          <div className="brand"><Mark /> WE GO GYM</div>
+          <span className="brand"><Mark /> {fullDay(today)}</span>
           <span className="row top-links">
-            <a className="icon-btn" href={href('profile')} aria-label={t('My profile')}><MyAvatar size={42} /></a>
+            <a className="icon-btn" href={href('profile')} aria-label={t('My profile')}><MyAvatar size={36} /></a>
             <a className="icon-btn" href={href('settings')} aria-label={t('Settings')}><Icon name="sliders" /></a>
           </span>
         </div>
-        <section className="next-up" aria-label={t('Next workout')}>
-          {hero ? (
-            <>
-              <div className="stage">
-                <span className="day">{hero.eyebrow}</span>
-                <h2 className={`tagged${hero.title.length > 9 ? ' long' : ''}`}><Plate color={data.playlists.find((p) => p.id === hero.playlistId)?.color} />{hero.title}</h2>
-                <span className="muted">{hero.sub}</span>
-                {heroEx && <LiveModel ex={heroEx} />}
-              </div>
-              <button type="button" className="btn primary big" onClick={() => (active ? go('workout', active.id) : hero.playlistId && void start(hero.playlistId))}>
-                <Icon name="play" size={18} /> {hero.cta}
-              </button>
-              {active && <button type="button" className="link" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>}
-              {!active && (
-                <span className="hero-links">
-                  {heroList && heroList.slots.length > 1 && <button type="button" className="link" onClick={() => setSheet('short')}>{t('Short workout')}</button>}
-                  {data.playlists.length > 1 && <button type="button" className="link" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>}
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="stage">
-                <span className="day">{weekdayShort(today)} {dayOfMonth(today)}</span>
-                <h2 className="long">{t('Ready when you are')}</h2>
-                <span className="muted">{data.playlists.length === 0 ? t('Import your notebooks or create a playlist to begin.') : t('Nothing planned.')}</span>
-                {heroEx && <LiveModel ex={heroEx} />}
-              </div>
-              {data.playlists.length > 0 ? (
-                <button type="button" className="btn primary big" onClick={() => setSheet('start')}><Icon name="play" size={18} /> {t('Start a workout')}</button>
-              ) : (
-                <a className="btn primary big" href={href('import')}><Icon name="upload" size={18} /> {t('Import my notebooks')}</a>
-              )}
-            </>
-          )}
-        </section>
-      </header>
+        <h1 className="huge" style={{ fontSize: fit.size }}>{title}</h1>
+        {(active || next) && <span className="when">{active ? t('In progress') : dayNear(next!.date)}</span>}
+        <div className="stand" style={{ height: figure, marginTop: lift, marginBottom: -Math.round((1 - feetAt) * figure) - 3 }}>{heroEx && <LiveModel key={heroEx.id} ex={heroEx} />}</div>
+        <ol className="pile">
+          <li className="cap" aria-hidden="true" />
+          {shown.map((p, i) => {
+            const at = from + i;
+            const sets = active?.exercises[at]?.sets.filter((x) => x.kind === 'work' && (x.reps !== null || x.weight !== null)).length ?? 0;
+            const up = p.up && !light && !active;
+            return (
+              <li key={`${p.exerciseId}-${at}`} className={`slab-row${active && at < now ? ' pale' : ''}`}>
+                <a className="slab-main" href={active ? href('workout', active.id) : href('exercises', p.exerciseId)}>
+                  <span className="name">{p.name}</span>
+                  {active && sets > 0 ? <span className="sub">{tn(sets, '{0} set', '{0} sets')}</span> : p.sets > 0 && <span className="sub">{p.sets}{p.reps !== null && ` × ${p.reps}`}</span>}
+                  {p.weight !== null && <b className="kg">{up && <span role="img" aria-label={t('Increase to {0} kilograms', p.weight)}><Icon name="up" size={16} stroke={2.5} /></span>}{formatWeight(p.weight)}</b>}
+                </a>
+                {at === now && <span className="pin" aria-hidden="true"><i /></span>}
+              </li>
+            );
+          })}
+          {plates.length > shown.length && <li className="slab-row pale"><a className="slab-main" href={active ? href('workout', active.id) : href('playlists', list!.id)}><span className="name">{t('{0} more exercises', plates.length - shown.length)}</span><Icon name="chevron" size={18} /></a></li>}
+          {!active && !list && data.playlists.map((p) => (
+            <li key={p.id} className="slab-row"><button type="button" className="slab-main" onClick={() => setPicked(p.id)}><Plate color={p.color} /><span className="name">{p.name}</span><span className="sub">{t('{0} exercises', p.slots.length)}</span></button></li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="go">
+        {active ? (
+          <button type="button" className="btn primary big" onClick={() => go('workout', active.id)}><Icon name="play" size={18} /> {t('Resume workout')}</button>
+        ) : list ? (
+          <button type="button" className="btn primary big" onClick={() => void start(list.id)}><Icon name="play" size={18} /> {t('Start workout')}</button>
+        ) : data.playlists.length === 0 && (
+          <a className="btn primary big" href={href('import')}><Icon name="upload" size={18} /> {t('Import my notebooks')}</a>
+        )}
+        <div className="go-links">
+          {active && <button type="button" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>}
+          {list && list.slots.length > 1 && <button type="button" onClick={() => setSheet('short')}>{t('Short workout')}</button>}
+          {list && data.playlists.length > 1 && <button type="button" onClick={() => setSheet('start')}>{t('Other workout')}</button>}
+          {data.playlists.length > 0 && <GymMenu />}
+        </div>
+      </div>
 
       <CloudReminder />
       {unsaved && (
@@ -263,7 +252,7 @@ export function Home() {
         </a>
       )}
 
-      {data.settings.home.order.map((id) => !data.settings.home.hidden.includes(id) && <Fragment key={id}>{blocks[id]}</Fragment>)}
+      {groups.map((ids) => (ROWS.has(ids[0]!) ? <div key={ids[0]} className="rows">{ids.map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}</div> : <Fragment key={ids[0]}>{blocks[ids[0]!]}</Fragment>))}
       <a className="btn big ghost" href={href('home')}><Icon name="pencil" size={18} /> {t('Edit my home screen')}</a>
 
       {data.exercises.length > 0 && history.length === 0 && data.playlists.length === 0 && (
@@ -273,12 +262,12 @@ export function Home() {
       {backup.sheet}
       {sheet === 'days' && <DaysSheet weekStart={summary.weekStart} onClose={() => setSheet(null)} />}
       {sheet === 'cancel' && active && <CancelWorkout session={active} onClose={() => setSheet(null)} onDone={() => setSheet(null)} />}
-      {sheet === 'short' && heroList && <ShortWorkoutSheet playlist={heroList} onClose={() => setSheet(null)} />}
+      {sheet === 'short' && list && <ShortWorkoutSheet playlist={list} onClose={() => setSheet(null)} />}
       {sheet === 'start' && (
-        <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>
+        <Sheet title={t('Other workout')} onClose={() => setSheet(null)}>
           <div className="stack">
             {data.playlists.map((p) => (
-              <button key={p.id} type="button" className="opt" onClick={() => { setSheet(null); void start(p.id); }}>
+              <button key={p.id} type="button" className="opt" aria-pressed={p.id === list?.id} onClick={() => { setSheet(null); setPicked(p.id); }}>
                 {p.color ? <Plate color={p.color} /> : <Icon name="play" size={16} />} {p.name} <span className="muted small" style={{ marginLeft: 'auto' }}>{p.slots.length} {t('exercises')}</span>
               </button>
             ))}

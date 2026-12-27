@@ -7,7 +7,7 @@ import { addDays } from '../../src/domain/planning';
 import { weekStartOf } from '../../src/domain/stats';
 import { todayISO } from '../../src/ui/lib/time';
 import { stuckBackup } from '../helpers/stuck';
-import { freshRepo, mount } from '../helpers/ui';
+import { freshRepo, mount, setChips } from '../helpers/ui';
 
 const today = todayISO();
 beforeEach(() => {
@@ -71,8 +71,7 @@ describe('séance courte et échauffement', () => {
     const s = (await repo.listSessions()).find((x) => x.endedAt === null)!;
     expect(s.exercises.map((e) => e.exerciseId)).toEqual(['lib-bench-press']);
     await user.click(warm);
-    await waitFor(() => expect(screen.queryByRole('button', { name: /12 × 20/ })).toBeNull());
-    expect(screen.getAllByLabelText('Warm-up')).toHaveLength(3);
+    await waitFor(() => expect(setChips().slice(0, 4)).toEqual(['Warm-up: 12 × 20', 'Warm-up: 8 × 40', 'Warm-up: 4 × 50', 'Set 1']));
     await waitFor(async () => expect((await repo.listSessions()).find((x) => x.id === s.id)!.exercises[0]!.sets.map((x) => [x.kind, x.reps, x.weight])).toEqual([['warmup', 12, 20], ['warmup', 8, 40], ['warmup', 4, 50]]));
   });
 });

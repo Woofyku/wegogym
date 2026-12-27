@@ -97,7 +97,7 @@ describe('mon profil', () => {
     const facts = [...document.querySelectorAll('.facts > div')].map((d) => d.textContent);
     expect(facts).toEqual(['Age27 years', 'Height178 cm', 'Weight78.5 kg', 'GoalBuild muscle', 'GymBasic-Fit', 'Training since2021']);
     expect(screen.getByText(/Push, pull/).textContent).toBe('Push, pull\net course');
-    expect(await screen.findByRole('link', { name: 'My grade' })).toHaveAttribute('href', '#/rank'); // barème et poids connus : le grade est là
+    expect(await screen.findByRole('link', { name: /^Chest(Bronze|Silver|Gold|Platinum|Diamond)/ })).toHaveAttribute('href', '#/rank/chest'); // barème et poids connus : les grades sont là
     expect(await repo.getProfile()).toEqual({ id: expect.any(String), name: 'Woofy', scale: 'men', bio: 'Push, pull\net course', birthDate: '1998-06-11', heightCm: 178, aim: 'muscle', gym: 'Basic-Fit', since: 2021 });
     expect(await repo.listBody()).toEqual([{ id: `body-${TODAY}`, date: TODAY, weightKg: 78.5, parts: { waist: 80 } }]);
   });

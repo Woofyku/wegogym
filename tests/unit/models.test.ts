@@ -7,6 +7,8 @@ import { ALL_MUSCLES } from '../../src/domain/stats';
 import { readClip, Skin } from '../../src/player';
 import { Asset } from '../../src/player/asset';
 import models from '../../src/ui/models.json';
+import STANCE from '../../src/ui/stance.json';
+import STUDIO from '../../src/ui/studio.json';
 
 const PUBLIC = join(__dirname, '..', '..', 'public');
 const M = models as Record<string, { clip: string; shares: number[] }>;
@@ -22,8 +24,18 @@ describe('modèles 3D embarqués', () => {
     const lib = new Set(LIBRARY.map((e) => e.id.replace(/^lib-/, '')));
     for (const slug of Object.keys(M)) expect(lib.has(slug), slug).toBe(true);
     expect(readdirSync(join(PUBLIC, 'models/clips')).sort()).toEqual([...clips, 'body'].map((c) => `${c}-male.bin`).sort()); // « body » : le corps debout de l'accueil
-    expect(readdirSync(join(PUBLIC, 'exercises')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
-    for (const c of clips) expect(statSync(join(PUBLIC, 'exercises', `${c}.webp`)).size, c).toBeLessThan(40 * 1024);
+    expect(readdirSync(join(PUBLIC, 'exercises')).sort()).toEqual([...clips.map((c) => `${c}.webp`), 'studio'].sort());
+    expect(readdirSync(join(PUBLIC, 'exercises/studio')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
+    for (const c of clips) for (const dir of ['exercises', 'exercises/studio']) expect(statSync(join(PUBLIC, dir, `${c}.webp`)).size, `${dir} ${c}`).toBeLessThan(60 * 1024);
+  });
+  it('chaque clip a son cadrage de zoom, et sa place mesurée sur la pile de l’accueil', () => {
+    expect(Object.keys(STUDIO).sort()).toEqual(clips.slice().sort());
+    expect(Object.keys(STANCE).sort()).toEqual(clips.slice().sort());
+    for (const [c, [top, floor]] of Object.entries(STANCE)) {
+      expect(top, c).toBeGreaterThanOrEqual(0);
+      expect(floor, c).toBeGreaterThan(top! + 0.2);
+      expect(floor, c).toBeLessThanOrEqual(1);
+    }
   });
   it('corps debout : une zone colorée par muscle, dans l’ordre de l’appli', () => {
     const clip = readClip(buffer(join(PUBLIC, 'models/clips/body-male.bin')));

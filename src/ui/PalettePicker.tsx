@@ -11,12 +11,12 @@ let strip: string | null = null;
 const track = (): string => (strip ??= `linear-gradient(90deg, ${Array.from({ length: 25 }, (_, i) => lookOf(ownHue(i * 15)).light.btn).join(', ')})`);
 const RAINBOW = [25, 90, 150, 230, 320].map(ownHue);
 
-/** L'accueil en tout petit : l'en-tête, son bouton, des barres dessous. */
+/** L'accueil en tout petit : la pile de plaques et son bouton. */
 function Preview({ s, slices }: { s: Shades; slices: string[] }) {
   return (
     <span className="look" style={{ background: s.bg }} aria-hidden="true">
-      <span style={{ background: s.hero }}>{slices.map((c) => <i key={c} style={{ background: c }} />)}</span>
-      <div>{[s.btn, s.btn, s.off].map((c, i) => <i key={i} style={{ background: c }} />)}</div>
+      <span>{[0, 1, 2].map((i) => <i key={i} style={{ background: s.hero }} />)}</span>
+      <div>{slices.map((c) => <i key={c} style={{ background: c }} />)}</div>
     </span>
   );
 }

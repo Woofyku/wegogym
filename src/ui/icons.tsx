@@ -22,6 +22,9 @@ const PATHS: Record<string, ReactNode> = {
   gear: (<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),
   sliders: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />,
   search: (<><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></>),
+  pin: (<><path d="M12 21c4.500-4.700 7-8 7-11.500a7 7 0 1 0-14 0C5 13 7.500 16.300 12 21z" /><circle cx="12" cy="9.500" r="2.500" /></>),
+  fold: <path d="M6 9.500l6 6 6-6" />,
+  erase: <path d="M8 6h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8l-5-6zM11 9.500l5 5M16 9.500l-5 5" />,
   up: <path d="M12 19V6M6 11l6-6 6 6" />,
   down: <path d="M12 5v13M6 13l6 6 6-6" />,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
@@ -37,6 +40,7 @@ const PATHS: Record<string, ReactNode> = {
   again: (<><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" /><path d="M4 4v4.5h4.5" /></>),
   timer: (<><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4M9.5 3h5" /></>),
   body: (<><circle cx="12" cy="5" r="2.2" /><path d="M5 9.5h14M9.5 9.5v5L8 21M14.5 9.5v5L16 21M9.5 14.5h5" /></>),
+  scale: (<><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" /><path d="M8 9.5a5 5 0 0 1 8 0l-2 2h-4z" /></>),
   camera: (<><path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.6" /></>),
   image: (<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4" /></>),
   shirt: <path d="M8.5 4L3.5 7l2 4L8 10v10h8V10l2.5 1 2-4-5-3a3.5 3.5 0 0 1-7 0z" />,
@@ -47,6 +51,8 @@ const PATHS: Record<string, ReactNode> = {
   user: (<><circle cx="12" cy="8" r="3.8" /><path d="M4.500 20.500c.5-4.300 3.400-6.500 7.500-6.500s7 2.200 7.500 6.500" /></>),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
 };
+
+export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 22, stroke = 2 }: { name: keyof typeof PATHS | string; size?: number; stroke?: number }) {
   return (

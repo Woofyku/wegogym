@@ -23,6 +23,11 @@ const parts = (iso: string): { y: number; m: number; d: number; wd: number } => 
 };
 
 export const weekdayShort = (iso: string): string => DAYS[lang()][parts(iso).wd]!;
+const WEEKDAYS = { fr: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] };
+/** « Mercredi 23 déc. » ; en anglais « Wednesday, Dec 23 ». */
+export const fullDay = (iso: string): string => `${WEEKDAYS[lang()][parts(iso).wd]}${fr() ? '' : ','} ${dayMonth(iso)}`;
+/** « ven. 25 » ; en anglais « Fri 25 ». */
+export const dayNear = (iso: string): string => (fr() ? `${DAYS.fr[parts(iso).wd]!.toLowerCase()}. ${parts(iso).d}` : `${weekdayShort(iso)} ${parts(iso).d}`);
 /** « Mar 12 » ; en français « 12 mars » */
 export const dayMonth = (iso: string): string => {
   const { d, m } = parts(iso);
@@ -44,10 +49,9 @@ export const dayOfMonth = (iso: string): number => parts(iso).d;
 
 export const uid = (prefix: string): string => `${prefix}-${crypto.randomUUID()}`;
 
-/** « MON 13 JUL » ; avec l'année (« MON 13 JUL 2025 ») quand ce n'est pas l'année en cours. */
+/** « Lundi 13 juil. » ; avec l'année (« Lundi 13 juil. 2025 ») quand ce n'est pas l'année en cours. */
 export function longDay(iso: string, now: string = todayISO()): string {
-  const base = `${weekdayShort(iso).toUpperCase()} ${parts(iso).d} ${mon(parts(iso).m).toUpperCase()}`;
-  return parts(iso).y === parts(now).y ? base : `${base} ${parts(iso).y}`;
+  return parts(iso).y === parts(now).y ? fullDay(iso) : `${fullDay(iso)} ${parts(iso).y}`;
 }
 
 const FULL = {

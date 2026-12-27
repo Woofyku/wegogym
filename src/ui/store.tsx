@@ -2,6 +2,7 @@ import { t, tr } from '../i18n';
 import { importNotebooks } from '../domain/import/cleanup';
 import { protectStorage } from './lib/backup-file';
 import { applyLook, loadSettings, storeSettings, type Settings } from './lib/settings';
+import { gymById, gymHere, gymOf, viewFrom, type Gym, type LocalView } from '../domain/gyms';
 import type { ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
@@ -44,6 +45,12 @@ export interface Store {
   history: Session[];
   /** Séance en cours, s'il y en a une. */
   active: Session | null;
+  /** Salle où l'on est : celle de la séance en cours, sinon la dernière choisie. */
+  gym: Gym;
+  /** Les exos et l'historique vus depuis cette salle : tout ce qui compare des charges. */
+  local: LocalView;
+  /** Change de salle ; la séance en cours suit. */
+  setGym: (id: string) => Promise<void>;
   reload: () => Promise<void>;
   /** Attend que les séances modifiées soient vraiment écrites en base. */
   settled: () => Promise<void>;
@@ -201,6 +208,19 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     [repo, reload, toast],
   );
 
+  const history = useMemo(() => (data?.sessions ?? []).filter(isFinished), [data?.sessions]);
+  const active = useMemo(() => data?.sessions.find((s) => !isFinished(s)) ?? null, [data?.sessions]);
+  const activeGym = active ? gymOf(active) : null;
+  const gym = useMemo(() => (data ? ((activeGym !== null ? gymById(data.settings.gyms, activeGym) : null) ?? gymHere(data.settings.gyms)) : null), [data?.settings.gyms, activeGym]);
+  const local = useMemo(() => (gym ? viewFrom(gym, data?.exercises ?? [], history) : null), [gym, data?.exercises, history]);
+  const setGym = useCallback(
+    async (id: string) => {
+      await saveSettings({ gyms: { ...current.current!.gyms, here: id } });
+      if (active) await commitSession({ ...active, gym: id });
+    },
+    [active, commitSession, saveSettings],
+  );
+
   if (fatal) {
     return (
       <div className="app">
@@ -212,10 +232,8 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
       </div>
     );
   }
-  if (!data) return <div className="loading" role="status">WE GO GYM</div>;
+  if (!data || !gym || !local) return <div className="loading" role="status">WE GO GYM</div>;
 
-  const history = data.sessions.filter(isFinished);
-  const active = data.sessions.find((s) => !isFinished(s)) ?? null;
-  const store: Store = { repo, data, history, active, reload, settled, commitSession, dropSession, saveProfile, mergeFriends, saveSettings, toast, toasts };
+  const store: Store = { repo, data, history, active, gym, local, setGym, reload, settled, commitSession, dropSession, saveProfile, mergeFriends, saveSettings, toast, toasts };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

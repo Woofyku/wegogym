@@ -1,6 +1,6 @@
 /** Amis : la carte qu'on s'échange par lien, le classement, les séances faites à plusieurs. Fonctions pures. */
 import { compareSessions, setVolume, weekStartOf } from './stats';
-import { RANK_GROUPS, stepOf, type Rank, type Scale } from './rank';
+import { muscleSteps, RANK_GROUPS, stepOf, type Rank, type RankMuscle, type Scale } from './rank';
 import { sessionRecap } from './insights';
 import { cleanLine, type ProfileDetails } from './profile';
 import type { Exercise, Partner, Session, SetEntry, SharedSession } from './types';
@@ -97,11 +97,11 @@ export function receive(known: Friend | undefined, card: Card, now: string): Fri
 
 /* -------------------------------------------------------------- classement */
 
-export type Board = 'grade' | 'week';
+export type Board = RankMuscle | 'week';
 
-/** Les cartes de la plus forte à la moins forte. La semaine d'une vieille carte ne compte plus. */
+/** Les cartes de la plus forte à la moins forte, sur un muscle ou sur la semaine. À badge égal, le score d'ensemble départage. La semaine d'une vieille carte ne compte plus. */
 export function leaderboard(cards: readonly Card[], by: Board, weekStart: string): Card[] {
-  const value = (c: Card): number => (by === 'grade' ? (c.score ?? -1) : c.week.start === weekStart ? c.week.volume : -1);
+  const value = (c: Card): number => (by === 'week' ? (c.week.start === weekStart ? c.week.volume : -1) : (muscleSteps(c.steps)[by] ?? -1) * 10 + (c.score ?? 0));
   return [...cards].sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 

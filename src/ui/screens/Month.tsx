@@ -45,12 +45,14 @@ export function Month({ month }: { month: string | undefined }) {
       <header className="top">
         <div className="topbar">
           <BackButton to={href('history')} />
+        </div>
+        <div className="row between">
+          <h1 className="page-title">{monthName(key)}</h1>
           <span className="row" style={{ gap: 8 }}>
             {key > first && <a className="icon-btn" href={href('month', shiftMonth(key, -1))} aria-label={t('Previous month')}><Icon name="back" /></a>}
             {key < now && <a className="icon-btn" href={href('month', shiftMonth(key, 1))} aria-label={t('Next month')}><Icon name="chevron" /></a>}
           </span>
         </div>
-        <h1 className="page-title">{monthName(key)}</h1>
         <div className="stat3" style={{ textAlign: 'left' }} aria-label={t('Totals')} role="group">
           <div><b>{r.sessions}</b><span>{r.sessions === 1 ? t('workout') : t('workouts')}{r.vsPrevious && ` (${signed(r.vsPrevious.sessions)})`}</span></div>
           <div><b>{r.sets}</b><span>{t('sets')}</span></div>

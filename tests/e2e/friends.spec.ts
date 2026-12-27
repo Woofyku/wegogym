@@ -40,15 +40,16 @@ for (const theme of ['Light', 'Night']) {
 
     // 1. mon grade, à partir des carnets et de mon poids
     await page.goto('/#/');
-    await page.getByRole('link', { name: 'Find out my grade' }).click();
+    await page.getByRole('link', { name: 'Find out my grades' }).click();
     await page.getByRole('button', { name: 'Men', exact: true }).click();
     await page.getByLabel('Body weight in kilograms').fill('78');
     await noViolation(page, 'choix du barème');
-    await page.getByRole('button', { name: 'See my grade' }).click();
-    const mine = page.getByRole('region', { name: 'My grade' });
+    await page.getByRole('button', { name: 'See my grades' }).click();
+    const mine = page.locator('.rank-hero');
     await expect(mine).toContainText(/Bronze|Silver|Gold|Platinum|Diamond/);
-    await badgesDrawn(page, 8); // le mien, les six paliers, au moins un muscle
+    await badgesDrawn(page, 8); // les six paliers, au moins deux muscles
     await noViolation(page, 'mon grade');
+    const muscle = (await mine.getAttribute('aria-label'))!;
     const grade = (await mine.locator('b').textContent())!;
 
     // 2. une séance faite à trois
@@ -80,7 +81,7 @@ for (const theme of ['Light', 'Night']) {
     const net2 = watchNetwork(friend);
     await friend.goto(url);
     await expect(friend.getByRole('heading', { name: 'Wolf' })).toBeVisible();
-    await expect(friend.getByRole('region', { name: 'Wolf' })).toContainText(grade);
+    await expect(friend.getByRole('img', { name: `${muscle} ${grade}` })).toBeVisible();
     await expect(friend.getByRole('region', { name: 'Workout' })).toContainText('with Léo and Sam');
     await badgesDrawn(friend, 1);
     await noViolation(friend, 'carte reçue');
@@ -88,7 +89,7 @@ for (const theme of ['Light', 'Night']) {
     await expect(friend.getByRole('list', { name: 'Ranking' }).getByRole('listitem').first()).toContainText(`Wolf${grade}`);
     await noViolation(friend, 'classement');
     await friend.getByRole('button', { name: /Wolf/ }).click();
-    await expect(friend.getByRole('dialog', { name: 'Wolf' })).toContainText('Hamstrings and glutes');
+    await expect(friend.getByRole('dialog', { name: 'Wolf' })).toContainText(`${muscle}${grade}`);
     await noViolation(friend, 'face à face');
     await friend.goto('/#/history');
     await expect(friend.locator('a[href^="#/history/"]')).toHaveCount(0);

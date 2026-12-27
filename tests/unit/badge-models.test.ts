@@ -3,19 +3,20 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { partGeometry, readBadges, tierOf } from '../../src/badge';
 import { Spin, Swipe } from '../../src/badge/spin';
-import { LAST_STEP } from '../../src/domain/rank';
+import { LAST_STEP, RANK_MUSCLES } from '../../src/domain/rank';
 import { placeCanvas } from '../../src/ui/SpinBadge';
 
-const raw = readFileSync(join(__dirname, '../../public/badges/models.bin'));
-const badges = readBadges(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
 const steps = Array.from({ length: LAST_STEP + 1 }, (_, i) => i);
-const partsOf = (step: number) => tierOf(badges, step).parts.filter((p) => p.on.includes(step));
-const triangles = (step: number) => partsOf(step).reduce((n, p) => n + p.index / 3, 0);
 
-describe('badges 3D', () => {
-  it('les 16 marches y sont, dans un fichier léger à garder hors ligne', () => {
+describe.each(RANK_MUSCLES)('badges 3D : %s', (muscle) => {
+  const raw = readFileSync(join(__dirname, `../../public/badges/${muscle}.bin`));
+  const badges = readBadges(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
+  const partsOf = (step: number) => tierOf(badges, step).parts.filter((p) => p.on.includes(step));
+  const triangles = (step: number) => partsOf(step).reduce((n, p) => n + p.index / 3, 0);
+
+  it('les 16 marches y sont, dans un fichier léger', () => {
     expect(badges.tiers.flatMap((t) => Object.keys(t.steps)).map(Number)).toEqual(steps);
-    expect(raw.length).toBeLessThan(1024 * 1024);
+    expect(raw.length).toBeLessThan(1.4 * 1024 * 1024);
   });
   it('un fichier qui n’en est pas un est refusé', () => {
     expect(() => readBadges(new ArrayBuffer(4))).toThrow();

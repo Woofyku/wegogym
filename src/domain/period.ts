@@ -1,4 +1,5 @@
 /** Calculs communs aux bilans de la semaine et du mois. Fonctions pures. */
+import { gymOf, sameEverywhere } from './gyms';
 import { bests, roundHalf } from './live';
 import { playlistMuscles } from './playlist-editor';
 import { sessionDurationMin } from './session-builder';
@@ -81,8 +82,14 @@ export function periodReview(i: PeriodInput): PeriodReview {
   let bestLift: PeriodReview['bestLift'] = null;
   for (const id of new Set(cur.flatMap((s) => s.exercises.map((e) => e.exerciseId)))) {
     const now = bests(setsOf(cur, id));
-    const from = bests(setsOf(before, id)).weight;
-    if (from > 0 && now.weight > from) progress.push({ exerciseId: id, from, to: now.weight });
+    // une machine ne se compare qu'à elle-même : salle par salle
+    const ex = byId.get(id);
+    const rooms = !ex || sameEverywhere(ex) ? [null] : [...new Set(cur.filter((s) => s.exercises.some((e) => e.exerciseId === id)).map(gymOf))];
+    const gains = rooms.map((g) => {
+      const here = (list: readonly Session[]) => bests(setsOf(g === null ? list : list.filter((s) => gymOf(s) === g), id)).weight;
+      return { exerciseId: id, from: here(before), to: here(cur) };
+    }).filter((x) => x.from > 0 && x.to > x.from).sort((a, b) => b.to / b.from - a.to / a.from);
+    if (gains[0]) progress.push(gains[0]);
     if (now.oneRepMax > (bestLift?.oneRepMax ?? 0)) bestLift = { exerciseId: id, oneRepMax: now.oneRepMax };
   }
   progress.sort((a, b) => b.to / b.from - a.to / a.from || a.exerciseId.localeCompare(b.exerciseId));

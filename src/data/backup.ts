@@ -10,15 +10,16 @@ import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { PLAYLIST_COLORS } from '../domain/playlist-editor';
 import { LOG_LIFTS, LOG_MAX, type LogEntry } from '../domain/friends-live';
 import { FRIENDS_MAX, NAME_MAX, PARTNERS_MAX, SHARED_LIFTS, VOLUME_MAX, cleanName, type Friend, type Profile } from '../domain/friends';
+import { GYMS_MAX, GYM_NAME_MAX, LOADS, cleanGymName, type Gym, type Load } from '../domain/gyms';
 import { emptyPlan } from '../domain/planning';
 import { AIMS, BIO_MAX, BIRTH_MIN, GYM_MAX, HEIGHT_MAX, HEIGHT_MIN, SINCE_MIN, cleanBio, cleanLine } from '../domain/profile';
 import { RACE_KM } from '../domain/race-goal';
 import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 14 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
+/** v15 : salles. v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 15 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -90,6 +91,9 @@ export const ExerciseSchema = z
     goalKg: z.number().finite().gt(0).max(1000).nullable(),
     description: text(2000).nullable(),
     imageId: id.nullable(),
+    /** Absents avant la v15. */
+    load: z.enum(LOADS as [Load, ...Load[]]).optional(),
+    gymGoals: z.record(id, z.number().finite().gt(0).max(1000)).refine((o) => Object.keys(o).length <= GYMS_MAX, 'too many gyms').optional(),
   })
   .strict();
 
@@ -217,6 +221,16 @@ export const SessionSchema = z
     partners: z.array(z.object({ name: personName, friendId: id.optional(), volume: kilos.nullable(), workout: sharedWorkout(LOG_LIFTS).optional() }).strict()).min(1).max(PARTNERS_MAX).optional(),
     /** Absent avant la v13. */
     without: z.array(id).min(1).max(FRIENDS_MAX).optional(),
+    /** Absent avant la v15 : la première salle. */
+    gym: id.optional(),
+  })
+  .strict();
+
+export const GymSchema = z
+  .object({
+    id,
+    name: text(GYM_NAME_MAX * 2, 1).refine((s) => cleanGymName(s) === s, 'invalid name'),
+    weights: z.union([z.enum(['stack', 'free']), z.array(z.number().finite().gt(0).max(1000)).min(1).max(60).refine((a) => a.every((v, i) => i === 0 || a[i - 1]! < v), 'weights must be strictly increasing')]),
   })
   .strict();
 
@@ -377,6 +391,8 @@ const BackupSchema = z
     /** Absents avant la v12. */
     friends: z.array(FriendSchema).max(FRIENDS_MAX).default([]),
     profile: ProfileSchema.nullable().default(null),
+    /** Absent avant la v15. */
+    gyms: z.array(GymSchema).max(GYMS_MAX).default([]),
   })
   .strict();
 
@@ -396,6 +412,7 @@ export interface Backup {
   shoes: Shoe[];
   friends: Friend[];
   profile: Profile | null;
+  gyms: Gym[];
 }
 
 export interface BackupMedia {
@@ -405,7 +422,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[]; friends?: Friend[]; profile?: Profile | null },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[]; friends?: Friend[]; profile?: Profile | null; gyms?: Gym[] },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -424,6 +441,7 @@ export function createBackup(
     shoes: data.shoes ?? [],
     friends: data.friends ?? [],
     profile: data.profile ?? null,
+    gyms: data.gyms ?? [],
   };
 }
 
@@ -471,6 +489,7 @@ export function parseBackup(raw: string): ParseResult {
     ['shoes', data.shoes],
     ['friends', data.friends],
     ['images', data.media],
+    ['gyms', data.gyms],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
     if (d) return { ok: false, error: `Duplicate id in ${label}: ${d}.` };

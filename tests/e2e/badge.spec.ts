@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { importNotebooks, noViolation, watchNetwork } from './helpers';
 
-/** Mon grade, avec un barème et un poids. */
+/** Mes grades, avec un barème et un poids. */
 async function openGrade(page: Page) {
   await importNotebooks(page);
   await page.goto('/#/rank');
   await page.getByRole('button', { name: 'Men', exact: true }).click();
   await page.getByLabel('Body weight in kilograms').fill('78');
-  await page.getByRole('button', { name: 'See my grade' }).click();
-  const badge = page.getByRole('region', { name: 'My grade' }).getByRole('slider', { name: 'Turn the badge' });
+  await page.getByRole('button', { name: 'See my grades' }).click();
+  const badge = page.locator('.rank-hero').getByRole('slider', { name: 'Turn the badge' });
   await expect(badge).toBeVisible({ timeout: 20_000 });
   return badge;
 }
@@ -90,6 +90,12 @@ test.describe('badge à faire tourner', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.reload();
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    // un badge ouvert une fois est gardé
+    await expect(page.locator('.spin-badge.ready')).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => page.evaluate(async () => {
+      for (const name of await caches.keys()) if ((await (await caches.open(name)).keys()).some((r) => r.url.endsWith('.bin'))) return true;
+      return false;
+    })).toBe(true);
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('.spin-badge.ready')).toBeVisible({ timeout: 20_000 });

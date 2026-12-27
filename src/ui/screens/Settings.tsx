@@ -7,6 +7,7 @@ import type { ImportInput, ImportResult } from '../../domain/import/importer';
 import { AiSettings } from '../AiSettings';
 import { CloudSettings } from '../Cloud';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
+import { GymsSettings } from '../GymMenu';
 import { leaveFriends } from '../../data/friends-server';
 import { Icon } from '../icons';
 import { MyAvatar } from '../Avatar';
@@ -70,6 +71,7 @@ export function Settings() {
         </div>
         <PalettePicker />
       </section>
+      <GymsSettings />
       <section className="card stack" aria-label={t('Rest timer')}>
         <span className="row"><Icon name="timer" /><b>{t('Rest timer')}</b></span>
         <div className="chips" role="group" aria-label={t('Rest between sets')}>
@@ -77,9 +79,11 @@ export function Settings() {
           {REST_CHOICES.map((n) => <button key={n} type="button" className={`chip${data.settings.restSeconds === n ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === n} onClick={() => void saveSettings({ restSeconds: n })}>{clock(n)}</button>)}
         </div>
       </section>
-      <a className="card row between" href={href('friends')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="users" /><b>{t('Friends')}</b></span><Icon name="chevron" size={18} /></a>
-      <a className="card row between" href={href('home')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="home" /><b>{t('My home screen')}</b></span><Icon name="chevron" size={18} /></a>
-      <a className="card row between" href={href('outfit')} style={{ textDecoration: 'none', color: 'inherit' }}><span className="row"><Icon name="shirt" /><b>{t('My character')}</b></span><Icon name="chevron" size={18} /></a>
+      <section className="card flush divided">
+        {([['friends', 'users', t('Friends')], ['home', 'home', t('My home screen')], ['outfit', 'shirt', t('My character')]] as const).map(([to, icon, label]) => (
+          <a key={to} className="list-row" href={href(to)}><Icon name={icon} /><b className="meta">{label}</b><Icon name="chevron" size={18} /></a>
+        ))}
+      </section>
       <CloudSettings />
       <AiSettings />
       <section className="card flush divided">
