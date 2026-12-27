@@ -94,7 +94,7 @@ test('au doigt : pincer agrandit la photo sans zoomer la page', async ({ page, c
 test('de nuit et en français, le profil reste lisible', async ({ page }) => {
   await importNotebooks(page);
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Night' }).click();
+  await page.getByRole('button', { name: 'Night', exact: true }).click();
   await page.getByRole('button', { name: 'Français' }).click();
   await page.getByRole('link', { name: 'Mon profil' }).click();
   await page.getByRole('link', { name: 'Remplir mon profil' }).click();

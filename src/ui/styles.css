@@ -1,23 +1,24 @@
+/* Les couleurs passent par --l-* (jour), --d-* (nuit) et --t-* (haut de l'accueil) : un autre thème les pose (applyLook), sinon c'est Midnight. */
 /* Charte « Midnight » : du blanc partout, le bleu nuit pour les textes et l'accueil, le violet pour l'action et les poids. Une seule police (Archivo, large pour les titres et les poids). */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --card: #ffffff;
-  --surface2: #f1f1f6;
-  --line: #e6e6ee;
-  --edge: #c6c4d6;
-  --ink: #141a45;
-  --soft: #5a5d7c;
-  --ac: #5b3fe8;
-  --btn: #5b3fe8;
-  --tint: #f0edff;
+  --bg: var(--l-bg, #ffffff);
+  --card: var(--l-card, #ffffff);
+  --surface2: var(--l-surface2, #f1f1f6);
+  --line: var(--l-line, #e6e6ee);
+  --edge: var(--l-edge, #c6c4d6);
+  --ink: var(--l-ink, #141a45);
+  --soft: var(--l-soft, #5a5d7c);
+  --ac: var(--l-ac, #5b3fe8);
+  --btn: var(--l-btn, #5b3fe8);
+  --tint: var(--l-tint, #f0edff);
   /* case vide d'une barre ou d'un quota */
-  --off: #e2e1ec;
-  --thumb: #ffffff;
+  --off: var(--l-off, #e2e1ec);
+  --thumb: var(--l-thumb, #ffffff);
   --danger: #b3264f;
-  --hero: #141a45;
-  --hero2: #232a63;
-  --muscle: #5b2bff;
+  --hero: var(--l-hero, #141a45);
+  --hero2: var(--l-hero2, #232a63);
+  --mark: var(--t-mark, #a996ff);
   --c-violet: #7c3aed;
   --c-blue: #1f8fe5;
   --c-turquoise: #5bd0d6;
@@ -32,21 +33,21 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0f1017;
-  --card: #1a1c27;
-  --surface2: #2a2d3b;
-  --line: #2a2d3b;
-  --edge: #5b6078;
-  --ink: #ffffff;
-  --soft: #abaebf;
-  --ac: #bdb1ff;
-  --btn: #6a4df5;
-  --tint: #2b2a45;
-  --off: #343849;
-  --thumb: #242734;
+  --bg: var(--d-bg, #0f1017);
+  --card: var(--d-card, #1a1c27);
+  --surface2: var(--d-surface2, #2a2d3b);
+  --line: var(--d-line, #2a2d3b);
+  --edge: var(--d-edge, #5b6078);
+  --ink: var(--d-ink, #ffffff);
+  --soft: var(--d-soft, #abaebf);
+  --ac: var(--d-ac, #bdb1ff);
+  --btn: var(--d-btn, #6a4df5);
+  --tint: var(--d-tint, #2b2a45);
+  --off: var(--d-off, #343849);
+  --thumb: var(--d-thumb, #242734);
   --danger: #ff93b0;
-  --hero: #1a1d33;
-  --hero2: #2b2f4c;
+  --hero: var(--d-hero, #1a1d33);
+  --hero2: var(--d-hero2, #2b2f4c);
   --c-violet: #7f66f5;
   --c-blue: #58b0ff;
   --c-turquoise: #7de8e4;
@@ -59,21 +60,21 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme='auto'] {
     color-scheme: dark;
-    --bg: #0f1017;
-    --card: #1a1c27;
-    --surface2: #2a2d3b;
-    --line: #2a2d3b;
-    --edge: #5b6078;
-    --ink: #ffffff;
-    --soft: #abaebf;
-    --ac: #bdb1ff;
-    --btn: #6a4df5;
-    --tint: #2b2a45;
-    --off: #343849;
-    --thumb: #242734;
+    --bg: var(--d-bg, #0f1017);
+    --card: var(--d-card, #1a1c27);
+    --surface2: var(--d-surface2, #2a2d3b);
+    --line: var(--d-line, #2a2d3b);
+    --edge: var(--d-edge, #5b6078);
+    --ink: var(--d-ink, #ffffff);
+    --soft: var(--d-soft, #abaebf);
+    --ac: var(--d-ac, #bdb1ff);
+    --btn: var(--d-btn, #6a4df5);
+    --tint: var(--d-tint, #2b2a45);
+    --off: var(--d-off, #343849);
+    --thumb: var(--d-thumb, #242734);
     --danger: #ff93b0;
-    --hero: #1a1d33;
-    --hero2: #2b2f4c;
+    --hero: var(--d-hero, #1a1d33);
+    --hero2: var(--d-hero2, #2b2f4c);
     --c-violet: #7f66f5;
     --c-blue: #58b0ff;
     --c-turquoise: #7de8e4;
@@ -94,8 +95,8 @@
   --c-orange: #ff7a33;
   --c-pink: #f06ab8;
   --ink: #ffffff;
-  --soft: #b9bde2;
-  --ac: #d9d2ff;
+  --soft: var(--t-soft, #b9bde2);
+  --ac: var(--t-ac, #d9d2ff);
   --card: var(--hero2);
   --surface2: var(--hero2);
   --line: var(--hero2);
@@ -337,7 +338,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .sticky-cta { position: sticky; bottom: 0; padding: 10px 0 0; background: var(--bg); margin-top: auto; }
 
 /* -------- feuilles -------- */
-.scrim { position: fixed; inset: 0; background: rgb(8 11 36 / 0.6); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.scrim { position: fixed; inset: 0; background: var(--t-scrim, rgb(8 11 36 / 0.6)); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--bg); width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 12px 16px calc(20px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: var(--edge); align-self: center; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -419,10 +420,11 @@ a.opt { color: inherit; text-decoration: none; }
 .board { list-style: none; margin: 0; }
 .board > li { padding: 0; }
 .board .me { background: var(--tint); }
+.board .me .avatar { background: var(--card); }
 .board .pos { width: 22px; text-align: center; font-weight: 800; font-stretch: var(--wide); font-size: 18px; }
 .qr { background: #fff; border-radius: 18px; border: 1px solid var(--line); width: min(280px, 100%); aspect-ratio: 1; align-self: center; flex: none; overflow: hidden; }
 .qr svg { display: block; width: 100%; height: 100%; }
-.qr path { fill: #141a45; }
+.qr path { fill: var(--l-ink, #141a45); }
 .qr-name { align-self: center; gap: 4px; margin: -6px 0; font-size: 17px; }
 .pair .btn { flex: 1; }
 /* stats de chacun : une colonne par personne, qui défile sous les noms d'exos au-delà de deux */
@@ -439,10 +441,27 @@ a.opt { color: inherit; text-decoration: none; }
 .partner .input { width: 108px; flex: none; }
 .partner b { overflow-wrap: anywhere; }
 .duel { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; text-align: center; gap: 8px; }
+.duel .who b { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
 .duel .who { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .versus-row { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; gap: 8px; text-align: center; color: var(--soft); }
 .versus-row .ahead { color: var(--ink); font-weight: 700; }
 .btn.danger-text { color: var(--danger); }
+
+/* -------- thèmes -------- */
+.looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.looks button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; padding: 6px 2px 8px; border: 1.5px solid transparent; border-radius: 14px; background: none; font-size: 12px; font-weight: 600; }
+.looks [aria-pressed='true'] { border-color: var(--ac); }
+.look { width: 58px; height: 74px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.look > span { height: 42px; padding: 8px; display: flex; align-items: flex-end; border-radius: 0 0 9px 9px; }
+.look > span i { flex: 1; height: 11px; }
+.look > span i:first-child { border-radius: 4px 0 0 4px; }
+.look > span i:last-child { border-radius: 0 4px 4px 0; }
+.look > span i:only-child { border-radius: 4px; }
+.look > div { display: flex; gap: 3px; margin: 11px 8px 0; }
+.look > div i { flex: 1; height: 6px; border-radius: 2px; }
+.hue { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 4px 0; border-radius: 14px; }
+.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--btn); border: 4px solid #fff; box-shadow: 0 0 0 1px var(--edge); }
+.hue::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--btn); border: 4px solid #fff; box-shadow: 0 0 0 1px var(--edge); }
 
 /* -------- profil -------- */
 .avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: var(--tint); color: var(--ac); line-height: 1; font-weight: 800; font-stretch: var(--wide); }
@@ -566,7 +585,7 @@ a.opt { color: inherit; text-decoration: none; }
 .record .what b { display: block; font-size: 34px; line-height: 1.05; font-weight: 800; font-stretch: var(--wide); }
 .record .stack-bars { display: flex; align-items: flex-end; gap: 4px; height: 52px; }
 .record .stack-bars i { width: 9px; border-radius: 3px; background: #fff; transform-origin: bottom; }
-.record .stack-bars i:last-child { background: #141a45; }
+.record .stack-bars i:last-child { background: var(--l-ink, #141a45); }
 @media (prefers-reduced-motion: no-preference) {
   .record { animation: drop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
   .record .stack-bars i { animation: grow 0.5s backwards cubic-bezier(0.2, 1.4, 0.4, 1); }

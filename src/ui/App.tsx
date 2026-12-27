@@ -31,13 +31,13 @@ const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week'
 
 export function App() {
   const { path } = useRoute();
-  const { language, theme } = useStore().data.settings;
+  const { language, theme, palette } = useStore().data.settings;
   const [a, b] = path;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path.join('/')]);
 
-  useEffect(() => paintStatusBar(!a || !SCREENS.includes(a)), [a, theme]);
+  useEffect(() => paintStatusBar(!a || !SCREENS.includes(a)), [a, theme, palette]);
 
   let screen;
   let nav: string | null = a ?? '';

@@ -1,14 +1,15 @@
 import { dec, t } from '../../i18n';
 import { muscleLabel } from '../../domain/format';
 import type { MonthReview } from '../../domain/month';
+import { lookOf, type Palette } from '../../domain/palette';
 import { monthName } from './time';
 
 const W = 1080;
 const H = 1350;
-const C = { bg: '#ffffff', panel: '#f1f0f7', btn: '#5b3fe8', light: '#5b3fe8', soft: '#5a5d7c', ink: '#141a45', on: '#ffffff' };
 
 /** Image du bilan (1080 × 1350 au plus), dessinée sur le téléphone : rien n'est envoyé nulle part. */
-export async function monthImage(r: MonthReview, nameOf: (id: string) => string): Promise<Blob | null> {
+export async function monthImage(r: MonthReview, nameOf: (id: string) => string, palette: Palette): Promise<Blob | null> {
+  const C = { ...lookOf(palette).light, on: '#ffffff' };
   await document.fonts?.load("800 40px 'Archivo Variable'").catch(() => undefined);
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -42,8 +43,8 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   c.strokeStyle = C.ink;
   c.stroke(new Path2D('M70 178H150L203 350L256 222L309 350L362 178H442'));
   c.restore();
-  box(77.6, 62.4, 8.4, 34.4, 3.2, C.light);
-  box(136.4, 62.4, 8.4, 34.4, 3.2, C.light);
+  box(77.6, 62.4, 8.4, 34.4, 3.2, C.btn);
+  box(136.4, 62.4, 8.4, 34.4, 3.2, C.btn);
   text('WE GO GYM', 172, 108, 32, { weight: 800, wide: true });
 
   text(monthName(r.month), 72, 244, 84, { weight: 800, wide: true, max: W - 144 });
@@ -52,7 +53,7 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
   const tw = (W - 144 - 20 * (tiles.length - 1)) / tiles.length;
   tiles.forEach(([n, l], i) => {
     const x = 72 + i * (tw + 20);
-    box(x, 296, tw, 190, 32, i === 0 ? C.btn : C.panel);
+    box(x, 296, tw, 190, 32, i === 0 ? C.btn : C.surface2);
     text(n, x + 28, 396, 72, { color: i === 0 ? C.on : C.ink, weight: 800, wide: true, max: tw - 48 });
     text(l, x + 28, 446, 30, { color: i === 0 ? C.on : C.soft });
   });
@@ -64,7 +65,7 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string)
     for (const p of r.progress.slice(0, 4)) {
       text(nameOf(p.exerciseId), 72, y, 34, { max: 560 });
       text(`${p.from}  →`, 850, y, 32, { color: C.soft, align: 'right' });
-      text(`${dec(p.to)} kg`, W - 72, y, 38, { weight: 800, color: C.light, wide: true, align: 'right' });
+      text(`${dec(p.to)} kg`, W - 72, y, 38, { weight: 800, color: C.btn, wide: true, align: 'right' });
       y += 62;
     }
     y += 34;

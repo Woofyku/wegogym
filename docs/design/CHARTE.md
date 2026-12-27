@@ -25,6 +25,20 @@ Version blanche, demandée ensuite (« ça manque de blanc, c'est trop agressif 
 - **Icône** : une barre chargée pliée en **W** (`scripts/icon.svg` → `scripts/build-icons.mjs`) ; la même marque est dans l'en-tête de l'accueil.
 - **Record battu** : bandeau violet en haut, cinq barres qui montent ; immobile si le téléphone réduit les animations.
 
+## Thèmes de couleurs
+
+Midnight reste la référence, et le thème par défaut. Six autres se choisissent dans les réglages, ou une teinte à soi. `src/domain/palette.ts` les déduit de Midnight : mêmes clartés, autre teinte, puis chaque couleur est foncée ou éclaircie jusqu'à un contraste de 4,5. Là où cette charte dit « violet », lire « couleur du thème ».
+
+| | Accent (jour) | En-tête | Muscles 3D |
+|---|---|---|---|
+| Midnight | `#5B3FE8` | `#141A45` | `#5B2BFF` |
+| Ocean | `#0268D0` | `#061E41` | `#017FFC` |
+| Lagoon | `#047879` | `#02242B` | `#00C7C7` |
+| Forest | `#057C3E` | `#022717` | `#09CF6C` |
+| Ember | `#B64A00` | `#241E1C` | `#FE6A00` |
+| Rose | `#C62280` | `#331129` | `#FF12A3` |
+| Graphite | `#5D5D5D`, poids en noir | `#1F1F22` | `#FE6A00` |
+
 Règles :
 
 - **Un seul accent** (le violet) : poids, action en cours, aujourd'hui, objectifs, records.

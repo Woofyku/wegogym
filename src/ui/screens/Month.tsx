@@ -23,7 +23,7 @@ export function Month({ month }: { month: string | undefined }) {
   const share = async () => {
     setBusy(true);
     try {
-      const blob = await monthImage(r, nameOf);
+      const blob = await monthImage(r, nameOf, data.settings.palette);
       if (!blob) return toast(t('This phone cannot create the image.'), true);
       const file = new File([blob], `wegogym-${key}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {

@@ -221,7 +221,8 @@ describe('recevoir un lien', () => {
     expect(screen.getByRole('checkbox', { name: /We trained together/ })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Add to my friends' }));
     const board = await screen.findByRole('list', { name: 'Ranking' });
-    expect(within(board).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^1LéoPlatinum/), expect.stringMatching(/^2You/)]);
+    // l'initiale tient lieu de photo tant qu'il n'y en a pas
+    expect(within(board).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^1LLéoPlatinum/), expect.stringMatching(/^2WYou/)]);
     expect((await repo.getSession('new'))!.partners).toEqual([{ name: 'Léo', friendId: 'leo-12345678', volume: 4000, workout: leo().session }]);
 
     await user.click(screen.getByRole('tab', { name: 'This week' }));

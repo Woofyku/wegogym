@@ -324,7 +324,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ reducedMotion: 'reduce' });
     const look = async (page: Page) => {
       await page.goto('/#/settings');
-      await page.getByRole('button', { name: scheme === 'light' ? 'Light' : 'Night' }).click();
+      await page.getByRole('button', { name: scheme === 'light' ? 'Light' : 'Night', exact: true }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
     };
     test('écrans principaux', async ({ page }) => {

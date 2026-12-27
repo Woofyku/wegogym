@@ -53,6 +53,22 @@ afterEach(() => {
 });
 
 describe('mon profil', () => {
+  it('ma photo est partout où je suis : accueil, réglages, classement et face-à-face', async () => {
+    const repo = await setup();
+    await repo.saveProfile({ id: 'me-12345678', name: 'Woofy', scale: null }, PNG);
+    await repo.saveFriend({ id: 'leo-12345678', name: 'Léo', at: `${TODAY}T10:00:00.000Z`, score: 3.3, steps: [9, 9, 9, null, 7, 6], week: { start: '2026-06-08', sessions: 2, volume: 8000 }, session: null });
+    mount(repo, '#/friends');
+    const board = await screen.findByRole('list', { name: 'Ranking' });
+    const row = (name: RegExp) => within(board).getAllByRole('listitem').find((l) => name.test(l.textContent!))!;
+    await waitFor(() => expect(row(/You/).querySelector('.avatar img')).toHaveAttribute('src', 'blob:x'));
+    // l'ami n'envoie pas sa photo : son initiale
+    expect(row(/Léo/).querySelector('.avatar')).toHaveTextContent(/^L$/);
+    // sans grade, plus de rond vide à côté de la photo
+    expect(row(/You/).querySelector('.rank-badge')).toBeNull();
+    await user.click(within(board).getByRole('button', { name: /Léo/ }));
+    const duel = await screen.findByRole('dialog', { name: 'Léo' });
+    await waitFor(() => expect(duel.querySelectorAll('.avatar img')).toHaveLength(1));
+  });
   it('vide depuis l’accueil, puis rempli : tout s’affiche, le poids devient une pesée du jour', async () => {
     const repo = await setup();
     await repo.saveBody({ id: `body-${TODAY}`, date: TODAY, weightKg: null, parts: { waist: 80 } });

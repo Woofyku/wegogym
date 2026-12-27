@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { outfitKey, type Outfit } from '../domain/outfit';
+import { coverColors, outfitKey, type Outfit } from '../domain/outfit';
+import { muscleOver } from '../domain/palette';
 import type { Exercise } from '../domain/types';
 import type { ExercisePlayer } from '../player';
 import { ExerciseImage, exerciseImageUrl, exerciseModel } from './components';
@@ -21,9 +22,11 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
   const [state, setState] = useState<'wait' | 'ready' | 'failed'>('wait');
   const [playing, setPlaying] = useState(true);
   const clip = model?.clip;
+  const { palette } = useStore().data.settings;
   const worn = outfitKey(outfit);
-  const latest = useRef(outfit);
-  latest.current = outfit;
+  const accent = muscleOver(palette, coverColors(outfit));
+  const latest = useRef({ outfit, accent });
+  latest.current = { outfit, accent };
 
   useEffect(() => {
     setState('wait');
@@ -32,7 +35,7 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
     let live = true;
     let dispose = () => {};
     // chargé à part : le reste de l'appli n'attend pas la 3D
-    void openPlayer(canvas.current, { turn, back, outfit: latest.current })
+    void openPlayer(canvas.current, { turn, back, ...latest.current })
       .then(async (p) => {
         dispose = () => p.dispose();
         if (!live || !canvas.current) return dispose();
@@ -57,8 +60,9 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
 
   // changer d'habit ne recharge rien
   useEffect(() => {
-    player.current?.dress(latest.current);
-  }, [worn]);
+    player.current?.dress(latest.current.outfit);
+    player.current?.setColors(accent, null);
+  }, [worn, accent]);
 
   const toggle = () => {
     if (playing) player.current?.pause();

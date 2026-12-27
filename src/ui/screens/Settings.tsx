@@ -10,6 +10,7 @@ import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { leaveFriends } from '../../data/friends-server';
 import { Icon } from '../icons';
 import { MyAvatar } from '../Avatar';
+import { PalettePicker } from '../PalettePicker';
 import { go, href } from '../router';
 import { useStore } from '../store';
 import { protectStorage, useBackup } from '../lib/backup-file';
@@ -67,6 +68,7 @@ export function Settings() {
         <div className="chips" role="group" aria-label={t('Appearance')}>
           {THEMES.map((id) => <button key={id} type="button" className={`chip${data.settings.theme === id ? ' on' : ' outline'}`} aria-pressed={data.settings.theme === id} onClick={() => void saveSettings({ theme: id })}>{t(THEME_LABEL[id])}</button>)}
         </div>
+        <PalettePicker />
       </section>
       <section className="card stack" aria-label={t('Rest timer')}>
         <span className="row"><Icon name="timer" /><b>{t('Rest timer')}</b></span>

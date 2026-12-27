@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { isPlain, outfitKey, type Outfit } from '../../domain/outfit';
+import { coverColors, isPlain, outfitKey, type Outfit } from '../../domain/outfit';
+import { MIDNIGHT, muscleOver, type Palette } from '../../domain/palette';
 import type { ExercisePlayer } from '../../player';
 import { can3D, openPlayer } from './player';
 
 /**
- * Vignettes du mannequin habillé. Celles livrées avec l'appli montrent le modèle d'origine : dès qu'une tenue
- * est choisie, le téléphone photographie lui-même les exos affichés, un par un, et garde les images.
+ * Vignettes du mannequin habillé, muscles à la couleur du thème. Celles livrées avec l'appli montrent le modèle
+ * d'origine, muscles violets : dès qu'une tenue ou un autre thème est choisi, le téléphone photographie lui-même les exos affichés, un par un, et garde les images.
  */
 interface Model { clip: string; shares: number[] }
+interface Style { outfit: Outfit; accent: string }
 
 const STORE = 'outfit-v1';
 const SIZE = 480;
 const ready = new Map<string, string>();
-const wanted = new Map<string, { model: Model; outfit: Outfit; tell: Set<(url: string | null) => void> }>();
+const wanted = new Map<string, { model: Model; style: Style; tell: Set<(url: string | null) => void> }>();
 let player: Promise<ExercisePlayer> | null = null;
 let busy = false;
 
@@ -40,11 +42,12 @@ async function keep(name: string, blob: Blob): Promise<void> {
   await cache.put(address(name), new Response(blob, { headers: { 'content-type': blob.type } }));
 }
 
-async function photograph({ clip, shares }: Model, outfit: Outfit): Promise<Blob | null> {
-  player ??= openPlayer(document.createElement('canvas'), { turn: false, outfit });
+async function photograph({ clip, shares }: Model, { outfit, accent }: Style): Promise<Blob | null> {
+  player ??= openPlayer(document.createElement('canvas'), { turn: false, outfit, accent });
   const p = await player;
   p.pause();
   p.dress(outfit);
+  p.setColors(accent, null);
   if (!(await p.load(clip, 'male', shares))) return null;
   p.showEffort();
   return p.picture(SIZE);
@@ -56,8 +59,8 @@ async function work(): Promise<void> {
   if (busy) return;
   busy = true;
   for (let next = [...wanted].at(-1); next; next = [...wanted].at(-1)) {
-    const [name, { model, outfit, tell }] = next; // la dernière demandée d'abord : c'est celle qu'on regarde
-    const blob = await photograph(model, outfit).catch(() => null); // hors ligne, sans 3D : la vignette d'origine reste
+    const [name, { model, style, tell }] = next; // la dernière demandée d'abord : c'est celle qu'on regarde
+    const blob = await photograph(model, style).catch(() => null); // hors ligne, sans 3D : la vignette d'origine reste
     wanted.delete(name);
     const url = blob && remember(name, blob);
     for (const f of tell) f(url);
@@ -71,8 +74,8 @@ async function work(): Promise<void> {
   await done?.then((p) => p.dispose()).catch(() => undefined);
 }
 
-function ask(name: string, model: Model, outfit: Outfit, tell: (url: string | null) => void): () => void {
-  const job = wanted.get(name) ?? { model, outfit, tell: new Set() };
+function ask(name: string, model: Model, style: Style, tell: (url: string | null) => void): () => void {
+  const job = wanted.get(name) ?? { model, style, tell: new Set() };
   job.tell.add(tell);
   wanted.set(name, job);
   void work();
@@ -82,10 +85,12 @@ function ask(name: string, model: Model, outfit: Outfit, tell: (url: string | nu
   };
 }
 
-/** Image de l'exo dans la tenue choisie ; null tant qu'elle n'existe pas (ou pour la tenue d'origine). */
-export function useDressed(model: Model | null, outfit: Outfit): { url: string | null; looking: boolean; ref: RefObject<HTMLImageElement | null> } {
+/** Image de l'exo dans la tenue et le thème choisis ; null tant qu'elle n'existe pas (ou si celle de l'appli convient). */
+export function useDressed(model: Model | null, { outfit, palette }: { outfit: Outfit; palette: Palette }): { url: string | null; looking: boolean; ref: RefObject<HTMLImageElement | null> } {
   const ref = useRef<HTMLImageElement>(null);
-  const name = model && !isPlain(outfit) && can3D() ? nameOf(outfitKey(outfit), model.clip) : null;
+  const accent = muscleOver(palette, coverColors(outfit));
+  const violet = accent === MIDNIGHT.muscle;
+  const name = model && !(violet && isPlain(outfit)) && can3D() ? nameOf(`${outfitKey(outfit)}${violet ? '' : `_${accent.slice(1)}`}`, model.clip) : null;
   const [found, setFound] = useState<{ name: string; url: string | null } | null>(null);
   const known = name ? (ready.get(name) ?? null) : null;
 
@@ -99,7 +104,7 @@ export function useDressed(model: Model | null, outfit: Outfit): { url: string |
       watch.disconnect();
       void stored(name).then((url) => {
         tell(url);
-        if (live && !url) stop = ask(name, model, outfit, tell);
+        if (live && !url) stop = ask(name, model, { outfit, accent }, tell);
       });
     }, { rootMargin: '160px' });
     watch.observe(ref.current);

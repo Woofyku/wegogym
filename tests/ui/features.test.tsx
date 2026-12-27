@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addSlot, newPlaylist } from '../../src/domain/playlist-editor';
 import { addDays, setTemplateDay } from '../../src/domain/planning';
 import { weekStartOf } from '../../src/domain/stats';
 import type { Repo } from '../../src/data/repo';
+import { lookOf } from '../../src/domain/palette';
 import { setLang } from '../../src/i18n';
-import { applyLastLook } from '../../src/ui/lib/settings';
+import { applyLastLook, applyLook } from '../../src/ui/lib/settings';
 import { analyzeMeal, checkKey } from '../../src/data/claude';
 import { findProduct } from '../../src/data/openfoodfacts';
 import { shrinkPhoto } from '../../src/ui/lib/photo';
@@ -316,13 +317,55 @@ describe('langue et apparence', () => {
     applyLastLook();
     expect([document.documentElement.lang, document.documentElement.dataset.theme]).toEqual(['en', 'light']);
   });
+  it('thème de couleurs : un toucher change toute la page, il est gardé et relu avant le premier affichage', async () => {
+    const user = userEvent.setup();
+    const repo = await setup();
+    const { style, dataset } = document.documentElement;
+    mount(repo, '#/settings');
+    const looks = await screen.findByRole('group', { name: 'Colors' });
+    const pick = (name: string) => within(looks).getByRole('button', { name });
+    expect(pick('Midnight')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('slider', { name: 'My color' })).toBeNull();
+
+    await user.click(pick('Forest'));
+    await waitFor(() => expect(pick('Forest')).toHaveAttribute('aria-pressed', 'true'));
+    expect([style.getPropertyValue('--l-btn'), style.getPropertyValue('--d-btn'), style.getPropertyValue('--t-mark')]).toEqual([lookOf('forest').light.btn, lookOf('forest').dark.btn, lookOf('forest').top.mark]);
+    expect(await repo.getSetting('palette', null)).toBe('forest');
+
+    // sa propre couleur part de celle du thème en place, puis se règle à la glissière
+    await user.click(pick('My color'));
+    const slider = await screen.findByRole('slider', { name: 'My color' });
+    expect(Number((slider as HTMLInputElement).value)).toBeGreaterThan(140);
+    expect(Number((slider as HTMLInputElement).value)).toBeLessThan(165);
+    fireEvent.change(slider, { target: { value: '330' } });
+    expect(slider).toHaveValue('330'); // sans attendre l'enregistrement
+    await waitFor(() => expect(style.getPropertyValue('--l-btn')).toBe(lookOf('hue-330').light.btn));
+    // un autre thème pour voir, et on retrouve sa couleur
+    await user.click(pick('Ocean'));
+    await waitFor(() => expect(dataset.palette).toBe('ocean'));
+    await user.click(pick('My color'));
+    await waitFor(async () => expect(await repo.getSetting('palette', null)).toBe('hue-330'));
+
+    // au lancement suivant : avant même d'ouvrir la base
+    await waitFor(() => expect(localStorage.getItem('wegogym-look')).toBe('en light hue-330'));
+    applyLook({ language: 'en', theme: 'light', palette: 'midnight' });
+    expect(style.getPropertyValue('--l-btn')).toBe('');
+    localStorage.setItem('wegogym-look', 'en light hue-330');
+    applyLastLook();
+    expect(style.getPropertyValue('--l-btn')).toBe(lookOf('hue-330').light.btn);
+    localStorage.setItem('wegogym-look', 'en light'); // écrit par une version d'avant les thèmes
+    applyLastLook();
+    expect(dataset.palette).toBe('midnight');
+  });
   it('des réglages abîmés dans la base reviennent aux valeurs par défaut', async () => {
     const repo = await setup();
+    await repo.setSetting('palette', 'red;}');
     await repo.setSetting('language', 'xx');
     await repo.setSetting('theme', 42);
     mount(repo, '#/settings');
     expect(await screen.findByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Midnight' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

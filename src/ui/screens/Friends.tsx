@@ -1,10 +1,11 @@
 import { t, tn } from '../../i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { decodeCard, findPayload } from '../../data/friend-link';
 import { friendsUrl, leaveFriends, newSecret } from '../../data/friends-server';
 import { addFriendTo, leaderboard, myCard, receive, withFriend, type Board, type Card, type Friend } from '../../domain/friends';
 import { RANK_GROUP_LABEL, RANK_GROUPS, stepOf } from '../../domain/rank';
 import { compareSessions, weekStartOf } from '../../domain/stats';
+import { Avatar, MyAvatar } from '../Avatar';
 import { BackButton, ConfirmSheet, Sheet } from '../components';
 import { NameSheet, SharedWorkout, ShareSheet, tonnes } from '../Friends';
 import { Icon } from '../icons';
@@ -51,9 +52,9 @@ export function FriendsScreen() {
           const row = (
             <>
               <span className="pos">{i + 1}</span>
-              <RankBadge step={c.score === null ? null : stepOf(c.score)} size={52} />
+              {mine ? <MyAvatar size={46} /> : <Avatar url={null} name={c.name} size={46} />}
               <span className="meta"><span className="name">{mine ? t('You|person') : c.name}</span><br /><span className="sub">{by === 'grade' ? (c.score === null ? t('No grade yet') : gradeName(stepOf(c.score))) : fresh ? tn(c.week.sessions, '{0} workout', '{0} workouts') : t('Seen on {0}', dayMonth(toISODate(new Date(c.at))))}</span></span>
-              {by === 'week' && <b>{fresh ? tonnes(c.week.volume) : '–'}</b>}
+              {by === 'week' ? <b>{fresh ? tonnes(c.week.volume) : '–'}</b> : c.score !== null && <RankBadge step={stepOf(c.score)} size={48} />}
               <Icon name="chevron" size={18} />
             </>
           );
@@ -91,16 +92,16 @@ function FriendSheet({ friend, me, onClose, onRemove }: { friend: Friend; me: Ca
   const { history } = useStore();
   const both = withFriend(friend.id, history);
   const grade = (step: number | null | undefined): string => (step == null ? '–' : gradeName(step));
-  const who = (c: Card, name: string) => {
+  const who = (c: Card, name: string, face: ReactNode) => {
     const step = c.score === null ? null : stepOf(c.score);
-    return <span className="who"><RankBadge step={step} size={88} /><b>{name}</b><span className="muted small">{step === null ? t('No grade yet') : gradeName(step)}</span></span>;
+    return <span className="who"><RankBadge step={step} size={88} /><b>{face}<span>{name}</span></b><span className="muted small">{step === null ? t('No grade yet') : gradeName(step)}</span></span>;
   };
   return (
     <Sheet title={friend.name} onClose={onClose}>
       <div className="duel">
-        {who(me, t('You|person'))}
+        {who(me, t('You|person'), <MyAvatar size={30} />)}
         <span className="muted small">{t('Seen on {0}', dayMonth(toISODate(new Date(friend.at))))}</span>
-        {who(friend, friend.name)}
+        {who(friend, friend.name, <Avatar url={null} name={friend.name} size={30} />)}
       </div>
       <div className="card flush divided">
         {RANK_GROUPS.map((g, i) => {

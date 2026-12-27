@@ -47,6 +47,7 @@ Carnet d'entraînement **local-first** (PWA) pour remplacer le bloc-notes : sais
 | Playlists | Créer, modifier, supprimer ; **tags de muscles** modifiables (par défaut déduits des exos) ; trois deltoïdes distincts : Front / Lateral / Rear delts |
 | Langue | **Français ou anglais**, au choix dans les réglages ; sans choix, celle du téléphone. Les **noms d'exos restent en anglais** dans les deux. Textes dans `src/i18n` : la clé est le texte anglais, une traduction oubliée ne compile pas. Étapes d'exécution françaises : `src/domain/library-info.fr.ts` |
 | Apparence | **Claire par défaut**, Nuit, ou Comme le téléphone (réglages) |
+| Couleurs | Sept thèmes (**Minuit** par défaut, Océan, Lagon, Forêt, Braise, Rose, Graphite) ou **sa propre teinte** à la glissière (`palette.ts`, `PalettePicker.tsx`). Un thème change l'accent, les textes, les gris, le haut de l'accueil, la barre d'état, l'image du bilan et les **muscles des figures 3D** ; les couleurs des playlists et des badges ne bougent pas. Tout est déduit de Minuit en OKLCH, puis foncé ou éclairci jusqu'à un contraste de 4,5 (vérifié pour les 360 teintes, jour et nuit). Muscles trop proches d'un habit ou de la peau : ils redeviennent violets. Les vignettes livrées sont violettes : avec un autre thème, le téléphone les refait lui-même, une par une, et les garde. L'icône et la barre de navigation d'Android gardent la couleur donnée à l'installation. |
 | Interface | sobre : pas de légendes grises, cases vides sans « reps »/« weight », filtre de la liste d'exos par muscle uniquement |
 | Graphiques | Une barre de semaine ouvre le récap de la semaine ; sa valeur est écrite dessus. Les courbes (`Plot`) se lisent en **glissant le doigt** ou aux flèches du clavier. **Exo** : le record monte en escalier sur les paliers, les séances plus légères sont des points dessous. **Poids du corps et allure** : dès 8 mesures, une tendance (moyenne pondérée par la distance en jours) et les mesures en points ; axe en dates réelles |
 | Modèles 3D d'exos | **102 exos sur 103 en 3D** : modèles [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises) (**MIT**, notice dans `public/models/LICENSE.txt`). Vignette dans les listes, modèle animé qu'on tourne du doigt sur la fiche. **En-tête de l'accueil** (`HeroModel`) : l'exo à faire, entier et en mouvement, caméra fixe ; un toucher l'arrête, il s'arrête aussi hors de l'écran, et reste une image si le téléphone demande moins d'animations. Embarqués, aucun appel à un autre site. Le mannequin porte un **masque de cheval** (`scripts/build-horse.mjs`, `src/player/horse.ts`) |
@@ -98,7 +99,7 @@ Le parseur (`src/domain/parser/`) ne perd jamais de donnée : la ligne source (`
 - **Friend** : la dernière carte reçue d'une personne, reconnue par un identifiant au hasard (200 au plus). **Profile** (table `meta`, dans la sauvegarde) : mon identifiant, mon pseudo, mon barème, mon secret du serveur d'amis s'il y en a un, et les détails du profil. Sa photo est dans `media`, une seule à la fois. En restauration par fusion, le téléphone garde ce qu'il a et le fichier remplit le reste ; sans pseudo sur le téléphone, l'identité vient du fichier. Un ami du serveur a une `key`, l'empreinte de son secret : la connaître vaut une invitation, elle n'est donc montrée à personne d'autre.
 - **Session.partners** : les autres personnes présentes (9 au plus), leur poids total ou `null`, leur lien avec un ami, et sa séance de ce jour-là (`workout` : durée, séries, volume, meilleure série de 20 exos au plus) gardée sur le téléphone. Absent = séance en solo. **Session.without** : amis retirés à la main, qui n'y reviennent pas tout seuls.
 - **Intake** : compléments d'un jour (`intake-AAAA-MM-JJ`), créatine et whey.
-- **Réglages de l'appareil** (chrono, barres, dates de sauvegarde, blocs de l'accueil, **clé Claude**) : table `meta`, hors sauvegarde.
+- **Réglages de l'appareil** (thème, chrono, barres, dates de sauvegarde, blocs de l'accueil, **clé Claude**) : table `meta`, hors sauvegarde.
 - **Media** : image d'exo (JPEG/PNG/WebP/GIF, 1,5 Mo max, reconnue par sa signature, jamais de SVG). Conservé pour d'éventuelles images personnelles, mais non mis en avant : les illustrations viennent de l'appli.
 - **Sauvegarde** : JSON **version 14** (exos, playlists, séances, images, planning, courses, chaussures, mensurations, repas, compléments, amis et profil ; 60 Mo max, dont 45 Mo d'images : au-delà, les photos de repas les plus anciennes restent sur le téléphone et l'appli dit combien ; une fusion ne les efface pas ; les fichiers v3 à v13 restent lisibles, les v3 passent par le nettoyage des noms), validée comme une entrée non fiable (schéma strict, références, tailles, aucune clé piégée).
 - Charge = le poids saisi (plus de calcul de poids poulie).
@@ -158,7 +159,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 - **Amis** (`#/friends`) : classement par grade ou par volume de la semaine, face à face muscle par muscle, séances faites ensemble. Un lien reçu montre la carte, rien n'est gardé sans validation. Sur un téléphone neuf, ouvrir le lien d'un ami démarre l'appli vide, sans les carnets embarqués.
 - **Amis en direct** (avec le serveur) : ouvrir le lien suffit, chacun apparaît chez l'autre. Ajouter un ami à sa séance y met ses stats du même jour (les heures décident s'il en a fait deux), et m'ajoute à la sienne. Mise à jour à l'ouverture, au retour dans l'appli, quand mes stats changent, et en arrivant sur l'historique ou les amis. Envoyé : prénom, grades, semaine, séances datées des 45 derniers jours (sans notes ni réglages). « Arrêter le partage » et « Effacer toutes mes données » effacent tout du serveur.
 - **Import** : revue des lignes douteuses.
-- **Réglages** : sauvegarde/restauration (images incluses).
+- **Réglages** : langue, apparence, couleurs, sauvegarde/restauration (images incluses).
 - Pas d'onglet « Progrès » dédié pour l'instant (idée gardée).
 
 ## 7. Feuille de route
@@ -184,6 +185,7 @@ Double progression : on vise le haut de la fourchette de reps sur toutes les sé
 17. ✅ Badges de grade en 3D, « la corne pousse »
 18. ✅ Badges à faire tourner, un ornement de plus par division
 19. ✅ Profil : pseudo, photo, description et détails
+20. ✅ Thèmes de couleurs, et sa photo dans le classement
 
 ## 8. Questions ouvertes
 

@@ -6,7 +6,7 @@ export const BOTTOMS = ['none', 'shorts', 'joggers'] as const;
 export const SHOES = ['none', 'low', 'high'] as const;
 export const HATS = ['none', 'cap', 'headband', 'crown'] as const;
 export const EXTRAS = ['glasses', 'chain', 'belt', 'wrists', 'gloves', 'knees'] as const;
-/** Pas de violet : c'est la couleur des muscles, qui se voit à travers le tissu. */
+/** Pas de violet : c'est la couleur des muscles quand celle du thème se confond avec le tissu (`muscleOver`). */
 export const FABRICS = ['black', 'white', 'grey', 'navy', 'blue', 'green', 'yellow', 'orange', 'red', 'pink'] as const;
 
 /** Teintes des tissus et des peaux : les mêmes sur le modèle et sur les pastilles du choix. */
@@ -74,6 +74,9 @@ export function outfitKey(o: Outfit): string {
   const worn = (kind: string, color: Fabric): string => (kind === 'none' ? '-' : `${kind}.${color}`);
   return [o.head, o.skin, worn(o.top, o.topColor), worn(o.bottom, o.bottomColor), worn(o.shoes, o.shoesColor), worn(o.hat, o.hatColor), o.extras.join('.') || '-'].join('_');
 }
+
+/** Couleurs sous lesquelles les muscles se voient : la peau, le haut et le bas. */
+export const coverColors = (o: Outfit): string[] => [SKIN_COLOR[o.skin], ...(o.top === 'none' ? [] : [FABRIC_COLOR[o.topColor]]), ...(o.bottom === 'none' ? [] : [FABRIC_COLOR[o.bottomColor]])].map(hex);
 
 export const isPlain = (o: Outfit): boolean => outfitKey(o) === outfitKey(PLAIN);
 

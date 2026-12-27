@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test';
+import { importNotebooks, noViolation, phonePhoto, watchNetwork } from './helpers';
+
+test.use({ reducedMotion: 'reduce' });
+
+const color = (page: Page, name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+
+/** Part des pixels de la vignette où le vert, ou le bleu-violet, domine nettement. */
+const hues = (page: Page) => page.locator('.screen img').first().evaluate(async (i: HTMLImageElement) => {
+  await i.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = 240;
+  const g = c.getContext('2d')!;
+  g.drawImage(i, 0, 0, 240, 240);
+  const { data } = g.getImageData(0, 0, 240, 240);
+  let [green, violet] = [0, 0];
+  for (let k = 0; k < data.length; k += 4) {
+    const [r, v, b, a] = data.slice(k, k + 4) as unknown as [number, number, number, number];
+    if (a < 200) continue;
+    if (v > r + 40 && v > b + 25) green++;
+    if (b > v + 60 && b > r + 25) violet++;
+  }
+  return { green, violet };
+});
+
+test('un thème change toute l’appli, jusqu’aux muscles des vignettes, et reste après rechargement', async ({ page }) => {
+  const net = watchNetwork(page);
+  await importNotebooks(page);
+  await page.goto('/#/exercises');
+  await expect(page.locator('.screen img').first()).toHaveAttribute('src', /\.webp$/);
+  const before = await hues(page);
+  expect(before.violet).toBeGreaterThan(20);
+  expect(before.green).toBe(0);
+
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Forest', exact: true }).click();
+  await expect.poll(() => color(page, '--btn')).toBe('#057c3e');
+  await page.goto('/#/exercises');
+  await expect(page.locator('.screen img').first()).toHaveAttribute('src', /^blob:/, { timeout: 60_000 });
+  const after = await hues(page);
+  expect(after.green).toBeGreaterThan(20);
+  expect(after.violet).toBe(0);
+
+  // relu avant le premier affichage, barre du téléphone comprise
+  await page.goto('/#/');
+  await page.reload({ waitUntil: 'commit' });
+  await expect.poll(() => color(page, '--hero')).toBe('#022717');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#022717');
+
+  // retour au thème d'origine : les vignettes livrées avec l'appli reviennent
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Midnight', exact: true }).click();
+  await expect.poll(() => color(page, '--btn')).toBe('#5b3fe8');
+  await page.goto('/#/exercises');
+  await expect(page.locator('.screen img').first()).toHaveAttribute('src', /\.webp$/);
+  expect(net.errors).toEqual([]);
+  expect(net.external).toEqual([]);
+});
+
+for (const [theme, name] of [['Night', 'Ember'], ['Light', 'Graphite'], ['Light', 'My color']] as const) {
+  test(`lisible partout : ${name}, ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await importNotebooks(page);
+    await page.goto('/#/settings');
+    await page.getByRole('button', { name: theme, exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+    if (name === 'My color') {
+      // au doigt, sur la glissière : la couleur suit
+      const box = (await page.getByRole('slider', { name }).boundingBox())!;
+      await page.mouse.click(box.x + box.width * 0.28, box.y + box.height / 2);
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.palette)).toMatch(/^hue-(9|10|11)\d?$/);
+    }
+    await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    for (const s of ['settings', '', 'playlists', 'history', 'year', 'friends', 'meals', 'exercises/lib-bench-press']) {
+      await page.goto(`/#/${s}`);
+      await expect(page.locator('.screen')).toBeVisible();
+      await noViolation(page, `${name} #/${s}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), s).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test('la photo du profil est dans le classement entre amis', async ({ page }) => {
+  await importNotebooks(page);
+  await page.goto('/#/friends');
+  await expect(page.locator('.board .me .avatar svg')).toBeVisible();
+  await page.locator('.board .me a').click();
+  await page.getByRole('link', { name: 'Fill in my profile' }).click();
+  await page.getByLabel('Nickname').fill('Woofy');
+  await page.getByRole('button', { name: 'Profile picture' }).click();
+  await page.getByLabel('Gallery').setInputFiles({ name: 'IMG.jpg', mimeType: 'image/jpeg', buffer: await phonePhoto(page) });
+  await page.getByRole('button', { name: 'Use this photo' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { name: 'Woofy' })).toBeVisible();
+  await page.goto('/#/friends');
+  const photo = page.locator('.board .me .avatar img');
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(480);
+  await noViolation(page, 'classement avec photo');
+});

@@ -52,7 +52,7 @@ const initials = (name: string): string => name.split(/\s+/).filter(Boolean).sli
 export function ExerciseImage({ ex, hero = false, className, alt }: { ex: Exercise; hero?: boolean; className?: string; alt?: string }) {
   const { data } = useStore();
   const own = useUserImage(ex.imageId);
-  const dressed = useDressed(ex.imageId ? null : exerciseModel(ex), data.settings.outfit);
+  const dressed = useDressed(ex.imageId ? null : exerciseModel(ex), data.settings);
   const src = own ?? dressed.url ?? exerciseImageUrl(ex);
   const cls = className ?? (hero ? 'hero-img' : 'thumb');
   if (!src) return hero || className ? null : <div className={`${cls} ph`} aria-hidden="true">{initials(ex.name)}</div>;
