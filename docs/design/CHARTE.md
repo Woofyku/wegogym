@@ -12,7 +12,7 @@ Mélange choisi par l'utilisateur entre deux maquettes : les **plaques de la pil
 | Cases vides | `#DFE2E7` | `#2E333D` |
 | Encre / encre douce | `#17191E` / `#565C68` | `#FFFFFF` / `#ABAFBB` |
 | Accent (texte, traits) | `#5B3FE8` | `#BDB1FF` |
-| Aplat violet (bouton, goupille) | `#5B3FE8` | `#6A4DF5` |
+| Aplat violet (bouton, goupille, bagues, cliquet) | `#5B3FE8` | `#6A4DF5` |
 | Teinte | `#F0EDFF` | `#2B2A45` |
 | Studio (fond des figures) | `#E3E7ED` | `#262A33` |
 | Plaque / plaque claire | `#2C2F36` / `#454A55` | `#474D5A` / `#575D6B` |
@@ -45,7 +45,7 @@ Règles :
 - **Sobriété** : pas de légendes grises, pas de champs inutiles, aucune lueur, aucune ombre portée hors de la figure et des plaques.
 - **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en chiffres semi-condensés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », historique, récap ; pas dans la liste des exos.
 - **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = plaque sombre, en cours = contour violet, `+` pour en ajouter), puis reps et poids, et un seul bouton violet qui dit ce qu'il note (« Valider 8 × 38 »).
-- **Le poids se choisit comme en salle** : poulie et machine = pile de plaques avec sa goupille ; haltères = la même pile, de 2 en 2 kg ; barre = la barre et ses disques, dessinés à l'échelle, aux couleurs des salles ; salle en poids libre = un champ et les derniers poids de cet exo en raccourcis. Toucher un chiffre ouvre le clavier.
+- **Le poids se choisit comme en salle** : poulie = pile de plaques avec sa goupille, **et elle seule** ; haltères = le râtelier, celui qu'on prend est décroché en fonte sombre ; machine = un cadran d'acier clair qui tourne sous un cliquet, un cran par poids ; machine à disques = un chariot et ses disques ; barre = la barre et ses disques, dessinés à l'échelle, aux couleurs des salles ; salle en poids libre = un champ et les derniers poids de cet exo en raccourcis. Toucher un chiffre ouvre le clavier.
 - **La salle** : un petit nom gris avec un repère, à droite de « Dernière » pendant la séance et au-dessus des exos d'une playlist. Jamais un bandeau, jamais sur l'accueil.
 - Échauffement, note, réglage, remplacer : icônes au bord de la figure, sans texte.
 - **Accueil** : un encadré bleu nuit (`--panel`, la teinte du thème ailleurs), seul grand aplat de couleur : jour, nom de la séance, nombre d'exos, figure en mouvement, un bouton. Ni poids ni salle. En dessous, **chaque section a sa forme** : semaine en disques aux couleurs des playlists, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance avec sa figure et son graphique.
@@ -78,3 +78,7 @@ D (papier crème + vert, ou brique) : fond crème écarté par l'utilisateur ; r
 ## Téléphones étroits
 
 Le téléphone de référence fait 360 × 727 (Android, barres du système déduites). La séance y tient d'un écran : la figure cède la place d'abord, « Valider » reste collé en bas. Les actions de la séance sont sur une seule ligne, en haut de la figure. Rien d'écrit sous 12 px ; un lien garde 44 px sous le doigt. La barre d'état du téléphone garde la couleur de l'encadré (`--panel`) sur tous les écrans, pour que l'heure se lise.
+
+## Un objet par matériel
+
+Les deux grands nombres (reps à gauche, kg à droite) restent à la même place ; l'objet dessous change et se fait glisser de côté (`dialOf` dans `gyms.ts`). Le violet marque toujours la pièce qui tient le poids : goupille, bagues, cliquet. La courbe d'un exo n'est en plaques que pour une poulie ; ailleurs, des barres pleines.

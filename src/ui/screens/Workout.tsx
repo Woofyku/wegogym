@@ -4,7 +4,7 @@ import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
-import { HOME_GYM, gymOf, loadOf, sameEverywhere, usedWeights, type Gym } from '../../domain/gyms';
+import { HOME_GYM, dialOf, gymOf, loadOf, sameEverywhere, usedWeights, type Gym } from '../../domain/gyms';
 import { alreadyWarm, warmupSets, type WarmupSet } from '../../domain/warmup';
 import { upTo } from '../../domain/insights';
 import { compareSessions, lastHeavySets } from '../../domain/stats';
@@ -36,7 +36,7 @@ import { parseRepsInput, parseWeightInput } from '../lib/inputs';
 import { GymMenu } from '../GymMenu';
 import { Studio } from '../Model3D';
 import { barOf } from '../lib/bar';
-import { BarLoader, BarSheet, FreeWeight, Keypad, RepsWheel, StackWheel } from '../Weights';
+import { BarLoader, BarSheet, DialWheel, FreeWeight, Keypad, RackWheel, RepsWheel, StackWheel } from '../Weights';
 import { LightWeekNote } from '../LightWeek';
 import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
@@ -364,6 +364,7 @@ function startValues(sets: readonly SetEntry[], i: number, history: readonly Ses
 function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; onSave: (p: SetPatch) => void; onDelete: (() => void) | null }) {
   const { data, saveSettings, toast } = useStore();
   const load = loadOf(ex);
+  const dial = dialOf(ex);
   const steps = ex.weightSteps;
   const bar = barOf(ex, data.settings.bars) ?? data.settings.bars.machine ?? 0;
   const [reps, setReps] = useState(() => (start ? formatSetParts(start).reps : '10') || (isBlank(set) ? '10' : ''));
@@ -392,18 +393,22 @@ function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exerc
 
   return (
     <>
-      <div className={`work ${typing ? 'typing' : steps ? 'stack-mode' : load === 'discs' ? 'discs-mode' : 'free-mode'}`} role="group" aria-label={name}>
+      <div className={`work ${typing ? 'typing' : `${dial}-mode${dial === 'stack' || dial === 'typed' ? '' : ' wide'}`}`} role="group" aria-label={name}>
         {typing ? (
           <Keypad reps={reps} weight={weight} field={typing} onReps={setReps} onWeight={setWeight} onField={setTyping} onDone={submit} />
         ) : (
           <>
             <RepsWheel value={count} label={reps === '' ? '–' : reps} onChange={(n) => setReps(String(n))} onType={type('reps')} />
-            {steps ? (
-              <StackWheel steps={steps} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
-            ) : load === 'discs' ? (
-              <BarLoader total={kg} bar={bar} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} onBar={() => setBarSheet(true)} />
+            {dial === 'stack' ? (
+              <StackWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+            ) : dial === 'rack' ? (
+              <RackWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+            ) : dial === 'dial' ? (
+              <DialWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+            ) : dial === 'discs' ? (
+              <BarLoader total={kg} bar={bar} sled={ex.equipment === 'machine'} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} onBar={() => setBarSheet(true)} />
             ) : (
-              <FreeWeight value={kg} used={used} goal={ex.goalKg} empty={ex.bodyweight ? t('Bodyweight|free') : t('Weight|field')} onChange={pickKg} onType={type('weight')} />
+              <FreeWeight value={kg} plates={ex.equipment === 'cable'} used={used} goal={ex.goalKg} empty={ex.bodyweight ? t('Bodyweight|free') : t('Weight|field')} onChange={pickKg} onType={type('weight')} />
             )}
           </>
         )}

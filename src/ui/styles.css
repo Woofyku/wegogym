@@ -466,14 +466,14 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .used { display: flex; gap: 6px; }
 .used .slab { flex: 1; height: 44px; }
 .goal-note { display: inline-flex; align-items: center; gap: 4px; align-self: center; font-weight: 600; color: var(--ac); }
-.free-mode .reps-wheel { height: 210px; }
-.discs-mode { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
-.discs-mode .reps-wheel { grid-area: 1 / 1; height: 138px; }
-.discs-mode .reps-wheel .reel { gap: 0; }
-.discs-mode .reps-wheel .big { height: 80px; }
-.discs-mode .reps-wheel .big b { font-size: 84px; line-height: 80px; min-width: 76px; }
-.discs-mode .reps-wheel .big b.long { font-size: 44px; }
-.discs-mode .reps-wheel .beside { height: 28px; line-height: 28px; font-size: 22px; width: 76px; }
+.typed-mode .reps-wheel { height: 210px; }
+.wide { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+.wide .reps-wheel { grid-area: 1 / 1; height: 138px; }
+.wide .reps-wheel .reel { gap: 0; }
+.wide .reps-wheel .big { height: 80px; }
+.wide .reps-wheel .big b { font-size: 84px; line-height: 80px; min-width: 76px; }
+.wide .reps-wheel .big b.long { font-size: 44px; }
+.wide .reps-wheel .beside { height: 28px; line-height: 28px; font-size: 22px; width: 76px; }
 .bar-loader { display: contents; }
 .total-kg { grid-area: 1 / 2; position: relative; padding: 0; border: 0; border-radius: 12px; background: none; display: flex; align-items: baseline; gap: 6px; }
 .total-kg b { font-size: 84px; line-height: 80px; letter-spacing: -0.02em; }
@@ -509,6 +509,45 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
   .title-row h1 { font-size: 26px; line-height: 28px; }
   .bar-loader .bar { height: 104px; }
 }
+
+/* machine à disques : un chariot sur ses deux rails */
+.sled .shaft { left: 50%; right: auto; top: 0; bottom: 0; width: 68px; height: auto; margin: 0 0 0 -34px; background: none; box-shadow: none; border: solid var(--edge); border-width: 0 8px; }
+.sled .bar-kg { min-width: 100px; min-height: 52px; border-radius: 12px; background: var(--off); color: var(--ink); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--off), #fff 45%), inset 0 -2px 0 color-mix(in oklab, var(--off), var(--edge) 75%); }
+.sled .arm { width: auto; flex: 1; }
+.sled .arm::before { width: 116px; }
+.sled .arm:not(.left)::before { right: auto; }
+.sled .arm.left::before { left: auto; }
+.sled .collar { display: none; }
+
+/* râtelier : l'haltère choisi est décroché, les autres attendent sur le rail */
+.rack, .dial { grid-area: 2 / 1 / auto / -1; position: relative; height: 124px; margin: 0 -20px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.rack .rail { position: absolute; left: 0; right: 0; bottom: 4px; height: 8px; background: var(--edge); box-shadow: inset 0 3px 0 color-mix(in oklab, var(--edge), #fff 45%); }
+.dumbbell { position: absolute; left: 50%; bottom: 12px; display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--soft); --iron: var(--off); --hi: color-mix(in oklab, var(--off), #fff 50%); --lo: color-mix(in oklab, var(--off), var(--edge) 75%); }
+.dumbbell b { flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--iron); box-shadow: inset 0 1px 0 var(--hi), inset 0 -2px 0 var(--lo); font-family: var(--num); font-weight: 600; font-size: 22px; line-height: 1; }
+.dumbbell i { position: relative; flex: none; width: 84px; height: 14px; background: var(--edge); box-shadow: inset 0 4px 0 color-mix(in oklab, var(--edge), #fff 45%); }
+.dumbbell i::before, .dumbbell i::after { content: ''; position: absolute; top: -9px; width: 10px; height: 32px; border-radius: 3px; background: var(--edge); }
+.dumbbell i::before { left: 0; }
+.dumbbell i::after { right: 0; }
+.dumbbell.cur { bottom: 24px; color: #fff; --iron: var(--hero); --hi: color-mix(in oklab, var(--hero), #fff 24%); --lo: color-mix(in oklab, var(--hero), #000 42%); }
+.dumbbell.cur b { font-size: 26px; }
+.dumbbell.cur i::before, .dumbbell.cur i::after { background: var(--btn); }
+.dumbbell.goal:not(.cur) b { color: #fff; --iron: var(--btn); --hi: color-mix(in oklab, var(--btn), #fff 32%); --lo: color-mix(in oklab, var(--btn), #000 30%); }
+
+/* cadran : de l'acier clair qui tourne sous un cliquet, un cran par poids */
+.dial .face, .dial .reel { position: absolute; left: 50%; top: 16px; width: 472px; height: 472px; margin-left: -236px; border-radius: 50%; }
+.dial .face { background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); }
+.dial .face::after { content: ''; position: absolute; inset: 64px; border-radius: 50%; background: var(--off); }
+.cran { position: absolute; left: 50%; top: 0; width: 60px; height: 236px; margin-left: -30px; padding: 0; border: 0; background: none; color: var(--soft); transform-origin: 50% 100%; font-family: var(--num); }
+.cran svg { position: absolute; left: -4px; top: 0; width: 68px; height: 24px; overflow: visible; }
+.cran path { fill: none; stroke: var(--edge); stroke-width: 10; }
+.cran path.on { stroke: var(--hero); }
+.cran b { position: absolute; left: 0; right: 0; top: 24px; font-weight: 600; font-size: 24px; line-height: 32px; text-align: center; }
+.cran.cur { color: var(--ink); }
+.cran.goal b { color: var(--ac); }
+.pawl { position: absolute; left: 50%; top: 0; width: 16px; height: 32px; margin-left: -8px; border-radius: 4px 4px 8px 8px; background: var(--btn); box-shadow: inset 0 2px 0 color-mix(in oklab, var(--btn), #fff 32%), inset 0 -3px 0 color-mix(in oklab, var(--btn), #000 30%); pointer-events: none; }
+:root[data-theme='dark'] .cran path.on { stroke: var(--ink); }
+@media (prefers-color-scheme: dark) { :root[data-theme='auto'] .cran path.on { stroke: var(--ink); } }
+.kilo { flex: 1; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); font-family: var(--num); font-weight: 600; font-size: 20px; }
 
 /* clavier */
 .work.typing { display: block; }
@@ -878,4 +917,5 @@ a.opt { color: inherit; text-decoration: none; }
   .studio { flex-basis: 124px; }
   .bar-loader .bar { height: 84px; }
   .disc { max-height: 78px; }
+  .rack, .dial { height: 112px; }
 }

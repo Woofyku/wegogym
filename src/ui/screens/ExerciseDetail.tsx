@@ -87,7 +87,7 @@ export function ExerciseDetail({ id }: { id: string }) {
 
         <section aria-label={t('Progress chart')}>
           <div className="row between"><h2 className="section-title">{missing(ex, prog)}</h2>{!sameEverywhere(ex) && <span className="gym-here"><Icon name="pin" size={18} />{gym.name}</span>}</div>
-          {done.some((p) => p.topWeight !== null) ? <PlateChart series={series} steps={ex.weightSteps} goalKg={ex.goalKg} /> : <p className="muted">{t('Nothing logged at {0} yet.', gym.name)}</p>}
+          {done.some((p) => p.topWeight !== null) ? <PlateChart series={series} steps={ex.equipment === 'cable' ? ex.weightSteps : null} goalKg={ex.goalKg} /> : <p className="muted">{t('Nothing logged at {0} yet.', gym.name)}</p>}
         </section>
 
         {done.length > 0 && (
@@ -180,7 +180,7 @@ function missing(ex: Exercise, prog: ReturnType<typeof goalProgress>): string {
   if (prog.reached) return t('Goal reached');
   const from = prog.bestKg ?? 0;
   const plates = ex.weightSteps?.filter((w) => w > from + 0.05 && w <= prog.goalKg + 0.05).length ?? 0;
-  if (ex.equipment !== 'dumbbell' && plates > 0 && from > 0) return tn(plates, '{0} plate to go', '{0} plates to go');
+  if (ex.equipment === 'cable' && plates > 0 && from > 0) return tn(plates, '{0} plate to go', '{0} plates to go');
   return t('{0} kg to go', Math.round((prog.goalKg - from) * 100) / 100);
 }
 

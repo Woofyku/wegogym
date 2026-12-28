@@ -117,6 +117,16 @@ export function loadOf(ex: Pick<Exercise, 'id' | 'libraryId' | 'equipment' | 'bo
   return 'free';
 }
 
+/** Ce qu'on règle à l'écran : la pile de plaques d'une poulie, le cadran d'une machine, le râtelier d'haltères, les disques, ou un poids tapé. */
+export type Dial = 'stack' | 'dial' | 'rack' | 'discs' | 'typed';
+export function dialOf(ex: Pick<Exercise, 'id' | 'libraryId' | 'equipment' | 'bodyweight' | 'load' | 'weightSteps'>): Dial {
+  const load = loadOf(ex);
+  if (load === 'discs') return 'discs';
+  if (ex.weightSteps === null) return 'typed';
+  if (load === 'dumbbell') return 'rack';
+  return ex.equipment === 'cable' ? 'stack' : 'dial';
+}
+
 /** Un kilo y vaut-il un kilo dans toutes les salles ? */
 export const sameEverywhere = (ex: Pick<Exercise, 'id' | 'libraryId' | 'equipment' | 'bodyweight' | 'load'>): boolean => {
   const load = loadOf(ex);
