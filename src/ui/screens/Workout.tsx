@@ -124,14 +124,15 @@ export function Workout({ id }: { id: string }) {
       <Studio ex={ex}>
         <div className="over">
           <button type="button" className="icon-btn" aria-label={t('Back to home')} onClick={() => back([''])}><Icon name="back" /></button>
-          <RestBar />
-          {session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
-          <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>
-        </div>
-        <div className="side">
+          <span className="spring" />
           <button type="button" className="icon-btn" aria-label={t('Replace')} onClick={() => setSheet('or')}><Icon name="swap" /></button>
           <button type="button" className={`icon-btn${se.nextTime ? ' marked' : ''}`} aria-label={t('Note')} onClick={() => setSheet('note')}><Icon name="note" /></button>
           {!se.setup && <button type="button" className="icon-btn" aria-label={t('Setup')} onClick={() => setSheet('setup')}><Icon name="sliders" /></button>}
+          <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>
+        </div>
+        <div className="under">
+          <RestBar />
+          {session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
         </div>
       </Studio>
 

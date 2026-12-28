@@ -148,7 +148,7 @@ export function PlaylistEditor({ id }: { id: string }) {
               <div className="row">
                 <span className="slot-num">{i + 1}</span>
                 {main && <ExerciseImage ex={main} />}
-                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="meta" style={{ flex: 1, textDecoration: 'none', color: 'inherit', fontWeight: 600 }}>{main?.name ?? t('Unknown exercise')}{s.supersetWithPrevious && <><br /><span className="sub">{t('Superset')}</span></>}</a>
+                <a href={main ? href('exercises', main.id) : '#'} draggable={false} className="slot-name"><b>{main?.name ?? t('Unknown exercise')}</b>{s.supersetWithPrevious && <span className="sub">{t('Superset')}</span>}</a>
                 <button type="button" className="icon-btn plain" aria-label={t('Actions for {0}', main?.name ?? t('exercise'))} data-no-drag onClick={() => setSlotMenu(s.id)}><Icon name="dots" /></button>
               </div>
               {main && slotReference(s, main.id) && <div className="alt-row"><b>{t('Ref')}</b><ReferenceLine reference={slotReference(s, main.id)!} /></div>}

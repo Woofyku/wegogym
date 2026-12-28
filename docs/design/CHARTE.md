@@ -74,3 +74,7 @@ La première charte (sombre, dégradés bleu/violet) a été **rejetée** : trop
 | Polices | Newsreader + Inter | Archivo | Police système | Newsreader + Inter |
 
 D (papier crème + vert, ou brique) : fond crème écarté par l'utilisateur ; remplacé par E. F (fond blanc) : écartée au profit de E. E « plate » (v2, angles carrés, sans cartes) : essayée puis rejetée, retour aux cartes arrondies de la v1.
+
+## Téléphones étroits
+
+Le téléphone de référence fait 360 × 727 (Android, barres du système déduites). La séance y tient d'un écran : la figure cède la place d'abord, « Valider » reste collé en bas. Les actions de la séance sont sur une seule ligne, en haut de la figure. Rien d'écrit sous 12 px ; un lien garde 44 px sous le doigt. La barre d'état du téléphone garde la couleur de l'encadré (`--panel`) sur tous les écrans, pour que l'heure se lise.

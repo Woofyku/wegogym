@@ -56,8 +56,8 @@ export function Exercises() {
       {list.length === 0 && <Empty>{t('No exercise found.')}</Empty>}
       {first && (
         <a className="tile-first" href={href('exercises', first.id)}>
-          <StudioStill ex={first} />
-          <span className="cap"><b>{first.name}</b></span>
+          <span className="pic"><StudioStill ex={first} /></span>
+          <b>{first.name}</b>
         </a>
       )}
       <div className="tiles">

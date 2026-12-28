@@ -455,9 +455,7 @@ test.describe('téléphone en français', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `largeur de ${hash}`).toBeLessThanOrEqual(0);
       await noViolation(page, hash);
     }
-    // la barre du téléphone suit l'écran : blanche partout, la couleur de l'encadré sur l'accueil
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#(fff|ffffff)$/);
-    await page.goto('/#/');
+    // la barre du téléphone garde la couleur de l'encadré partout : l'heure et la batterie, écrites en blanc, se lisent
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141a45');
 
     await page.goto('/#/playlists');

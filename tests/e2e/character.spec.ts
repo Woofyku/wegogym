@@ -107,6 +107,6 @@ test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit
         .map((e) => e.textContent!.slice(0, 40));
     });
     expect(hidden, `bas de #/${s}`).toEqual([]);
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toMatch(s === '' ? /^#141a45$/ : s.startsWith('exercises/') ? /^#e3e7ed$/ : /^#fff(fff)?$/);
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toBe('#141a45');
   }
 });

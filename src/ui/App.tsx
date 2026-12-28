@@ -36,9 +36,7 @@ export function App() {
     window.scrollTo(0, 0);
   }, [path.join('/')]);
 
-  // l'accueil commence par son encadré, une fiche et la séance par la figure dans son studio
-  const top = !a || !SCREENS.includes(a) ? 'panel' : b !== undefined && (a === 'exercises' || a === 'workout') ? 'thumb' : 'bg';
-  useEffect(() => paintStatusBar(top), [top, theme, palette]);
+  useEffect(paintStatusBar, [theme, palette]);
 
   let screen;
   let nav: string | null = a ?? '';
