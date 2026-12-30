@@ -235,6 +235,7 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
         <ExercisePicker
           title={t('Replace {0}', ex.name)}
           exclude={session.exercises.map((e) => e.exerciseId)}
+          near={ex.muscle}
           onClose={() => setSheet(null)}
           onPick={async (e) => { if (await apply(correctExercise(session, index, e.id, byId.get(e.id)?.defaultSetup ?? null))) setSheet(null); }}
         />
@@ -591,7 +592,7 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
     await reload();
     setPick(false);
   };
-  if (pick) return <ExercisePicker title={t('Add an alternative')} exclude={[se.exerciseId, ...se.options, ...session.exercises.map((x) => x.exerciseId)]} onClose={() => setPick(false)} onPick={addOption} />;
+  if (pick) return <ExercisePicker title={t('Add an alternative')} near={cur?.muscle} exclude={[se.exerciseId, ...se.options, ...session.exercises.map((x) => x.exerciseId)]} onClose={() => setPick(false)} onPick={addOption} />;
   if (refFor && playlist && slot) {
     return (
       <ReferenceSheet

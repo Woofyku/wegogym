@@ -194,7 +194,7 @@ export function PlaylistEditor({ id }: { id: string }) {
         const sl = p.slots.find((s) => s.id === slotId);
         if (!sl) return null;
         if (altId === '') {
-          return <ExercisePicker title={t('Add an alternative')} exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setAltFor(null)} onPick={async (e) => { if (await edit(addAlternative(p, data.exercises, slotId, e.id, nowISO()))) { setAltFor(null); setSlotMenu(null); } }} />;
+          return <ExercisePicker title={t('Add an alternative')} near={data.exercises.find((x) => x.id === sl.exerciseIds[0])?.muscle} exclude={p.slots.flatMap((s) => s.exerciseIds)} onClose={() => setAltFor(null)} onPick={async (e) => { if (await edit(addAlternative(p, data.exercises, slotId, e.id, nowISO()))) { setAltFor(null); setSlotMenu(null); } }} />;
         }
         return (
           <Sheet title={t('Alternative: {0}', byId.get(altId)?.name ?? '')} onClose={() => setAltFor(null)}>

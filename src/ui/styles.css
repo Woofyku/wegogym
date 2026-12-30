@@ -576,6 +576,14 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .sheet.tall .results { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--safe-b); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .sheet.tall { gap: 10px; padding-top: 8px; }
 .sheet.tall .grip { display: none; }
+.sheet.tall > .chips, .sheet.tall > .tabs { flex: none; }
+/* clavier ouvert : tout se resserre pour garder trois résultats en vue */
+.scrim:has(> .sheet.tall) { container-type: size; }
+@container (max-height: 440px) {
+  .sheet.tall { gap: 6px; padding-top: 4px; }
+  .sheet.tall .results .list-row { padding-block: 2px; }
+  .sheet.tall .list-row .thumb, .sheet.tall .list-row img { width: 44px; height: 44px; }
+}
 .sheet.tall .list-row { min-height: 0; padding-block: 6px; }
 .sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: var(--edge); align-self: center; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }

@@ -1,39 +1,23 @@
 import { t } from '../../i18n';
-import { useMemo, useState } from 'react';
-import { searchExercises } from '../../domain/exercise-search';
+import { useState } from 'react';
 import { EQUIPMENT_LABEL, equipmentLabel, muscleLabel, formatWeight } from '../../domain/format';
-import { ALL_MUSCLES, compareSessions, MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../../domain/stats';
+import { ALL_MUSCLES } from '../../domain/stats';
 import { defaultSteps } from '../../domain/weights';
 import { slug } from '../../domain/names';
 import type { Equipment, Exercise, Muscle } from '../../domain/types';
 import { Empty, ExerciseImage, exerciseModel, Sheet } from '../components';
+import { MuscleFilter, useExerciseSearch } from '../MuscleFilter';
 import { StudioStill } from '../Model3D';
 import { Icon } from '../icons';
 import { go, href } from '../router';
 import { useStore } from '../store';
 
-const GROUPS = Object.keys(MUSCLE_GROUPS) as MuscleGroup[];
-
 export function Exercises() {
-  const { data, local } = useStore();
-  const [q, setQ] = useState('');
+  const { data } = useStore();
+  const { q, setQ, list, recent, filter } = useExerciseSearch(data.exercises);
   const [searching, setSearching] = useState(false);
-  const [group, setGroup] = useState<MuscleGroup | null>(null);
-  const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [creating, setCreating] = useState(false);
-  const inside: readonly Muscle[] = group ? MUSCLE_GROUPS[group].filter((m) => data.exercises.some((e) => e.muscle === m)) : [];
-  // les exos déjà faits d'abord, du plus récent au plus ancien ; les autres gardent l'ordre des noms
-  const recent = useMemo(() => {
-    const at = new Map<string, number>();
-    [...local.sessions].sort(compareSessions).forEach((s, i) => s.exercises.forEach((e) => at.set(e.exerciseId, i + 1)));
-    return at;
-  }, [local]);
-  const list = useMemo(() => {
-    const kept = data.exercises.filter((e) => (muscle ? e.muscle === muscle : !group || (e.muscle !== null && (MUSCLE_GROUPS[group] as readonly Muscle[]).includes(e.muscle))));
-    return q.trim() ? searchExercises(kept, q) : searchExercises(kept, '').sort((a, b) => (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0));
-  }, [data.exercises, q, group, muscle, recent]);
   const first = !q.trim() && list[0] && recent.has(list[0].id) && list[0].imageId === null && exerciseModel(list[0]) ? list[0] : null;
-  const pick = (g: MuscleGroup | null) => { setGroup(g); setMuscle(null); };
   return (
     <div className="screen">
       <header className="top">
@@ -44,15 +28,7 @@ export function Exercises() {
         </div>
         {searching && <div className="search"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} autoFocus placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       </header>
-      <div className="chips scroll" role="group" aria-label={t('Filter by muscle')}>
-        <button type="button" className={`chip${group === null ? ' on' : ''}`} aria-pressed={group === null} onClick={() => pick(null)}>{t('All')}</button>
-        {GROUPS.map((g) => <button key={g} type="button" className={`chip${group === g ? ' on' : ''}`} aria-pressed={group === g} onClick={() => pick(group === g ? null : g)}>{t(`${MUSCLE_GROUP_LABEL[g]}|muscle`)}</button>)}
-      </div>
-      {inside.length > 1 && (
-        <div className="tabs scroll" role="group" aria-label={t(`${MUSCLE_GROUP_LABEL[group!]}|muscle`)}>
-          {inside.map((m) => <button key={m} type="button" aria-pressed={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{muscleLabel(m)}</button>)}
-        </div>
-      )}
+      <MuscleFilter {...filter} />
       {list.length === 0 && <Empty>{t('No exercise found.')}</Empty>}
       {first && (
         <a className="tile-first" href={href('exercises', first.id)}>

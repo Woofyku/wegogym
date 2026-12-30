@@ -47,7 +47,8 @@ test('chercher un exo : la feuille se range au-dessus du clavier, les résultats
   await page.getByRole('link', { name: /PEKDO/ }).click();
   await page.getByRole('button', { name: 'Add exercise' }).click();
   const field = page.getByRole('searchbox');
-  await expect(field).toBeFocused();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Chest', exact: true })).toBeInViewport({ ratio: 1 }); // les filtres d'abord, sans clavier
+  await field.click();
   await keyboard(366);
   await field.fill('Trice');
   const sheet = page.getByRole('dialog');
