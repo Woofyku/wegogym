@@ -27,6 +27,16 @@ test.describe('mon personnage', () => {
     await page.reload();
     await expect(thumb).toHaveAttribute('src', /^blob:/, { timeout: 5000 }); // déjà faite : pas reprise en photo
 
+    // les têtes qui ont leur propre modèle : l'otarie, le pied-de-biche
+    for (const head of ['Sea lion', 'Crowbar']) {
+      await dress(page);
+      const last = await page.locator('.mannequin').screenshot();
+      const model = page.waitForResponse(/(sealion|crowbar)-mask\.bin$/);
+      await dress(page, head);
+      expect((await model).status()).toBe(200);
+      await expect.poll(async () => (await page.locator('.mannequin').screenshot()).equals(last)).toBe(false);
+    }
+
     // une autre tenue jette les images d'avant ; tout enlever ramène les vignettes d'origine
     await dress(page, 'Unicorn');
     await page.goto('/#/exercises');

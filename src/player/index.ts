@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Library, type Asset, type Framing, type Header, type Sex } from './asset'
-import { fitMask, HORSE, horseMask, maskTips, wear } from './horse'
+import { fitMask, HORSE, horseMask, maskFile, maskTips, wear } from './horse'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 import { PLAIN, type Outfit } from '../domain/outfit'
@@ -66,6 +66,8 @@ interface Loaded {
   figure: THREE.Mesh
   wardrobe: Wardrobe
   horse: Asset
+  /** Which model of head it is. */
+  file: string
   behind: THREE.Group | null
   camera: Framing
 }
@@ -168,7 +170,7 @@ export class ExercisePlayer {
       prop ? this.library.equipment(prop) : null,
       stationary ? this.library.equipment(stationary) : null,
       this.texture(sex),
-      this.library.equipment(HORSE),
+      this.mask(maskFile(this.outfit.head)),
     ])
     if (request.signal.aborted) return false
     const skin = new Skin(clip, bones)
@@ -215,7 +217,7 @@ export class ExercisePlayer {
       wear(mask, bone.matrix, bone.spine)
       tips.push(...maskTips(mask, this.outfit.head))
     }
-    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
+    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, file: maskFile(this.outfit.head), behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
     if (this.options.back) {
       // both sides in one picture: the camera steps back to hold two figures
       this.loaded.camera = { ...clip.header.camera, width: 2 * clip.header.camera.width }
@@ -239,9 +241,27 @@ export class ExercisePlayer {
     return true
   }
 
-  /** Change clothes on the spot, without loading anything again. */
+  /** The model of a head; offline and never seen, the horse stands in for it. */
+  private mask(file: string): Promise<Asset> {
+    const model = this.library.equipment(file)
+    return file === HORSE ? model : model.catch(() => this.library.equipment(HORSE))
+  }
+
+  /** Change clothes on the spot; only a head of another kind has to be loaded. */
   dress(outfit: Outfit) {
     this.outfit = outfit
+    const loaded = this.loaded
+    if (!loaded) return
+    const file = maskFile(outfit.head)
+    if (loaded.file === file) return this.wearOutfit(outfit)
+    void this.mask(file).then((horse) => {
+      if (this.loaded !== loaded || this.outfit !== outfit) return
+      Object.assign(loaded, { horse, file })
+      this.wearOutfit(outfit)
+    }, () => undefined)
+  }
+
+  private wearOutfit(outfit: Outfit) {
     if (!this.loaded) return
     const { skin, group, body, figure, horse } = this.loaded
     group.remove(this.loaded.mask, this.loaded.wardrobe.group)

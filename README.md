@@ -24,8 +24,8 @@ Amis en direct : facultatif, avec le petit serveur du dossier [`server/`](server
 
 Langue (français / anglais) et apparence (claire / nuit / comme le téléphone) : dans les réglages. Sans choix, la langue suit celle du téléphone et l'apparence est claire.
 
-Masque de cheval des modèles 3D : `node scripts/build-horse.mjs`, à relancer après `scripts/build-models.mjs` (qui vide `public/models`), puis refaire les vignettes.
+Têtes des modèles 3D (cheval, otarie, pied-de-biche) : `node scripts/build-heads.mjs`, à relancer après `scripts/build-models.mjs` (qui vide `public/models`), puis refaire les vignettes.
 
-Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (géométrie que l'appli fait tourner et images fixes, Python avec `pip install bpy` ; `--models` pour la géométrie seule).
+Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (contrôle que rien ne traverse le disque, géométrie que l'appli fait tourner et images fixes, Python avec `pip install bpy` ; `--models` pour la géométrie seule).
 
 Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs`, puis `node scripts/measure-thumbs.mjs` (où la figure pose ses pieds) ; zoom studio : `node scripts/build-studio.mjs <catalog.json de talktofit>` (Chromium requis, variable `CHROMIUM`).

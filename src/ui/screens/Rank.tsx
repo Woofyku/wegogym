@@ -1,7 +1,8 @@
 import { t } from '../../i18n';
 import { useState } from 'react';
 import { bodyStat, newBodyEntry } from '../../domain/body';
-import { gradedNames, LAST_STEP, muscleRanks, RANK_MUSCLES, SCALES, stepOf, TIER_LABEL, TIERS, type RankMuscle, type Scale } from '../../domain/rank';
+import { gradedNames, LAST_STEP, muscleRanks, needFor, RANK_MUSCLES, SCALES, stepOf, TIER_LABEL, TIERS, type ExerciseGrade, type Need, type RankMuscle, type Scale } from '../../domain/rank';
+import { formatWeight } from '../../domain/format';
 import { BackButton, RepsWeight, Sheet } from '../components';
 import { Icon } from '../icons';
 import { todayISO } from '../lib/time';
@@ -46,8 +47,42 @@ function RankSetup() {
   );
 }
 
+/** Ce qu'il faut soulever pour ce grade, au poids et au barème de la personne : ses exos d'abord, puis les autres du muscle. */
+function Needs({ muscle, step, graded }: { muscle: RankMuscle; step: number; graded: readonly ExerciseGrade[] }) {
+  const { data, local } = useStore();
+  const scale = data.profile?.scale;
+  const kg = bodyStat(data.body, 'weight')?.value;
+  if (!scale || !kg) return null;
+  if (step === 0) return <p className="muted needs-note">{t('One logged set is enough.')}</p>;
+  const mine = new Map(graded.map((g) => [g.exerciseId, g]));
+  const others = gradedNames(muscle).flatMap((n) => local.exercises.find((e) => e.name === n && !mine.has(e.id)) ?? []);
+  const rows = [...graded.flatMap((g) => local.exercises.find((e) => e.id === g.exerciseId) ?? []), ...others];
+  return (
+    <section aria-label={t('To lift for {0}', gradeName(step))}>
+      <div className="row between needs-head"><b>{t('To lift')}</b><span className="muted small">{t(SCALE_LABEL[scale])} · {formatWeight(kg)} {t('kg')}</span></div>
+      <div className="lines">
+        {rows.map((e) => {
+          const need = needFor(e, step, scale, kg);
+          const g = mine.get(e.id);
+          if (!need) return null;
+          return (
+            <a key={e.id} className="line rank-line" href={href('exercises', e.id)}>
+              <span className="grow">{e.name}{g && <><br /><span className="sub">{t('You|person')} <RepsWeight s={g.set} /></span></>}</span>
+              {g && stepOf(g.score) >= step ? <span className="got" role="img" aria-label={t('Reached')}><Icon name="check" size={20} /></span> : <span className="end"><b><NeedSet need={need.set} added={e.bodyweight} /></b><br /><span className="sub">{t('or|sets')} <NeedSet need={need.one} added={e.bodyweight} /></span></span>}
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+/** « 8 × 80 » ; au poids du corps, « 8 reps » ou « 8 × +10 » de lest. */
+function NeedSet({ need: { reps, weight }, added }: { need: Need; added: boolean }) {
+  return <span className="ref-set"><span className="reps">{reps}{weight === null && <small> {t('reps')}</small>}</span>{weight !== null && <><small>×</small><span className="wt">{added && '+'}{formatWeight(weight)}</span></>}</span>;
+}
+
 /** Les badges d'un palier : III, puis ce que II et I y ajoutent. */
-function TierSheet({ muscle, tier, mine, onClose }: { muscle: RankMuscle; tier: number; mine: number | null; onClose: () => void }) {
+function TierSheet({ muscle, tier, mine, graded, onClose }: { muscle: RankMuscle; tier: number; mine: number | null; graded: readonly ExerciseGrade[]; onClose: () => void }) {
   const steps = [0, 1, 2].map((k) => tier * 3 + k).filter((s) => s <= LAST_STEP);
   const [step, setStep] = useState(mine !== null && steps.includes(mine) ? mine : steps[0]!);
   return (
@@ -60,6 +95,7 @@ function TierSheet({ muscle, tier, mine, onClose }: { muscle: RankMuscle; tier: 
           </div>
         )}
       </div>
+      <Needs muscle={muscle} step={step} graded={graded} />
     </Sheet>
   );
 }
@@ -105,7 +141,7 @@ export function RankScreen({ muscle: asked }: { muscle?: string }) {
             ))}
             {exercises.length === 0 && gradedNames(muscle).slice(0, 5).map((n) => { const ex = data.exercises.find((e) => e.name === n); return ex ? <a key={n} className="line" href={href('exercises', ex.id)}><span className="grow">{n}</span><Icon name="chevron" size={16} /></a> : null; })}
           </div>
-          {tier !== null && <TierSheet muscle={muscle} tier={tier} mine={step} onClose={() => setTier(null)} />}
+          {tier !== null && <TierSheet muscle={muscle} tier={tier} mine={step} graded={exercises} onClose={() => setTier(null)} />}
           <div className="row between"><span className="muted">{t('Strength scale')}</span><ScalePick value={data.profile?.scale ?? null} onPick={(scale) => void saveProfile({ scale })} /></div>
         </>
       ) : <RankSetup />}

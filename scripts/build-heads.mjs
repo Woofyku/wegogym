@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Sculpte le masque de cheval porté par le mannequin 3D → public/models/equipment/horse-mask.{json,bin}.
+ * Sculpte les têtes du mannequin 3D → public/models/equipment/<tête>-mask.{json,bin} : le cheval, l'otarie, le pied-de-biche.
  * Modèle fait maison : des volumes simples fondus entre eux (distances signées), puis une peau de triangles.
  * Repère : celui de la tête des squelettes « v2 » (mètres, y vers le haut, visage vers +z, crâne vers y = 1,70).
  *
- * Usage : node scripts/build-horse.mjs
+ * Usage : node scripts/build-heads.mjs
  */
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const out = join(dirname(fileURLToPath(import.meta.url)), '../public/models/equipment/horse-mask');
+const out = join(dirname(fileURLToPath(import.meta.url)), '../public/models/equipment');
 
 // ---- volumes ----
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -33,6 +33,7 @@ const limb = (x, y, z, a, b, ra, rb, flat = 1) => {
   return (Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - mix(ra, rb, t)) * Math.min(1, flat);
 };
 
+// ==== le cheval ====
 const NOSE = [0, 1.585, 0.345];
 const EYE = [0.092, 1.735, 0.115];
 
@@ -120,11 +121,93 @@ function eyeColor(x, y, z) {
   return blend(WHITE, BLACK, step(0.8, 0.86, cos));
 }
 
+// ==== l'otarie ====
+const SEAL_EYE = [0.082, 1.742, 0.108];
+function fur(px, y, z) {
+  const x = Math.abs(px);
+  // crâne lisse, front qui descend droit vers le museau
+  let d = ball(x, y, z, [0, 1.712, -0.005], [0.118, 0.128, 0.15]);
+  d = join2(d, limb(x, y, z, [0, 1.708, 0.07], [0, 1.668, 0.255], 0.092, 0.05, 0.95), 0.05);
+  // babines rondes, truffe, menton
+  d = join2(d, ball(x, y, z, [0.031, 1.652, 0.268], [0.038, 0.032, 0.038]), 0.016);
+  d = join2(d, ball(x, y, z, [0, 1.683, 0.301], [0.024, 0.017, 0.017]), 0.008);
+  d = join2(d, limb(x, y, z, [0, 1.632, 0.1], [0, 1.616, 0.238], 0.058, 0.03), 0.022);
+  // la bouche, fendue en un léger sourire
+  d = cut(d, limb(x, y, z, [0, 1.63, 0.29], [0.062, 1.648, 0.17], 0.005, 0.004), 0.008);
+  d = cut(d, ball(x, y, z, [0.011, 1.685, 0.318], [0.006, 0.004, 0.008]), 0.004);
+  // orbites
+  d = join2(d, ball(x, y, z, [0.078, 1.768, 0.1], [0.034, 0.016, 0.04]), 0.022);
+  // le cou, épais, avec l'ourlet du masque
+  d = join2(d, limb(x, y, z, [0, 1.67, -0.03], [0, 1.545, -0.035], 0.122, 0.12), 0.05);
+  d = join2(d, limb(x, y, z, [0, 1.535, -0.035], [0, 1.53, -0.035], 0.122, 0.124), 0.02);
+  d = Math.max(d, 1.505 - y + 0.12 * Math.max(0, -z - 0.05));
+  // les petites oreilles pointues et tombantes : c'est à elles qu'on reconnaît une otarie
+  return join2(d, limb(x, y, z, [0.112, 1.742, -0.03], [0.146, 1.696, -0.078], 0.015, 0.005), 0.01);
+}
+const [SEAL, BELLY, SEAL_DARK, TRUFFLE, WHISKER] = [0x6e5647, 0xb0937a, 0x33251f, 0x1b1517, 0xf6efe4].map(rgb);
+function furColor(px, y, z) {
+  const x = Math.abs(px);
+  let c = blend(SEAL, BELLY, step(1.69, 1.6, y - 0.12 * z) * 0.85);
+  c = blend(c, BELLY, step(0.05, 0.02, Math.hypot(x - 0.031, y - 1.652, z - 0.275)) * 0.9);
+  // les points d'où partent les moustaches
+  for (const [a] of WHISKERS) c = blend(c, SEAL_DARK, step(0.0065, 0.004, Math.hypot(x - a[0], y - a[1], z - a[2])));
+  c = blend(c, SEAL_DARK, step(0.05, 0.036, Math.hypot(x - SEAL_EYE[0], y - SEAL_EYE[1], z - SEAL_EYE[2])) * 0.8);
+  c = blend(c, SEAL_DARK, step(0.006, 0.001, limb(x, y, z, [0, 1.63, 0.29], [0.062, 1.648, 0.17], 0.005, 0.004)));
+  c = blend(c, SEAL_DARK, step(0.012, 0.004, limb(x, y, z, [0.112, 1.742, -0.03], [0.146, 1.696, -0.078], 0.015, 0.005)) * step(0.116, 0.13, x) * 0.7);
+  c = blend(c, TRUFFLE, step(0.007, 0.001, ball(x, y, z, [0, 1.683, 0.301], [0.024, 0.017, 0.017])));
+  return blend(c, SEAL_DARK, step(1.522, 1.512, y) * 0.6);
+}
+const WHISKERS = [[0.05, 1.664, 0.288, 0.012], [0.058, 1.652, 0.282, -0.012], [0.052, 1.641, 0.287, -0.036], [0.063, 1.659, 0.268, 0.004]].map(([x, y, z, up]) => [[x, y, z], [x + 0.095, y + up, z - 0.012]]);
+const whiskers = (px, y, z) => Math.min(...WHISKERS.map(([a, b]) => limb(Math.abs(px), y, z, a, b, 0.0032, 0.0022)));
+const sealEyes = (px, y, z) => ball(Math.abs(px), y, z, SEAL_EYE, [0.03, 0.03, 0.028]);
+/** Grand œil noir et mouillé, avec son éclat. */
+const sealEye = (px, y, z) => blend(BLACK, WHITE, step(0.011, 0.007, Math.hypot(Math.abs(px) - SEAL_EYE[0] - 0.014, y - SEAL_EYE[1] - 0.013, z - SEAL_EYE[2] - 0.021)));
+
+// ==== le pied-de-biche ====
+/** La barre : droite depuis le cou, recourbée en col-de-cygne, puis la patte aplatie et fendue. */
+const BEND = { y: 1.88, z: 0.071, r: 0.094, end: Math.PI * 0.9 };
+const R = 0.036;
+const onBend = (a) => [BEND.y + BEND.r * Math.sin(a), BEND.z - BEND.r * Math.cos(a)];
+const CLAW = [onBend(BEND.end), onBend(BEND.end).map((v, i) => v + 0.13 * [Math.cos(BEND.end), Math.sin(BEND.end)][i])]; // dans le prolongement du crochet
+/** Barre à six pans : la distance se mesure sur ses faces. */
+const hexagon = (a, b, r) => { const [p, q] = [Math.abs(a), Math.abs(b)]; return Math.max(q, p * 0.866 + q * 0.5) - r; };
+function bar(px, y, z) {
+  const x = Math.abs(px);
+  // le fût, dans son collier au ras du cou
+  let d = Math.max(hexagon(x, z + BEND.r - BEND.z, R), 1.5 - y, y - BEND.y);
+  // le crochet : l'angle va de 0, en haut du fût, à `end`
+  const a = (Math.atan2(y - BEND.y, BEND.z - z) + Math.PI * 2.4) % (Math.PI * 2) - Math.PI * 0.4;
+  d = Math.min(d, Math.max(hexagon(x, Math.hypot(y - BEND.y, z - BEND.z) - BEND.r, R), -a * BEND.r, (a - BEND.end) * BEND.r));
+  // la patte s'élargit, s'amincit, et se fend en deux griffes
+  const [[y0, z0], [y1, z1]] = CLAW;
+  const l = Math.hypot(y1 - y0, z1 - z0);
+  const [uy, uz] = [(y1 - y0) / l, (z1 - z0) / l];
+  const t = (y - y0) * uy + (z - z0) * uz;
+  const k = clamp(t / l, 0, 1);
+  const h = (z - z0) * uy - (y - y0) * uz;
+  // les arêtes de la barre s'effacent vers les griffes
+  const claw = Math.max(hexagon(x, h, R + 0.2 * k), x - mix(R, 0.072, k), Math.abs(h) - mix(R * 0.9, 0.009, k), -t, t - l);
+  const slit = mix(0.002, 0.03, clamp((t / l - 0.22) / 0.78, 0, 1)) - x;
+  d = join2(d, Math.max(claw, t / l > 0.22 ? slit : -1), 0.006);
+  // le collier d'acier qui ferme le cou
+  return join2(d, Math.max(ball(x, y, z, [0, 1.505, -0.035], [0.1, 0.062, 0.088]), 1.47 - y), 0.012) - 0.003;
+}
+const [PAINT, STEEL, STEEL_DARK] = [0xc8242f, 0xc3c9d3, 0x596072].map(rgb);
+function barColor(x, y, z) {
+  const [[y0, z0], [y1, z1]] = CLAW;
+  const l = Math.hypot(y1 - y0, z1 - z0);
+  const t = ((y - y0) * (y1 - y0) + (z - z0) * (z1 - z0)) / l / l;
+  // la peinture est partie au bout ; le collier est en acier
+  let c = z > 0.1 ? blend(PAINT, STEEL, step(0.3, 0.36, t + 0.05 * Math.sin(x * 150))) : PAINT;
+  c = blend(c, STEEL_DARK, step(1.576, 1.568, y));
+  return c;
+}
+
 // ---- peau de triangles (surface nets) ----
-const position = [];
-const normal = [];
-const colour = [];
-const index = [];
+let position = [];
+let normal = [];
+let colour = [];
+let index = [];
 function skin(f, color, [x0, y0, z0], [x1, y1, z1], h) {
   const [nx, ny, nz] = [x1 - x0, y1 - y0, z1 - z0].map((v) => Math.ceil(v / h) + 1);
   const at = (i, j, k) => i + nx * (j + ny * k);
@@ -162,29 +245,42 @@ function skin(f, color, [x0, y0, z0], [x1, y1, z1], h) {
 const EDGES = [];
 for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) EDGES.push([a, a | bit].map((c) => [c & 1, (c >> 1) & 1, c >> 2]));
 
-skin(coat, coatColor, [-0.17, 1.49, -0.2], [0.17, 1.98, 0.43], 0.0078);
-skin(mane, () => DARK, [-0.09, 1.44, -0.28], [0.09, 1.93, 0.18], 0.0085);
-skin(eyes, eyeColor, [-0.135, 1.69, 0.07], [0.135, 1.78, 0.16], 0.005);
-skin(teeth, () => IVORY, [-0.05, 1.505, 0.25], [0.05, 1.575, 0.38], 0.004);
-
-const count = position.length / 3;
-if (count > 65535) throw new Error(`trop de sommets : ${count}`);
-const layout = {};
-const chunks = [];
-let size = 0;
-for (const [key, data] of [
-  // positions en dixièmes de millimètre
-  ['positions', Int16Array.from(position, (v, i) => Math.round((v - (i % 3 === 1 ? 1.7 : 0)) * 10000))],
-  ['indices', Uint16Array.from(index)],
-  ['normals', Int8Array.from(normal, (v) => Math.round(v * 127))],
-  ['shades', Uint8Array.from(colour, Math.round)],
-]) {
-  layout[key] = [size, data.byteLength];
-  const padded = Buffer.alloc(Math.ceil(data.byteLength / 4) * 4);
-  Buffer.from(data.buffer).copy(padded);
-  chunks.push(padded);
-  size += padded.length;
+/** Écrit une tête : ses volumes, chacun avec sa couleur, son cadre et son pas. */
+function write(name, parts) {
+  [position, normal, colour, index] = [[], [], [], []];
+  for (const part of parts) skin(...part);
+  const count = position.length / 3;
+  if (count > 65535) throw new Error(`trop de sommets : ${count}`);
+  const layout = {};
+  const chunks = [];
+  let size = 0;
+  for (const [key, data] of [
+    // positions en dixièmes de millimètre
+    ['positions', Int16Array.from(position, (v, i) => Math.round((v - (i % 3 === 1 ? 1.7 : 0)) * 10000))],
+    ['indices', Uint16Array.from(index)],
+    ['normals', Int8Array.from(normal, (v) => Math.round(v * 127))],
+    ['shades', Uint8Array.from(colour, Math.round)],
+  ]) {
+    layout[key] = [size, data.byteLength];
+    const padded = Buffer.alloc(Math.ceil(data.byteLength / 4) * 4);
+    Buffer.from(data.buffer).copy(padded);
+    chunks.push(padded);
+    size += padded.length;
+  }
+  writeFileSync(join(out, `${name}.bin`), Buffer.concat(chunks));
+  writeFileSync(join(out, `${name}.json`), JSON.stringify({ layout, colors: [], counts: [index.length] }));
+  console.log(`${name} : ${count} sommets, ${index.length / 3} triangles, ${(size / 1024).toFixed(0)} Ko`);
 }
-writeFileSync(`${out}.bin`, Buffer.concat(chunks));
-writeFileSync(`${out}.json`, JSON.stringify({ layout, colors: [], counts: [index.length] }));
-console.log(`${count} sommets, ${index.length / 3} triangles, ${(size / 1024).toFixed(0)} Ko`);
+
+write('horse-mask', [
+  [coat, coatColor, [-0.17, 1.49, -0.2], [0.17, 1.98, 0.43], 0.0078],
+  [mane, () => DARK, [-0.09, 1.44, -0.28], [0.09, 1.93, 0.18], 0.0085],
+  [eyes, eyeColor, [-0.135, 1.69, 0.07], [0.135, 1.78, 0.16], 0.005],
+  [teeth, () => IVORY, [-0.05, 1.505, 0.25], [0.05, 1.575, 0.38], 0.004],
+]);
+write('sealion-mask', [
+  [fur, furColor, [-0.17, 1.49, -0.19], [0.17, 1.86, 0.34], 0.0072],
+  [sealEyes, sealEye, [-0.125, 1.7, 0.07], [0.125, 1.785, 0.15], 0.0045],
+  [whiskers, () => WHISKER, [-0.17, 1.59, 0.24], [0.17, 1.7, 0.3], 0.003],
+]);
+write('crowbar-mask', [[bar, barColor, [-0.12, 1.45, -0.14], [0.12, 2.03, 0.24], 0.0048]]);

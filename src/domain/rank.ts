@@ -142,6 +142,36 @@ function ratioFor(step: number, levels: Levels): number {
   return i >= levels.length ? levels[4] : from + ((step % 3) / 3) * (levels[i]! - from);
 }
 
+/** Une série qui vaut le grade ; `weight` null : au poids du corps, sans lest. */
+export interface Need {
+  reps: number;
+  weight: number | null;
+}
+
+/** Les reps d'une série ordinaire : c'est elle qu'on vise, plus que la répétition unique. */
+const NEED_REPS = 8;
+
+/**
+ * Ce qu'il faut soulever sur cet exo pour cette marche, à ce poids de corps : en une rep, et en série de 8 (arrondie au
+ * poids qui existe dans la salle). null si l'exo n'a pas de barème, ou à la première marche : toute série notée la donne.
+ */
+export function needFor(ex: Pick<Exercise, 'id' | 'libraryId' | 'bodyweight' | 'weightSteps'>, step: number, scale: Scale, bodyKg: number): { one: Need; set: Need } | null {
+  const st = BY_ID.get(ex.libraryId ?? ex.id);
+  if (!st || step < 1 || !(bodyKg > 0)) return null;
+  const max = ratioFor(Math.min(LAST_STEP, step), scale === 'men' ? st[1] : st[2]) * bodyKg;
+  const own = ex.bodyweight ? bodyKg : 0;
+  const up = (kg: number): number => Math.ceil(kg * 2 - 1e-6) / 2;
+  const at = (reps: number): Need => {
+    const kg = up(max / estimate1RM(1, reps)! - own);
+    if (kg > 0) return { reps, weight: (reps > 1 && ex.weightSteps?.find((s) => s >= kg)) || kg };
+    // le corps seul suffit : combien de fois
+    let n = 1;
+    while (n < reps && estimate1RM(own, n)! < max - 1e-6) n++;
+    return { reps: n, weight: null };
+  };
+  return { one: at(1), set: at(NEED_REPS) };
+}
+
 /* --------------------------------------------------------------- meilleurs */
 
 /** Au-delà de 12 reps, le 1RM estimé s'emballe : la série compte comme 12. */

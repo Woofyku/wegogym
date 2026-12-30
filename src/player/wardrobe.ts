@@ -8,7 +8,7 @@ import {
   MeshStandardMaterial, Path, Shape, SphereGeometry, Vector2, Vector3, type IUniform, type Material, type Texture,
 } from 'three';
 import { FABRIC_COLOR as FABRIC, SKIN_COLOR, type Outfit } from '../domain/outfit';
-import { wear } from './horse';
+import { beheaded, wear } from './horse';
 import type { Skin } from './skin';
 
 const FINISH: Partial<Record<Outfit['skin'], { roughness: number; metalness: number }>> = { gold: { roughness: 0.3, metalness: 0.35 }, dark: { roughness: 0.5, metalness: 0 } };
@@ -529,6 +529,8 @@ export function headwear(o: Outfit): Group {
   const g = new Group();
   g.matrixAutoUpdate = false;
   const human = o.head === 'human';
+  const sealion = o.head === 'sealion';
+  const crowbar = o.head === 'crowbar';
   const add = (geometry: BufferGeometry, material: Material, x: number, y: number, z: number, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1): Mesh => {
     const m = new Mesh(geometry, material);
     m.position.set(x, y, z);
@@ -538,25 +540,28 @@ export function headwear(o: Outfit): Group {
     return m;
   };
   // tour de tête : centre, rayons, inclinaison
-  const [cy, cz, rx, rz, tilt] = human ? [1.745, 0.004, 0.1, 0.121, -0.08] : [1.79, 0, 0.133, 0.166, -0.16];
+  const [cy, cz, rx, rz, tilt] = crowbar ? [1.978, 0.072, 0.095, 0.118, 0] : sealion ? [1.782, -0.008, 0.119, 0.143, -0.12] : human ? [1.745, 0.004, 0.1, 0.121, -0.08] : [1.79, 0, 0.133, 0.166, -0.16];
   const fabric = solid(FABRIC[o.hatColor], 0.85);
-  if (o.hat === 'headband') add(new CylinderGeometry(1, 1, 1, 48, 1, true), fabric, 0, cy - 0.002, cz, tilt, 0, rx, 0.034, rz);
+  // le bandeau du pied-de-biche est noué sur le fût
+  if (o.hat === 'headband' && crowbar) add(new CylinderGeometry(1, 1, 1, 48, 1, true), fabric, 0, 1.84, -0.023, 0, 0, 0.046, 0.034, 0.046);
+  else if (o.hat === 'headband') add(new CylinderGeometry(1, 1, 1, 48, 1, true), fabric, 0, cy - 0.002, cz, tilt, 0, rx, 0.034, rz);
   if (o.hat === 'cap') {
-    add(new SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), fabric, 0, cy - 0.004, cz, tilt, 0, rx, human ? 0.092 : 0.118, rz);
+    const dome = crowbar ? 0.07 : human ? 0.092 : sealion ? 0.1 : 0.118;
+    add(new SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), fabric, 0, cy - 0.004, cz, tilt, 0, rx, dome, rz);
     const visor = new CylinderGeometry(1, 1, 1, 32, 1, false, -Math.PI / 2, Math.PI);
     add(visor, fabric, 0, cy - 0.004 - rz * 0.8 * Math.sin(tilt), cz + rz * 0.72, tilt + 0.12, 0, rx * 0.95, 0.007, human ? 0.105 : 0.12);
-    add(new SphereGeometry(0.009, 12, 8), fabric, 0, cy - 0.004 + (human ? 0.092 : 0.118) * Math.cos(tilt), cz + (human ? 0.092 : 0.118) * Math.sin(tilt));
+    add(new SphereGeometry(0.009, 12, 8), fabric, 0, cy - 0.004 + dome * Math.cos(tilt), cz + dome * Math.sin(tilt));
   }
   if (o.hat === 'crown') {
     const gold = solid(0xf2b92e, 0.28, 0.4);
     const n = 9;
-    const r = human ? 0.082 : 0.1;
+    const r = crowbar ? 0.075 : human ? 0.082 : 0.1;
     const band = new CylinderGeometry(1, 0.92, 1, 72, 1, true);
     // le haut de la bande est taillé en pointes
     const p = band.getAttribute('position');
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.1 + 0.9 * Math.abs((((Math.atan2(p.getX(i), p.getZ(i)) / Math.PI / 2 + 1) * n) % 1) * 2 - 1));
     band.computeVertexNormals();
-    const y = human ? 1.81 : 1.86;
+    const y = crowbar ? 2.02 : human ? 1.81 : sealion ? 1.845 : 1.86;
     add(band, gold, 0, y, cz, tilt * 0.5, 0, r, 0.075, r);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -566,15 +571,17 @@ export function headwear(o: Outfit): Group {
   if (o.extras.includes('glasses')) {
     const dark = solid(0x14161f, 0.18);
     // les yeux du cheval sont sur les côtés : verres écartés et tournés vers l'extérieur
-    const [ex, ey, ez, turn, w, h] = human ? [0.037, 1.715, 0.122, 0.22, 0.031, 0.023] : [0.112, 1.74, 0.146, 0.85, 0.047, 0.035];
+    const [ex, ey, ez, turn, w, h] = crowbar ? [0.04, 1.715, 0.024, 0.1, 0.035, 0.026] : sealion ? [0.082, 1.742, 0.146, 0.55, 0.04, 0.032] : human ? [0.037, 1.715, 0.122, 0.22, 0.031, 0.023] : [0.112, 1.74, 0.146, 0.85, 0.047, 0.035];
     for (const s of [-1, 1]) {
       const lens = add(new CylinderGeometry(1, 1, 1, 32), dark, s * ex, ey, ez, 0, 0, w, 0.008, h);
       lens.rotation.set(Math.PI / 2, 0, -s * turn, 'YXZ');
       lens.rotation.set(Math.PI / 2, s * turn, 0, 'YXZ');
-      const arm = add(new BoxGeometry(0.006, 0.009, human ? 0.1 : 0.12), dark, s * (human ? 0.099 : 0.135), ey + 0.006, ez - (human ? 0.06 : 0.075));
-      arm.rotation.y = s * (human ? -0.05 : 0.05);
+      const [side, long] = crowbar ? [0.043, 0.08] : human ? [0.099, 0.1] : sealion ? [0.116, 0.12] : [0.135, 0.12];
+      const arm = add(new BoxGeometry(0.006, 0.009, long), dark, s * side, ey + 0.006, ez - (crowbar ? 0.04 : human ? 0.06 : 0.075));
+      arm.rotation.y = s * (crowbar ? 0 : human ? -0.05 : 0.05);
     }
-    add(new BoxGeometry(human ? 0.03 : 0.14, 0.009, 0.008), dark, 0, ey + 0.01, human ? 0.127 : 0.178);
+    const [bridge, front] = crowbar ? [0.02, 0.026] : human ? [0.03, 0.127] : sealion ? [0.1, 0.168] : [0.14, 0.178];
+    add(new BoxGeometry(bridge, 0.009, 0.008), dark, 0, ey + 0.01, front);
   }
   if (o.head === 'unicorn') {
     const horn = new ConeGeometry(0.021, 0.2, 40, 60);
@@ -610,9 +617,11 @@ export class Wardrobe {
     const list = pieces(outfit);
     const chained = outfit.extras.includes('chain');
     const belted = outfit.extras.includes('belt');
-    const rest = list.length || chained || belted || outfit.shoes !== 'none' ? atRest(skin) : null;
+    const neck = beheaded(outfit.head);
+    const rest = neck !== null || list.length || chained || belted || outfit.shoes !== 'none' ? atRest(skin) : null;
     this.shells = rest ? list.map((p) => new Shell(skin, rest, p, uniforms, this.cover)) : [];
     this.shoes = outfit.shoes === 'none' ? [] : [['footL', sneaker(-1, outfit)], ['footR', sneaker(1, outfit)]];
+    if (rest && neck !== null) rest.at.forEach((p, v) => { if (!p.arm) this.cover[v] = Math.max(this.cover[v]!, p.y - neck - (p.z > 0.02 ? 0 : 1.6 * Math.max(0, Math.min(0.12, Math.hypot(p.x, p.z + 0.035)) - 0.08))); }); // le cou s'en va, les épaules restent
     if (rest && this.shoes.length) rest.at.forEach((p, v) => { if (!p.arm && p.y < 0.075) this.cover[v] = FAR; });
     this.chain = rest && chained ? new Chain(rest.at, outfit.top === 'none' || outfit.top === 'tank' ? 0.012 : 0.02) : null;
     this.belt = rest && belted ? new Belt(rest.at, skin) : null;

@@ -84,9 +84,9 @@ SHARED = {'plate', 'ring', 'knurl', 'bar', 'saddle', 'words', 'head', 'mane', 'b
 
 
 def add(name, verts, faces, mat, on=None, smooth=None, orbit=False, matrix=None):
-    """`on` : les marches qui portent la pièce (toutes par défaut) ; `smooth` : angle sous lequel une arête est arrondie."""
+    """`on` : les marches qui portent la pièce (toutes par défaut) ; `smooth` : angle sous lequel une arête est arrondie ; `matrix` : une pièce posée sur la tête."""
     if matrix is not None:
-        verts = [matrix @ Vector(v) for v in verts]
+        verts = [Vector((v.x, ahead(v.y), v.z)) for v in (matrix @ Vector(v) for v in verts)]
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.validate()
@@ -286,12 +286,12 @@ else:  # un fer à cheval pour la licorne
 # ---------------------------------------------------------------- le buste
 # le mannequin de l'appli, dans la pose qui montre le muscle, avec la tête de cheval par-dessus
 POSES = {
-    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
-    'chest': dict(k=2.6, at=(0, -.5, .02), turn=0, waist=.98, size=.95, yaw=-38, pitch=4, hold=None),
+    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, avancée, tournée, penchée ; ce qu'il tient
+    'chest': dict(k=2.4, at=(0, -.6, -.1), turn=0, waist=.98, size=.84, fore=.02, yaw=-62, pitch=-10, neck=.5, hold=None),
     'back': dict(k=2.6, at=(0, -.5, -.2), turn=180, waist=1.0, size=.95, yaw=-112, pitch=2, hold='rod', neck=.5),
-    'shoulders': dict(k=2.3, at=(0, -.5, .1), turn=0, waist=.98, size=.88, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
-    'arms': dict(k=2.75, at=(0, -.5, -.2), turn=0, waist=1.06, size=.98, yaw=-38, pitch=4, hold='dumbbells'),
-    'legs': dict(k=1.92, at=(-.02, -.62, .36), turn=-28, waist=None, size=.8, yaw=-30, pitch=4, hold='bar'),
+    'shoulders': dict(k=2.2, at=(0, -.55, 0), turn=0, waist=.98, size=.82, fore=.02, yaw=-62, pitch=-10, neck=.5, hold='dumbbells', along=(0, 1, 0)),
+    'arms': dict(k=2.75, at=(0, -.62, -.2), turn=0, waist=1.06, size=.94, fore=.04, yaw=-62, pitch=-10, neck=.5, hold='dumbbells'),
+    'legs': dict(k=1.62, at=(-.02, -.84, .14), turn=-8, waist=None, size=.7, fore=.02, yaw=-60, pitch=-10, neck=.5, hold='bar'),
 }
 P = POSES[MUSCLE]
 BODY = json.load(open(f'{OUT}/{MUSCLE}.json'))
@@ -303,8 +303,17 @@ CHEST = near(0, 1.36, .12)
 NECK = near(0, 1.5, .06) * .5 + near(0, 1.52, -.08) * .5
 PLACE = T(P['at']) @ R(math.radians(P['turn']), 4, 'Z') @ Matrix.Scale(P['k'], 4) @ FLIP @ T(-Vector(CHEST))
 S = P['size']
-HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
+HEAD = T(PLACE @ Vector(NECK) - Vector((0, P.get('fore', 0), 0))) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
 UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # repère de sculpture (y en haut, z devant) -> Blender
+
+
+# rien de la tête n'entre dans le disque ni dans l'anneau : ce qui irait trop loin s'aplatit devant, comme un bas-relief ; de face, rien ne bouge
+WALL, SOFT = -.2, .5
+
+
+def ahead(y):
+    start = WALL - SOFT
+    return y if y < start else WALL - SOFT * math.exp((start - y) / SOFT)
 
 
 def sculpt(name, mat, faces, on=None):
@@ -326,6 +335,8 @@ def sculpt(name, mat, faces, on=None):
     if name == 'mane':  # les mèches passent devant l'anneau au lieu de le traverser
         for v in o.data.vertices:
             v.co.y -= .2 * min(1, max(0, (v.co.x - .75) / .35))
+    for v in o.data.vertices:
+        v.co.y = ahead(v.co.y)
     return keep(o, mat, on)
 
 
@@ -363,6 +374,8 @@ def statue():
         bmesh.ops.holes_fill(bm, edges=edges)
     if P['waist']:
         slice_(PLACE @ Vector(near(0, P['waist'], .1)), (0, 0, -1), [f for f in bm.faces if not f[reach]])  # le buste ; les bras restent entiers
+    if MUSCLE != 'back':  # le cou s'arrête sous l'encolure, au lieu de pointer derrière le museau
+        slice_(PLACE @ Vector(NECK) - Vector((0, 0, .02 * P['k'])), (0, 0, 1), [f for f in bm.faces if not f[reach]])
     slice_((0, -.03, 0), (0, 1, 0), bm.faces[:])
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     # les bouts de doigts restés seuls après la coupe
@@ -575,6 +588,7 @@ if TIER == 3:
     wings([(8, -26, 12.5, 2.1, .16, .07), (7, -22, 12.5, 1.84, .14, -.02)], [metal, mane], on=second)
     shine = material('halo', 'FFC83D', .3, .2, glow=.75)
     c = HEAD @ UP @ Vector((0, 1.42, -.02))
+    c.y = min(c.y, WALL - .4)  # devant l'anneau du badge, lui aussi
     add('halo', *tube([c + Vector((.36 * math.cos(TAU * i / 40), .36 * math.sin(TAU * i / 40), -.09 * math.cos(TAU * i / 40))) for i in range(40)], .035, 10, loop=True), shine, on=third, smooth=60)
 
 if TIER == 4:
@@ -742,7 +756,26 @@ def shoot(name):
     bpy.ops.render.render(write_still=True)
 
 
-if MODE == 'model':
+def check():
+    """Rien de la tête, ni de ce qu'elle porte ou de ce que tiennent les mains, ne traverse le disque ou l'anneau, ni ne dépasse derrière."""
+    front = [q for q in PARTS if q['name'] in ('held', 'caps', 'head', 'mane', 'bridle', 'buckles', 'armor', 'crown', 'stones', 'halo') or q['name'].startswith('horn')]
+    solid = lambda q: BVHTree.FromPolygons([tuple(v) for v in world(q['o'])], [tuple(f.vertices) for f in q['o'].data.polygons])
+    walls = [solid(q) for q in PARTS if q['name'] in ('plate', 'ring')]
+    bad = []
+    for q in front:
+        p = world(q['o'])
+        behind = int(((p[:, 1] > .06) & (np.hypot(p[:, 0], p[:, 2]) < 1.26)).sum())
+        cross = sum(len(w.overlap(solid(q))) for w in walls)
+        if behind or cross:
+            bad.append(f"{q['name']} : {cross} faces dans le disque, {behind} points derrière")
+    print('CHECK', NAME, len(front), 'pièces', '; '.join(bad) or 'ok')
+    if bad:
+        sys.exit(1)
+
+
+if MODE == 'check':
+    check()
+elif MODE == 'model':
     export()
 elif MODE == 'image':
     cam = studio(int(ARGS[0]), int(ARGS[1]))

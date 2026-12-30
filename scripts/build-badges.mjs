@@ -77,6 +77,7 @@ function mergeModels(muscle) {
   return Buffer.concat([start, text, ...chunks]);
 }
 
+await everyBadge('check'); // rien ne traverse le disque
 await everyBadge('model');
 const models = MUSCLES.map((m) => [m, mergeModels(m)]);
 if (!modelsOnly) {

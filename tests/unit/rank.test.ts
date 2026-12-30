@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../../src/domain/library';
-import { gradeAt, gradedNames, LAST_STEP, muscleOf, muscleRanks, muscleSteps, progressOf, rank, RANK_GROUPS, RANK_MUSCLES, rankUps, STANDARDS, stepOf, type RankInput } from '../../src/domain/rank';
+import { gradeAt, gradedNames, LAST_STEP, muscleOf, muscleRanks, muscleSteps, needFor, progressOf, rank, RANK_GROUPS, RANK_MUSCLES, rankUps, STANDARDS, stepOf, type RankInput } from '../../src/domain/rank';
 import type { BodyEntry, Session, SetEntry } from '../../src/domain/types';
 import { mkExercise, mkSession, mkSet } from '../helpers/factories';
 
@@ -112,6 +112,46 @@ describe('grade', () => {
   it('un exo renommé par la personne garde son barème', () => {
     const mine = { ...BENCH, id: 'x-1', name: 'Couché', libraryId: BENCH.id, custom: true };
     expect(rank(input({ exercises: [mine], sessions: [done('a', '2026-06-01', 'x-1', [{ weight: 80, reps: 5 }])] }))!.exercises).toHaveLength(1);
+  });
+});
+
+describe('ce qu’il faut soulever pour une marche', () => {
+  const scoreWith = (id: string, n: { reps: number; weight: number | null }, scale: 'men' | 'women' = 'men', kg = 80) => rank(input({ sessions: [done('a', '2026-06-01', id, [{ weight: n.weight, reps: n.reps }])], body: [bodyAt('2026-06-01', kg)], scale }))!.exercises[0]!.score;
+  it('la série et la rep annoncées donnent la marche, pour chaque exo du barème, homme ou femme, léger ou lourd', () => {
+    for (const ex of LIBRARY.filter((e) => STANDARDS[e.name]))
+      for (const scale of ['men', 'women'] as const)
+        for (const kg of [52, 80, 110])
+          for (let step = 1; step <= LAST_STEP; step++) {
+            const need = needFor(ex, step, scale, kg)!;
+            for (const n of [need.one, need.set]) expect(stepOf(scoreWith(ex.id, n, scale, kg)), `${ex.name} ${scale} ${kg} kg marche ${step}`).toBeGreaterThanOrEqual(step);
+          }
+  });
+  it('un demi-kilo de moins ne suffit pas', () => {
+    for (let step = 1; step <= LAST_STEP; step++) {
+      const { one } = needFor(BENCH, step, 'men', 80)!;
+      expect(stepOf(scoreWith(BENCH.id, { reps: 1, weight: one.weight! - 0.5 })), `marche ${step}`).toBe(step - 1);
+    }
+  });
+  it('monte de marche en marche, avec le poids du corps, et plus bas chez les femmes', () => {
+    const at = (step: number, scale: 'men' | 'women' = 'men', kg = 80) => needFor(BENCH, step, scale, kg)!.one.weight!;
+    for (let s = 2; s <= LAST_STEP; s++) expect(at(s)).toBeGreaterThan(at(s - 1));
+    expect(at(9, 'men', 100)).toBeGreaterThan(at(9));
+    expect(at(9, 'women')).toBeLessThan(at(9));
+    expect(needFor(BENCH, 9, 'men', 80)!.set).toMatchObject({ reps: 8 });
+  });
+  it('au poids du corps : des reps sans lest en bas, du lest en haut', () => {
+    const low = needFor(PULLUP, 1, 'men', 80)!;
+    expect(low.set.weight).toBeNull();
+    expect(low.set.reps).toBeLessThanOrEqual(8);
+    expect(needFor(PULLUP, LAST_STEP, 'men', 80)!.set.weight).toBeGreaterThan(0);
+  });
+  it('tombe sur un poids qui existe quand la machine a des échelons', () => {
+    const steps = [20, 40, 60, 80, 100, 200];
+    expect(steps).toContain(needFor({ ...BENCH, weightSteps: steps }, 9, 'men', 80)!.set.weight);
+  });
+  it('rien à la première marche, ni pour un exo sans barème', () => {
+    expect(needFor(BENCH, 0, 'men', 80)).toBeNull();
+    expect(needFor(mkExercise('perso'), 5, 'men', 80)).toBeNull();
   });
 });
 

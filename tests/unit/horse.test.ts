@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { Vector3 } from 'three';
 import { readClip, Skin } from '../../src/player';
 import { Asset } from '../../src/player/asset';
-import { fitMask, HORSE, horseMask, maskTips, wear } from '../../src/player/horse';
+import { beheaded, fitMask, HORSE, horseMask, maskFile, maskTips, wear } from '../../src/player/horse';
+import { HATS, HEADS, PLAIN } from '../../src/domain/outfit';
+import { headwear, Wardrobe } from '../../src/player/wardrobe';
 
 const M = join(__dirname, '..', '..', 'public', 'models');
 const buffer = (f: string): ArrayBuffer => new Uint8Array(readFileSync(f)).buffer as ArrayBuffer;
@@ -54,5 +56,40 @@ describe('masque de cheval', () => {
     expect(view.height).toBeGreaterThanOrEqual(c.height);
     expect(view.height).toBeLessThan(c.height * 1.35);
     expect(fitMask(view, tips).height).toBeCloseTo(view.height, 6); // déjà bon : ne bouge plus
+  });
+});
+
+describe('otarie et pied-de-biche', () => {
+  const OTHERS = ['sealion', 'crowbar'] as const;
+  it('chaque tête a son modèle ; les robes de cheval partagent le même', () => {
+    for (const h of HEADS) expect(maskFile(h)).toBe((OTHERS as readonly string[]).includes(h) ? `${h}-mask` : HORSE);
+  });
+  it.each(OTHERS)('%s : léger, bien formé, posé sur le cou, et ses bouts disent sa taille', (head) => {
+    expect(statSync(join(M, `equipment/${maskFile(head)}.bin`)).size).toBeLessThan(500 * 1024);
+    const m = horseMask(asset(`equipment/${maskFile(head)}`), head);
+    const n = m.geometry.getAttribute('position').count;
+    expect(Math.max(...m.geometry.index!.array)).toBeLessThan(n);
+    for (const k of ['normal', 'color']) expect(m.geometry.getAttribute(k).count).toBe(n);
+    const box = m.geometry.boundingBox ?? (m.geometry.computeBoundingBox(), m.geometry.boundingBox!);
+    expect(box.min.y).toBeGreaterThan(1.4);
+    expect(box.min.y).toBeLessThan(1.52);
+    const tips = maskTips(m, head);
+    for (const axis of ['x', 'y', 'z'] as const) {
+      expect(Math.max(...tips.map((p) => p[axis]))).toBeGreaterThan(box.max[axis] - 0.03);
+      expect(Math.max(...tips.map((p) => p[axis]))).toBeLessThan(box.max[axis] + 0.03);
+    }
+  });
+  it.each(OTHERS)('%s : la tête humaine n’est plus dessinée, le corps si ; chaque chapeau est posé dessus', (head) => {
+    const clip = readClip(buffer(join(M, 'clips/body-male.bin')));
+    const skin = new Skin(clip, asset(`rigs/${clip.header.rig}`));
+    skin.pose(0);
+    const { cover } = new Wardrobe(skin, { ...PLAIN, head }, {});
+    const top = Math.max(...Array.from({ length: cover.length }, (_, v) => skin.rest[3 * v + 1]!));
+    let [hidden, seen] = [0, 0];
+    cover.forEach((c, v) => { if (skin.rest[3 * v + 1]! > top - 0.15) { hidden++; expect(c).toBeGreaterThan(0); } else if (skin.rest[3 * v + 1]! < 1.4) { seen++; expect(c).toBeLessThan(0); } });
+    expect(hidden).toBeGreaterThan(100);
+    expect(seen).toBeGreaterThan(1000);
+    expect(beheaded(head)).toBeGreaterThan(1.5);
+    for (const hat of HATS.slice(1)) expect(headwear({ ...PLAIN, head, hat, extras: ['glasses'] }).children.length).toBeGreaterThan(5);
   });
 });

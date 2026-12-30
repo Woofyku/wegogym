@@ -100,6 +100,34 @@ describe('mon grade', () => {
     await user.click(screen.getByRole('button', { name: 'Unicorn' }));
     expect((await screen.findByRole('dialog', { name: 'Unicorn' })).querySelector('.badge-steps')).toBeNull();
   });
+  it('un palier plus haut dit combien soulever, et le barème change les poids', async () => {
+    mount(await setup({ weight: 80, scale: 'men' }), '#/rank');
+    const open = async (tier: string, step: string) => {
+      await user.click(await screen.findByRole('button', { name: tier }));
+      const sheet = await screen.findByRole('dialog', { name: tier });
+      await user.click(within(sheet).getByRole('button', { name: step }));
+      return within(sheet).getByRole('region', { name: `To lift for ${step}` });
+    };
+    const bench = (r: HTMLElement) => within(r).getByRole('link', { name: /^Bench press/ });
+    const up = await open('Diamond', 'Diamond I');
+    expect(up).toHaveTextContent('Men · 80 kg');
+    // une série de 8, ou une seule rep plus lourde ; les autres exos du muscle suivent
+    const [, set, one] = /8×(\d+(?:\.5)?).*or 1×(\d+(?:\.5)?)/.exec(bench(up).textContent!)!.map(Number) as [number, number, number];
+    expect(one).toBeGreaterThan(set);
+    expect(within(up).getAllByRole('link').length).toBeGreaterThan(2);
+    // au poids du corps, c'est du lest
+    expect(within(up).getByRole('link', { name: /^Dips/ })).toHaveTextContent(/8×\+\d/);
+    await user.keyboard('{Escape}');
+    // un palier déjà passé est coché
+    expect(within(bench(await open('Bronze', 'Bronze I'))).getByRole('img', { name: 'Reached' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Bronze III' }));
+    expect(screen.getByText('One logged set is enough.')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Women' }));
+    await user.click(await screen.findByRole('button', { name: 'Unicorn' }));
+    const women = await screen.findByRole('region', { name: 'To lift for Unicorn' });
+    expect(women).toHaveTextContent('Women · 80 kg');
+  });
   it('se retrouve sur l’accueil, la fiche de l’exo et la fin de séance', async () => {
     const repo = await setup({ weight: 80, scale: 'men' });
     const v = mount(repo);

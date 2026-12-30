@@ -1,9 +1,17 @@
-/** Masque de cheval du mannequin (modèle maison, sculpté par scripts/build-horse.mjs). */
+/** Les têtes du mannequin : cheval, otarie, pied-de-biche (modèles maison, sculptés par scripts/build-heads.mjs). */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SRGBColorSpace, Vector3 } from 'three';
 import type { Head } from '../domain/outfit';
 import type { Asset, Framing } from './asset';
 
 export const HORSE = 'horse-mask';
+/** Le modèle de chaque tête ; les robes de cheval ont toutes le même. */
+export const maskFile = (head: Head): string => (head === 'sealion' || head === 'crowbar' ? `${head}-mask` : HORSE);
+
+/** Hauteur au-dessus de laquelle la tête humaine n'est pas dessinée : ces têtes-là ne la cachent pas toute. */
+export const beheaded = (head: Head): number | null => (head === 'crowbar' ? 1.53 : head === 'sealion' ? 1.58 : null);
+
+/** Poil mouillé de l'otarie, métal peint du pied-de-biche. */
+const FINISH: Partial<Record<Head, readonly [roughness: number, metalness: number]>> = { sealion: [0.34, 0], crowbar: [0.3, 0.25] };
 
 /** Squelettes sans articulation de tête : elle suit la colonne, dont le repère est décalé. */
 const SPINE = new Matrix4().makeTranslation(0, -1.092, -0.061);
@@ -52,14 +60,14 @@ function dye(colors: Float32Array, shades: Uint8Array, at: Float32Array, head: H
   }
 }
 
-/** `head` : la robe ; `human` cache le masque. */
+/** `asset` : le modèle de `maskFile(head)` ; `head` : la tête, ou la robe du cheval ; `human` cache le masque. */
 export function horseMask(asset: Asset, head: Head = 'horse', cap = false): Mesh {
   const geometry = new BufferGeometry();
   const at = Float32Array.from(asset.array('positions', Int16Array), (v, i) => v / 10000 + (i % 3 === 1 ? 1.7 : 0));
   geometry.setAttribute('normal', new BufferAttribute(asset.array('normals', Int8Array), 3, true));
   const shades = asset.array('shades', Uint8Array);
   // sous une casquette, le haut de la crinière se tasse
-  if (cap) for (let i = 0; i < shades.length; i += 3) if (shades[i] === DARK[0] && shades[i + 1] === DARK[1] && at[i + 1]! > 1.77) {
+  if (cap && maskFile(head) === HORSE) for (let i = 0; i < shades.length; i += 3) if (shades[i] === DARK[0] && shades[i + 1] === DARK[1] && at[i + 1]! > 1.77) {
     const k = 1 - 0.3 * Math.min(1, (at[i + 1]! - 1.77) / 0.03);
     at[i + 1] = 1.705 + (at[i + 1]! - 1.705) * k;
     at[i + 2] = -0.01 + (at[i + 2]! + 0.01) * k;
@@ -71,7 +79,8 @@ export function horseMask(asset: Asset, head: Head = 'horse', cap = false): Mesh
   dye(colors, shades, at, head);
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   geometry.setIndex(new BufferAttribute(asset.array('indices', Uint16Array), 1));
-  const mesh = new Mesh<BufferGeometry, MeshStandardMaterial>(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide }));
+  const [roughness, metalness] = FINISH[head] ?? [0.62, 0];
+  const mesh = new Mesh<BufferGeometry, MeshStandardMaterial>(geometry, new MeshStandardMaterial({ vertexColors: true, roughness, metalness, side: DoubleSide }));
   mesh.matrixAutoUpdate = false;
   mesh.frustumCulled = false;
   mesh.visible = head !== 'human';
@@ -92,7 +101,13 @@ const TIPS = [[0.1, 1.965, 0], [-0.1, 1.965, 0], [0, 1.56, 0.41], [0, 1.64, 0.41
 /** Corne de la licorne. */
 const HORN = [0, 2.02, 0.225] as const;
 
-export const maskTips = (mask: Mesh, head: Head = 'horse'): Vector3[] => (head === 'unicorn' ? [...TIPS, HORN] : TIPS).map((p) => new Vector3(...p).applyMatrix4(mask.matrix));
+/** Museau, moustaches et nuque de l'otarie ; haut du crochet et patte du pied-de-biche. */
+const OTHER: Partial<Record<Head, readonly (readonly [number, number, number])[]>> = {
+  sealion: [[0, 1.845, 0], [0.16, 1.66, 0.27], [-0.16, 1.66, 0.27], [0, 1.68, 0.32], [0, 1.6, -0.17]],
+  crowbar: [[0, 2.015, 0.07], [0.075, 1.785, 0.2], [-0.075, 1.785, 0.2], [0, 1.9, -0.065]],
+};
+
+export const maskTips = (mask: Mesh, head: Head = 'horse'): Vector3[] => (OTHER[head] ?? (head === 'unicorn' ? [...TIPS, HORN] : TIPS)).map((p) => new Vector3(...p).applyMatrix4(mask.matrix));
 
 /** Élargit un cadrage prévu pour une tête humaine, juste assez pour que le masque ne soit pas coupé. */
 export function fitMask(view: Framing, tips: readonly Vector3[], margin = 0.03): Framing {
