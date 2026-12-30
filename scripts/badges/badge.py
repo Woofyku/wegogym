@@ -289,7 +289,7 @@ POSES = {
     #          échelle, place du sternum (la profondeur se calcule), corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
     'chest': dict(k=2.2, at=(0, 0, -.12), turn=0, waist=1.02, size=.76, yaw=-38, pitch=4, hold=None),
     'back': dict(k=2.0, at=(0, 0, -.1), turn=180, waist=1.0, size=.74, yaw=-128, pitch=2, hold='rod'),
-    'shoulders': dict(k=1.72, at=(0, 0, .17), turn=0, waist=1.0, size=.7, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
+    'shoulders': dict(k=1.62, at=(0, 0, .1), turn=0, waist=1.0, size=.66, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
     'arms': dict(k=1.82, at=(0, 0, -.12), turn=0, waist=1.02, size=.72, yaw=-38, pitch=4, hold='dumbbells'),
     'legs': dict(k=1.38, at=(0, 0, .25), turn=-12, waist=None, size=.57, yaw=-30, pitch=4, hold='bar'),
 }
@@ -582,8 +582,8 @@ if TIER == 3:
     wings([(5, -8, 12, 1.62, .13, .03)], [metal])
     wings([(8, -26, 12.5, 2.1, .16, .07), (7, -22, 12.5, 1.84, .14, -.02)], [metal, mane], on=second)
     shine = material('halo', 'FFC83D', .3, .2, glow=.75)
-    c = HEAD @ UP @ Vector((0, 1.34, -.02))
-    add('halo', *tube([c + Vector((.36 * math.cos(TAU * i / 40), .36 * math.sin(TAU * i / 40), -.09 * math.cos(TAU * i / 40))) for i in range(40)], .035, 10, loop=True), shine, on=third, smooth=60)
+    c = HEAD @ UP @ Vector((0, 1.36, .1))
+    add('halo', *tube([c + Vector((.29 * math.cos(TAU * i / 40), .29 * math.sin(TAU * i / 40), -.07 * math.cos(TAU * i / 40))) for i in range(40)], .035, 10, loop=True), shine, on=third, smooth=60)
 
 if TIER == 4:
     light, dark = halo_of_crystals()
