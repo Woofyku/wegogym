@@ -9,6 +9,8 @@
   const canvas = document.querySelector('canvas');
   const player = new ExercisePlayer(canvas, { data: '/models', accent: '#f26a00', turn: false });
   player.pause();
+  /** Un peu d'air autour du mouvement : au plus près, on ne voyait plus le geste. */
+  const ROOM = 1.16;
   const N = 144;
   const target = new THREE.WebGLRenderTarget(N, N);
   const pixels = new Uint8Array(N * N * 4);
@@ -113,7 +115,7 @@
     const b = box(best.from, points);
     const h = Math.min(1.9, Math.max(fix?.height ?? 1.02, b.t - b.b + 0.26, (b.r - b.l + 0.26) / (780 / 744)));
     const center = new THREE.Vector3().addScaledVector(b.right, (b.l + b.r) / 2 + (fix?.dx ?? 0)).addScaledVector(b.up, (b.t + b.b) / 2 + (fix?.dy ?? 0)).addScaledVector(b.back, b.d / b.n);
-    const framing = { center: center.toArray(), from: best.from.toArray(), height: fix?.height ?? h, width: 0.1 };
+    const framing = { center: center.toArray(), from: best.from.toArray(), height: (fix?.height ?? h) * ROOM, width: 0.1 };
     // un point visible par muscle, pour y accrocher son nom
     const spots = flatly(() => shares.map((s, g) => {
       const w = paintMuscles(skin, shares.map((_, k) => (k === g ? 0.8 : 0)));

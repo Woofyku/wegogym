@@ -3,6 +3,9 @@
  * Génère src/domain/library-info.data.ts à partir de free-exercise-db
  * (données texte dans le domaine public, Unlicense).
  *
+ * Dans exercise-map.json, un exo sans équivalent (ou mal décrit) porte son propre texte à la place du nom :
+ * `{ steps, secondary, level, mechanic }`, où `secondary` peut être le nom d'un exo de la base, dont on reprend les muscles.
+ *
  * Usage : node scripts/build-exercise-info.mjs <exercises.json>
  *
  * IMPORTANT : on n'embarque QUE le texte (description, muscles, niveau).
@@ -38,18 +41,27 @@ const shoulder = (main) =>
 const clean = (s) => s.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 const out = {};
 const missing = [];
-for (const [name, dbName] of Object.entries(map)) {
-  const e = byName.get(dbName.toLowerCase());
-  const main = primary[name];
-  if (!e || !main) { missing.push(name); continue; }
+const secondary = (e, main) => {
   const sec = [];
   for (const raw of [...e.primaryMuscles, ...e.secondaryMuscles]) {
     const mm = raw === 'shoulders' ? shoulder(main) : MUSCLE[raw];
     if (mm && mm !== main && !sec.includes(mm)) sec.push(mm);
   }
+  return sec;
+};
+for (const [name, entry] of Object.entries(map)) {
+  const main = primary[name];
+  if (typeof entry === 'object') {
+    const like = typeof entry.secondary === 'string' ? byName.get(entry.secondary.toLowerCase()) : null;
+    if (!main || (typeof entry.secondary === 'string' && !like)) { missing.push(name); continue; }
+    out[name] = { ...entry, secondary: like ? secondary(like, main) : entry.secondary };
+    continue;
+  }
+  const e = byName.get(entry.toLowerCase());
+  if (!e || !main) { missing.push(name); continue; }
   out[name] = {
     steps: e.instructions.map(clean).filter(Boolean),
-    secondary: sec,
+    secondary: secondary(e, main),
     level: e.level ?? null,
     mechanic: e.mechanic ?? null,
   };

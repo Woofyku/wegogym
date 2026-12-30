@@ -40,7 +40,8 @@ export default defineConfig({
           lang: 'en',
           start_url: './',
           scope: './',
-          display: 'standalone',
+          // plein écran : l'appli monte jusqu'à l'encoche (Android écrit l'heure en blanc sur nos crèmes, on ne peut pas juste éclaircir la barre)
+          display: 'fullscreen',
           orientation: 'portrait',
           background_color: '#f3eee3',
           theme_color: '#cdc2ac',

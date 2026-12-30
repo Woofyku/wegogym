@@ -14,7 +14,7 @@ Premier lancement : les carnets de `fixtures/notes/` sont **embarqués** et impo
 
 Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.md`](docs/TESTING.md) (tests), [`docs/design/CHARTE.md`](docs/design/CHARTE.md) (charte graphique).
 
-Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Descriptions : free-exercise-db (domaine public). Police : [Instrument Sans](https://github.com/Instrument/instrument-sans), licence OFL.
+Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Machines des exos ajoutés ensuite : [gym3d](https://github.com/devteamdrew/gym3d), © 2026 devteamdrew, licence MIT ([notice](public/models/gym3d-LICENSE.txt)). Descriptions : free-exercise-db (domaine public). Police : [Instrument Sans](https://github.com/Instrument/instrument-sans), licence OFL.
 
 Repas : l'analyse des photos est coupée tant qu'on n'a pas mis sa propre clé Claude dans les réglages (elle reste sur le téléphone, hors sauvegarde). Scan des produits : données [Open Food Facts](https://world.openfoodfacts.org/) (ODbL, photos CC BY-SA). Lecture des codes-barres : [ZXing](https://github.com/zxing-js/library), Apache 2.0.
 
@@ -24,8 +24,8 @@ Amis en direct : facultatif, avec le petit serveur du dossier [`server/`](server
 
 Langue (français / anglais) et apparence (claire / nuit / comme le téléphone) : dans les réglages. Sans choix, la langue suit celle du téléphone et l'apparence est claire.
 
-Têtes des modèles 3D (cheval, otarie, pied-de-biche) : `node scripts/build-heads.mjs`, à relancer après `scripts/build-models.mjs` (qui vide `public/models`), puis refaire les vignettes.
+Têtes des modèles 3D (cheval, otarie, pied-de-biche) : `node scripts/build-heads.mjs`, puis refaire les vignettes.
 
 Badges des grades : `BPY=/chemin/vers/python node scripts/build-badges.mjs` (contrôle que rien ne traverse le disque ni ne dépasse de l'anneau, géométrie que l'appli fait tourner et images fixes, Python avec `pip install bpy` ; `--models` pour la géométrie seule).
 
-Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs`, puis `node scripts/measure-thumbs.mjs` (où la figure pose ses pieds) ; zoom studio : `node scripts/build-studio.mjs <catalog.json de talktofit>` (Chromium requis, variable `CHROMIUM`).
+Icône : `node scripts/build-icons.mjs` ; vignettes : `node scripts/render-thumbs.mjs` (`--add` : seulement celles qui manquent) ; zoom studio : `node scripts/build-studio.mjs <catalog.json de talktofit>` (Chromium requis, variable `CHROMIUM`).

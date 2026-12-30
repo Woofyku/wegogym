@@ -32,6 +32,10 @@ export interface ClipHeader extends Header {
   propJoints?: string[]
   stationary?: string
   parts?: number[][]
+  /** Machines that stand still: name, position, and turn as a quaternion. */
+  pieces?: [string, number, number, number, number, number, number, number][]
+  /** Machine parts that move as they are. Their places are in the section `<path>Rigid`. */
+  rigid?: string[]
   shadows?: [number, number, number, number][]
   bounds?: [Vec3, Vec3]
   camera: Framing

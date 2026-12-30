@@ -27,6 +27,9 @@ describe('modèles 3D embarqués', () => {
     expect(readdirSync(join(PUBLIC, 'exercises/studio')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
     for (const c of clips) for (const dir of ['exercises', 'exercises/studio']) expect(statSync(join(PUBLIC, dir, `${c}.webp`)).size, `${dir} ${c}`).toBeLessThan(60 * 1024);
   });
+  it('les machines de gym3d gardent leur licence', () => {
+    expect(readFileSync(join(PUBLIC, 'models/gym3d-LICENSE.txt'), 'utf8')).toMatch(/MIT License[\s\S]*devteamdrew/);
+  });
   it('chaque clip a son cadrage de zoom', () => {
     expect(Object.keys(STUDIO).sort()).toEqual(clips.slice().sort());
   });
@@ -43,10 +46,13 @@ describe('modèles 3D embarqués', () => {
     const h = clip.header;
     const rig = join(PUBLIC, 'models/rigs', h.rig);
     expect(createHash('sha256').update(readFileSync(`${rig}.bin`)).digest('hex')).toContain(h.rigHash);
-    for (const k of [h.prop, h.stationary]) if (k) expect(existsSync(join(PUBLIC, 'models/equipment', `${k}.bin`)), k).toBe(true);
+    for (const k of [h.prop, h.stationary, ...(h.pieces ?? []).map(([name]) => name), ...(h.rigid ?? [])]) if (k) expect(existsSync(join(PUBLIC, 'models/equipment', `${k}.bin`)), k).toBe(true);
     const skin = new Skin(clip, new Asset(JSON.parse(readFileSync(`${rig}.json`, 'utf8')), buffer(`${rig}.bin`)));
     skin.pose(Math.floor(skin.frames / 2));
     expect(skin.points.every(Number.isFinite)).toBe(true);
+    // les pièces de machine qui bougent : une position et une rotation d'une unité
+    expect(skin.places).toHaveLength(7 * (h.rigid ?? []).length);
+    for (let i = 0; i < skin.places.length; i += 7) expect(Math.hypot(...skin.places.slice(i + 3, i + 7))).toBeCloseTo(1, 1);
     // une part de travail par groupe de muscles du clip (le premier groupe est le reste du corps)
     const shares = Object.values(M).find((m) => m.clip === c)!.shares;
     expect(shares).toHaveLength(h.counts.length - 1);

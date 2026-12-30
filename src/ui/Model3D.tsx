@@ -95,6 +95,7 @@ function useSeen(box: RefObject<HTMLElement | null>): { seen: boolean; near: boo
 const MUSCLE: Record<string, Muscle> = {
   Back: 'lats', Chest: 'chest', Shoulders: 'side_delts', 'Front delts': 'front_delts', Traps: 'traps', Biceps: 'biceps', Triceps: 'triceps', Forearms: 'forearms',
   Core: 'abs', 'Lower back': 'lower_back', Glutes: 'glutes', Quads: 'quads', Hamstrings: 'hamstrings', Calves: 'calves', Adductors: 'adductors',
+  'Upper Back': 'upper_back', Lats: 'lats', 'Front Delts': 'front_delts', 'Side Delts': 'side_delts', 'Rear Delts': 'rear_delts', 'Lower Back': 'lower_back', Abductors: 'abductors', Obliques: 'abs',
 };
 
 /**
@@ -109,7 +110,7 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
   const own = ex.imageId !== null;
   const model = own ? null : exerciseModel(ex);
   const view = model && studioView(model.clip);
-  const spots = useMemo(() => (labels && view && model ? view.muscles.map(([name, at], i) => ({ name, at, share: model.shares[i] ?? 0 })).filter((m) => m.at >= 0 && m.share > 0.1 && MUSCLE[m.name]) : []), [labels, view, model?.clip]);
+  const spots = useMemo(() => (labels && view && model ? view.muscles.map(([name, at], i) => ({ name, at, share: model.shares[i] ?? 0 })).filter((m) => m.at >= 0 && m.share > 0.1 && MUSCLE[m.name]).sort((a, b) => b.share - a.share).slice(0, 4) : []), [labels, view, model?.clip]);
   const hang = () => {
     const box = tags.current;
     const p = player.current;
@@ -119,16 +120,20 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
     // les étiquettes ne bougent pas : posées une fois de chaque côté, seul leur fil suit le muscle
     if (!box.dataset.set) {
       const order = at.map((s, i) => ({ i, x: (s?.x ?? 0.5) * w, y: (s?.y ?? 0.5) * h })).sort((a, b) => a.y - b.y);
+      // l'image peut dépasser de l'écran sur les côtés : les étiquettes, jamais
+      const edge = 14 + Math.max(0, (w - (box.closest('.studio')?.clientWidth ?? w)) / 2);
       const next = { left: 0, right: 0 };
       const half = Math.ceil(order.length / 2);
       const left = new Set([...order].sort((a, b) => a.x - b.x).slice(0, order.length === 1 ? (order[0]!.x < w / 2 ? 1 : 0) : half).map((o) => o.i));
+      const after = { left: left.size, right: order.length - left.size };
       for (const o of order) {
         const side = left.has(o.i) ? 'left' : 'right';
-        const top = Math.max(next[side], Math.min(h * 0.86 - 32, Math.max(80, o.y - (Math.abs(o.x - w / 2) < w * 0.3 ? 8 : 64))));
+        after[side]--; // on garde la place des suivantes
+        const top = Math.max(next[side], Math.min(h * 0.86 - 32 - 48 * after[side], Math.max(80, o.y - (Math.abs(o.x - w / 2) < w * 0.3 ? 8 : 64))));
         next[side] = top + 48;
         const tag = box.children[o.i + 1] as HTMLElement;
         tag.style.top = `${top}px`;
-        tag.style[side] = '14px';
+        tag.style[side] = `${edge}px`;
       }
       box.dataset.set = '1';
     }

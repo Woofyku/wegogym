@@ -26,11 +26,11 @@ describe('masque de cheval', () => {
     const clip = readClip(buffer(join(M, 'clips', file)));
     const rig = asset(`rigs/${clip.header.rig}`);
     const skin = new Skin(clip, rig);
-    // les doigts passent derrière la tête dans certains exos : ils n'en font pas partie
+    // les doigts et le coude passent derrière la tête dans certains exos : ils n'en font pas partie
     const [spans, bones] = [rig.array('spans', Uint8Array), rig.array('bones', Uint8Array)];
     const joints = (rig.header as unknown as { joints: string[] }).joints;
     const hand = new Set<number>();
-    for (let k = 0, c = 0; k < spans.length; c += spans[k]!, k++) if (/^(grip|fore)/.test(joints[bones[c]!]!)) hand.add(k);
+    for (let k = 0, c = 0; k < spans.length; c += spans[k]!, k++) if ([...bones.subarray(c, c + spans[k]!)].some((b) => /^(grip|fore)/.test(joints[b]!))) hand.add(k);
     const inverse = mask.matrix.clone();
     const p = new Vector3();
     // sommets du crâne : repérés une fois, dans la première pose, autour du centre de la tête

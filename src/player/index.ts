@@ -62,6 +62,8 @@ interface Loaded {
   body: THREE.BufferGeometry
   props: [joint: number | null, object: THREE.Object3D][]
   parts: THREE.Mesh[]
+  /** Machine parts that move as they are. */
+  rigid: THREE.Mesh[]
   mask: THREE.Mesh
   figure: THREE.Mesh
   wardrobe: Wardrobe
@@ -164,13 +166,14 @@ export class ExercisePlayer {
     this.request?.abort()
     const request = (this.request = new AbortController())
     const clip = await this.library.clip(id, sex, request.signal)
-    const { rig, prop, stationary } = clip.header
-    const [bones, moving, fixed, texture, horse] = await Promise.all([
+    const { rig, prop, stationary, pieces = [], rigid = [] } = clip.header
+    const [bones, moving, fixed, texture, horse, ...machine] = await Promise.all([
       this.library.rig(rig),
       prop ? this.library.equipment(prop) : null,
       stationary ? this.library.equipment(stationary) : null,
       this.texture(sex),
       this.mask(maskFile(this.outfit.head)),
+      ...[...pieces.map(([name]) => name), ...rigid].map((name) => this.library.equipment(name)),
     ])
     if (request.signal.aborted) return false
     const skin = new Skin(clip, bones)
@@ -203,6 +206,13 @@ export class ExercisePlayer {
       if (part.length === 4) parts.push(mesh)
       else stretch(mesh, part, 4)
     }
+    const turning: THREE.Mesh[] = []
+    machine.forEach((asset, i) => {
+      const mesh = equipment(asset)
+      if (i < pieces.length) place(mesh, pieces[i].slice(1) as number[], 0)
+      else turning.push(mesh)
+      group.add(mesh)
+    })
     if (clip.header.shadows) group.add(floor(clip.header.shadows))
     this.scene.add(group)
     const mask = horseMask(horse, this.outfit.head, this.outfit.hat === 'cap')
@@ -217,7 +227,7 @@ export class ExercisePlayer {
       wear(mask, bone.matrix, bone.spine)
       tips.push(...maskTips(mask, this.outfit.head))
     }
-    this.loaded = { skin, group, body, props, parts, mask, figure, wardrobe, horse, file: maskFile(this.outfit.head), behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
+    this.loaded = { skin, group, body, props, parts, rigid: turning, mask, figure, wardrobe, horse, file: maskFile(this.outfit.head), behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
     if (this.options.back) {
       // both sides in one picture: the camera steps back to hold two figures
       this.loaded.camera = { ...clip.header.camera, width: 2 * clip.header.camera.width }
@@ -495,7 +505,7 @@ export class ExercisePlayer {
   private draw() {
     if (!this.loaded) return
     this.dirty = true
-    const { skin, body, props, parts, mask, wardrobe } = this.loaded
+    const { skin, body, props, parts, rigid, mask, wardrobe } = this.loaded
     skin.pose(this.frame, this.weights)
     const position = body.getAttribute('position').array as Float32Array
     const normal = body.getAttribute('normal').array as Float32Array
@@ -517,6 +527,7 @@ export class ExercisePlayer {
     wear(wardrobe.head, bone.matrix, bone.spine)
     wardrobe.sew(skin)
     parts.forEach((part, i) => stretch(part, skin.ends, 6 * i))
+    rigid.forEach((part, i) => place(part, skin.places, 7 * i))
     this.options.onFrame?.(this.frame)
   }
 
@@ -657,6 +668,7 @@ function release(root: THREE.Object3D) {
 /** The machines come in bluish greys. Next to the plaster figure and the cream screens they are warmer (added by WE GO GYM). */
 function warm(color: THREE.ColorRepresentation) {
   const c = new THREE.Color(color)
+  if (c.getHex() === 0x6f93b8) return c.set(0xb7a688) // the blue mat of the floor exercises
   const [r, g, b] = [(c.getHex() >> 16) & 255, (c.getHex() >> 8) & 255, c.getHex() & 255]
   if (b < r || Math.max(r, g, b) - Math.min(r, g, b) > 70) return c
   const grey = (0.3 * r + 0.59 * g + 0.11 * b) / 255
@@ -700,6 +712,11 @@ function stretch(mesh: THREE.Mesh, ends: ArrayLike<number>, at: number) {
   mesh.position.lerpVectors(tail, head, 0.5)
   mesh.scale.y = length
   mesh.quaternion.setFromUnitVectors(up, head.sub(tail).divideScalar(length))
+}
+
+function place(mesh: THREE.Mesh, at: ArrayLike<number>, i: number) {
+  mesh.position.set(at[i], at[i + 1], at[i + 2])
+  mesh.quaternion.set(at[i + 3], at[i + 4], at[i + 5], at[i + 6]).normalize()
 }
 
 function floor(spots: [number, number, number, number][]) {

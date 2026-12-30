@@ -48,7 +48,7 @@ test.describe('smoke', () => {
     await expect(page).toHaveTitle('WE GO GYM');
     await expect(page.getByRole('navigation')).toBeVisible();
     const manifest = await page.request.get('/manifest.webmanifest').then((r) => r.json());
-    expect(manifest).toMatchObject({ name: 'WE GO GYM', display: 'standalone' });
+    expect(manifest).toMatchObject({ name: 'WE GO GYM', display: 'fullscreen' });
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toContain('unsafe-eval');
@@ -551,4 +551,24 @@ test.describe('journal des repas', () => {
     await expect(page.getByText('This photo could not be read.')).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
+});
+
+test('nouveaux exos : la machine en plusieurs pièces s’anime, et aucune étiquette ne sort de l’écran, même sous l’encoche', async ({ page, context }) => {
+  await page.setViewportSize({ width: 360, height: 787 });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 39, topMax: 39 } } as never);
+  const net = watchNetwork(page);
+  await page.goto('/');
+  for (const id of ['rowing-machine', 'pendulum-squat', 'cable-triceps-kickback']) {
+    await page.goto(`/#/exercises/lib-${id}`);
+    await expect(page.locator('.studio.ready .tags > span').first()).toBeVisible({ timeout: 20_000 });
+    const board = await page.locator('.board').first().boundingBox();
+    for (const b of await page.locator('.studio .tags > span').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))) {
+      expect(b.left, id).toBeGreaterThanOrEqual(8);
+      expect(b.right, id).toBeLessThanOrEqual(352);
+      expect(b.bottom, id).toBeLessThanOrEqual(board!.y);
+    }
+    expect((await page.getByRole('button', { name: /retour|back/i }).first().boundingBox())!.y).toBeGreaterThanOrEqual(39);
+  }
+  expect(net.errors).toEqual([]);
 });

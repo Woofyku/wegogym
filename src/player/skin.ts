@@ -19,6 +19,7 @@ interface Path {
   keys: number
   bar: Float32Array | null
   parts: Float32Array | null
+  rigid: Float32Array | null
 }
 
 const matrix = new Matrix4()
@@ -107,6 +108,8 @@ export class Skin {
   readonly propJoints: number[]
 
   readonly depth: Float32Array
+  /** Position and turn of every moving machine part, seven numbers each. */
+  readonly places: Float32Array
   private readonly timings = new Map<string, Float32Array>()
   private readonly paths = new Map<string, Path>()
   private readonly ramps = new Map<string, Float32Array>()
@@ -146,6 +149,7 @@ export class Skin {
     for (const [mode, key] of Object.entries(h.timings ?? {})) this.timings.set(mode, clip.floats(key))
     const moving = (h.parts ?? []).filter((p) => p.length === 4).length
     this.ends = new Float32Array(moving * 6)
+    this.places = new Float32Array((h.rigid ?? []).length * 7)
     for (const [mode, key] of Object.entries(h.paths)) {
       const samples = clip.floats(key)
       const keys = samples.length / (12 * n)
@@ -155,6 +159,7 @@ export class Skin {
         keys,
         bar: h.prop && !h.propJoints ? clip.floats(key + 'Bar') : null,
         parts: moving ? clip.floats(key + 'Parts') : null,
+        rigid: h.rigid ? clip.floats(key + 'Rigid') : null,
       })
     }
     for (const mode of h.offsets ?? []) {
@@ -211,7 +216,8 @@ export class Skin {
   }
 
   pose(frame: number, weights: Weights = { good: 1 }) {
-    const { joints, now, ends } = this
+    const { joints, now, ends, places } = this
+    places.fill(0)
     const n = joints.length
     now.fill(0)
     ends.fill(0)
@@ -249,6 +255,13 @@ export class Skin {
         for (let c = 0; c < ends.length; c++) {
           const a = path.parts[start + c]
           ends[c] += weight * (a + t * (path.parts[start + ends.length + c] - a))
+        }
+      }
+      if (path.rigid) {
+        const start = places.length * key
+        for (let c = 0; c < places.length; c++) {
+          const a = path.rigid[start + c]
+          places[c] += weight * (a + t * (path.rigid[start + places.length + c] - a))
         }
       }
       const ramp = this.ramps.get(mode)
