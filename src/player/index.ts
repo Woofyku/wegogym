@@ -40,6 +40,8 @@ export interface PlayerOptions {
   onMuscle?: (muscle: number) => void
   /** Where to look from, instead of the framing of the clip (added by WE GO GYM, for the studio zoom). */
   framing?: Framing
+  /** How much of the canvas is hidden at the top and at the bottom, in pixels: the framing fits in what is left (added by WE GO GYM). */
+  hidden?: () => { top: number; bottom: number }
 }
 
 const FOV = 6
@@ -227,7 +229,7 @@ export class ExercisePlayer {
       wear(mask, bone.matrix, bone.spine)
       tips.push(...maskTips(mask, this.outfit.head))
     }
-    this.loaded = { skin, group, body, props, parts, rigid: turning, mask, figure, wardrobe, horse, file: maskFile(this.outfit.head), behind: null, camera: this.options.framing ?? fitMask(clip.header.camera, tips) }
+    this.loaded = { skin, group, body, props, parts, rigid: turning, mask, figure, wardrobe, horse, file: maskFile(this.outfit.head), behind: null, camera: fitMask(this.options.framing ?? clip.header.camera, tips) }
     if (this.options.back) {
       // both sides in one picture: the camera steps back to hold two figures
       this.loaded.camera = { ...clip.header.camera, width: 2 * clip.header.camera.width }
@@ -584,7 +586,14 @@ export class ExercisePlayer {
   }
 
   private view({ center, from, height, width }: Framing): View {
-    const tall = Math.max(height, width / this.camera.aspect)
+    let tall = Math.max(height, width / this.camera.aspect)
+    const { clientWidth: w, clientHeight: h } = this.canvas
+    const hidden = this.options.hidden?.()
+    if (hidden && w && h) {
+      const free = Math.max(40, h - hidden.top - hidden.bottom)
+      tall = Math.max(height, width / (w / free)) * (h / free)
+      this.camera.setViewOffset(w, h, 0, h / 2 - (hidden.top + free / 2), w, h)
+    }
     return {
       target: new THREE.Vector3(...center),
       from: new THREE.Vector3(...from).normalize(),

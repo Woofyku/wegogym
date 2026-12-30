@@ -27,6 +27,10 @@ describe('modèles 3D embarqués', () => {
     expect(readdirSync(join(PUBLIC, 'exercises/studio')).sort()).toEqual(clips.map((c) => `${c}.webp`).sort());
     for (const c of clips) for (const dir of ['exercises', 'exercises/studio']) expect(statSync(join(PUBLIC, dir, `${c}.webp`)).size, `${dir} ${c}`).toBeLessThan(60 * 1024);
   });
+
+  it('hip abduction : ce sont bien les abducteurs qui se colorent', () => {
+    expect((STUDIO as unknown as Record<string, { muscles: [string, number][] }>)['machine-hip-abduction-v2']!.muscles[0]![0]).toBe('Abductors');
+  });
   it('les machines de gym3d gardent leur licence', () => {
     expect(readFileSync(join(PUBLIC, 'models/gym3d-LICENSE.txt'), 'utf8')).toMatch(/MIT License[\s\S]*devteamdrew/);
   });

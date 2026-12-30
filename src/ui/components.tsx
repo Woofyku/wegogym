@@ -20,7 +20,7 @@ export function exerciseModel(ex: Pick<Exercise, 'libraryId'>): { clip: string; 
 }
 
 /** Zoom studio : où poser la caméra pour voir travailler les muscles (généré par scripts/build-studio.mjs). */
-export interface StudioView { center: [number, number, number]; from: [number, number, number]; height: number; /** Nom du muscle dans le catalogue, et un point de la peau où accrocher ce nom (-1 : on ne le voit pas d'ici). */ muscles: [string, number][] }
+export interface StudioView { center: [number, number, number]; from: [number, number, number]; height: number; width: number; /** Nom du muscle dans le catalogue, et un point de la peau où accrocher ce nom (-1 : on ne le voit pas d'ici). */ muscles: [string, number][] }
 const STUDIO = studio as unknown as Record<string, StudioView>;
 export const studioView = (clip: string): StudioView | null => STUDIO[clip] ?? null;
 export const studioImageUrl = (clip: string): string => `${import.meta.env.BASE_URL}exercises/studio/${clip}.webp`;

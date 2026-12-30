@@ -25,6 +25,9 @@ const framed = catalogFile === '--repaint' ? JSON.parse(readFileSync(join(root, 
 const names = new Map((framed ? [] : JSON.parse(readFileSync(catalogFile, 'utf8'))).map((e) => [e.id, e.muscles.map((m) => m.name)]));
 const fixes = JSON.parse(readFileSync(join(root, 'scripts/studio-fixes.json'), 'utf8'));
 const models = JSON.parse(readFileSync(join(root, 'src/ui/models.json'), 'utf8'));
+const known = JSON.parse(readFileSync(join(root, 'src/ui/studio.json'), 'utf8'));
+/** studio.json d'abord : les plus vieux clips viennent d'un autre catalogue, où les muscles avaient d'autres noms. */
+const muscleNames = (clip) => fixes[clip]?.muscles ?? known[clip]?.muscles.map(([name]) => name) ?? names.get(clip);
 const clips = [...new Map(Object.values(models).map((m) => [m.clip, m.shares]))].filter(([c]) => only.length === 0 || only.includes(c));
 const out = process.env.STUDIO_OUT ?? join(root, 'public/exercises/studio');
 mkdirSync(out, { recursive: true });
@@ -44,7 +47,7 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 2) }, async ()
   for (let job = queue.shift(); job; job = queue.shift()) {
     const [clip, shares] = job;
     const r = framed
-      ? { framing: { ...framed[clip], width: 0.1 } }
+      ? { framing: framed[clip] }
       : await page.evaluate(([c, s, f]) => window.study(c, s, f), [clip, shares, fixes[clip] ?? null]);
     if (framed) await page.evaluate(([c, s]) => window.hold(c, s), [clip, shares]);
     await page.evaluate((f) => window.pose(f), r.framing);
@@ -64,8 +67,8 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 2) }, async ()
     writeFileSync(join(out, `${clip}.webp`), bytes);
     if (framed) continue;
     const r3 = (a) => a.map((n) => Math.round(n * 1000) / 1000);
-    done[clip] = { center: r3(r.framing.center), from: r3(r.framing.from), height: Math.round(r.framing.height * 1000) / 1000, muscles: names.get(clip).map((name, i) => [name, r.spots[i]]) };
-    if (only.length || process.env.STUDIO_OUT) console.log(clip, r.yaw, r.pitch, r.near ? 'tête' : '', r.framing.height.toFixed(2), JSON.stringify(done[clip].muscles));
+    done[clip] = { center: r3(r.framing.center), from: r3(r.framing.from), height: Math.round(r.framing.height * 1000) / 1000, width: Math.round(r.framing.width * 1000) / 1000, muscles: muscleNames(clip).map((name, i) => [name, r.spots[i]]) };
+    if (only.length || process.env.STUDIO_OUT) console.log(clip, r.yaw, r.pitch, r.framing.height.toFixed(2), JSON.stringify(done[clip].muscles));
   }
 }));
 await browser.close();

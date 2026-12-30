@@ -140,6 +140,17 @@ describe('modulable : OU, ajout, suppression, ordre, superset', () => {
     expect(moveExercise(start(), 0, 5)).toMatchObject({ ok: false });
   });
 
+  it('moveExercise garde l’exo affiché, où qu’on déplace quoi', () => {
+    const n = start().exercises.length;
+    for (let shown = 0; shown < n; shown++)
+      for (let from = 0; from < n; from++)
+        for (let to = 0; to < n; to++) {
+          const before = ok(goToExercise(start(), shown)).session;
+          const after = ok(moveExercise(before, from, to)).session;
+          expect(after.exercises[after.position!]!.exerciseId, `${shown} ${from}→${to}`).toBe(before.exercises[shown]!.exerciseId);
+        }
+  });
+
   it('toggleSuperset lie un exo au précédent (impossible pour le premier)', () => {
     const s = ok(toggleSuperset(start(), 1)).session;
     expect(s.exercises[1]!.supersetWithPrevious).toBe(true);

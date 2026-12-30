@@ -18,6 +18,7 @@ import {
   editedSession,
   finishSession,
   goToExercise,
+  moveExercise,
   moveSessionTo,
   removeExercise,
   removeSet,
@@ -44,6 +45,7 @@ import { LightWeekNote } from '../LightWeek';
 import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { useReorder } from '../lib/reorder';
 import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
 import { longDay, nowISO, todayISO } from '../lib/time';
 
@@ -167,11 +169,11 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
 
       <div className="board">
         <div className="progress-row">
-        <div className="progress" role="tablist" aria-label={t('Exercises')}>
-          {session.exercises.map((e, i) => (
-            <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={t('Exercise {0}: {1}', i + 1, byId.get(e.exerciseId)?.name ?? '')} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
-          ))}
-        </div>
+        <Progress
+          steps={session.exercises.map((e, i) => ({ id: e.exerciseId, name: byId.get(e.exerciseId)?.name ?? '', state: i === index ? 'cur' : doneCount(e) > 0 ? 'done' : '' }))}
+          onPick={goTo}
+          onMove={(from, to) => apply(moveExercise(session, from, to))}
+        />
         <button type="button" className="add-ex" aria-label={t('Add an exercise')} onClick={() => setSheet('picker')}><Icon name="plus" size={20} /></button>
         </div>
         <div className="title-row">
@@ -275,6 +277,24 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
       )}
       {sheet === 'cancel' && <CancelWorkout session={session} onClose={() => setSheet(null)} onDone={() => go()} />}
     </div>
+  );
+}
+
+/** Un trait par exo : toucher pour y aller, maintenir puis glisser pour changer l'ordre. */
+function Progress({ steps, onPick, onMove }: { steps: { id: string; name: string; state: string }[]; onPick: (i: number) => void; onMove: (from: number, to: number) => Promise<unknown> }) {
+  // un vieux carnet peut avoir deux fois le même exo
+  const ids = steps.map((s, i) => `${s.id}#${steps.slice(0, i).filter((x) => x.id === s.id).length}`);
+  const drag = useReorder(ids, (id, to) => onMove(ids.indexOf(id), to), 'x');
+  return (
+    <>
+      <div className="progress" role="tablist" aria-label={t('Exercises')} ref={drag.list}>
+        {steps.map((s, i) => {
+          const row = drag.row(i);
+          return <button key={i} {...row} type="button" role="tab" aria-selected={s.state === 'cur'} aria-label={t('Exercise {0}: {1}', i + 1, s.name)} className={`${row.className} ${s.state}`} onClick={() => onPick(i)} />;
+        })}
+      </div>
+      {drag.held && <div className="moving" aria-live="polite"><span>{drag.held.to + 1}. {steps[drag.held.from]?.name}</span></div>}
+    </>
   );
 }
 

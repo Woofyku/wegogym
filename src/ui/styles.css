@@ -291,11 +291,13 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 
 /* -------- plan studio : la figure cadrée sur les muscles qui travaillent -------- */
 .studio { position: relative; flex: 1 0 152px; container-type: size; overflow: hidden; background: var(--thumb); }
-.studio .lens { --h: max(100cqh, 95.4cqw); position: absolute; left: 50%; top: calc((100cqh - var(--h)) * 0.5); height: var(--h); aspect-ratio: 780 / 744; transform: translateX(-50%); }
+.studio .lens { position: absolute; inset: 0; }
 .studio .lens > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.studio .poster { object-fit: contain; border: 0; background: none; border-radius: 0; }
-.studio .poster.ph { inset: 30% 36%; width: auto; height: auto; border-radius: 24px; background: var(--card); font-size: 32px; }
-.studio.plain .poster:not(.ph) { inset: 12% 14% 10%; width: 72%; height: 78%; }
+.studio .lens > .room { inset: calc(12px + var(--safe-t)) 0 36px; width: auto; height: auto; container-type: size; display: grid; place-items: center; }
+.session .studio .lens > .room { top: calc(60px + var(--safe-t)); bottom: 32px; }
+.studio .poster { width: auto; height: min(100cqh * var(--fh, 1), 100cqw * var(--fw, 1)); aspect-ratio: 780 / 744; object-fit: contain; border: 0; background: none; border-radius: 0; }
+.studio .poster.ph { width: 100px; height: 100px; border-radius: 24px; background: var(--card); font-size: 32px; }
+.studio.plain .poster:not(.ph) { width: 72cqw; height: 100cqh; aspect-ratio: auto; }
 .studio canvas { opacity: 0; }
 .studio.ready canvas { opacity: 1; }
 .studio.ready .poster { visibility: hidden; }
@@ -373,15 +375,19 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 
 /* -------- séance -------- */
 .session { min-height: 100dvh; display: flex; flex-direction: column; }
-.session .studio .lens { top: calc((100cqh - var(--h)) * 0.5 + 16px + var(--safe-t) * 0.5); -webkit-mask-image: linear-gradient(transparent, #000 40px); mask-image: linear-gradient(transparent, #000 40px); } /* descendue sous l'encoche, une machine haute s'efface au lieu d'être coupée net */
+.session .studio .lens { -webkit-mask-image: linear-gradient(transparent, #000 40px); mask-image: linear-gradient(transparent, #000 40px); } /* une machine haute s'efface au lieu d'être coupée net */
 .board { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; margin-top: -28px; border-radius: 24px 24px 0 0; background: var(--bg); padding: 4px 20px calc(16px + var(--safe-b)); }
 .progress-row { display: flex; align-items: center; gap: 4px; }
 .progress { flex: 1; min-width: 0; display: flex; gap: 4px; }
 .add-ex { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -12px -8px 0; border: 0; background: none; padding: 0; color: var(--ink); }
-.progress button { flex: 1; height: 28px; border: 0; background: none; padding: 11px 0; }
+.progress button { flex: 1; height: 44px; margin: -8px 0; border: 0; background: none; padding: 19px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .progress button::before { content: ''; display: block; height: 6px; border-radius: 3px; background: var(--off); }
 .progress button.done::before { background: var(--btn); }
 .progress button.cur::before { background: var(--now); }
+.progress .reorder.held { box-shadow: none; }
+.progress .reorder.held::before { height: 14px; margin: -4px 0; border-radius: 7px; }
+.moving { position: absolute; left: 20px; right: 20px; bottom: calc(100% + 8px); display: flex; justify-content: center; pointer-events: none; }
+.moving span { max-width: 100%; padding: 8px 14px; border-radius: 10px; background: var(--btn); color: var(--on); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-row { display: flex; align-items: center; gap: 12px; }
 .title-row h1 { flex: 1; min-width: 0; font-size: 28px; line-height: 32px; text-wrap: balance; overflow-wrap: anywhere; }
 .title-row h1 a { color: inherit; text-decoration: none; }

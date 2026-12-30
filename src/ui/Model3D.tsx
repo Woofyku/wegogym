@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { coverColors, isPlain, outfitKey, type Outfit } from '../domain/outfit';
 import { muscleOver, ORANGE } from '../domain/palette';
 import { muscleLabel } from '../domain/format';
@@ -17,7 +17,7 @@ const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matc
  * Tant qu'il n'est pas prêt (ou s'il ne peut pas l'être : pas de WebGL, jamais ouvert avant de passer
  * hors ligne…), `ready` reste faux et la vignette reste affichée ; `failed` dit qu'il ne viendra pas.
  */
-function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: string; shares: readonly number[] } | null, { turn, outfit, back = false, off = false, framing, onDraw }: { turn: boolean; outfit: Outfit; back?: boolean; off?: boolean; framing?: Framing; onDraw?: () => void }) {
+function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: string; shares: readonly number[] } | null, { turn, outfit, back = false, off = false, framing, hidden, onDraw }: { turn: boolean; outfit: Outfit; back?: boolean; off?: boolean; framing?: Framing; hidden?: () => { top: number; bottom: number }; onDraw?: () => void }) {
   const player = useRef<ExercisePlayer | null>(null);
   const [state, setState] = useState<'wait' | 'ready' | 'failed'>('wait');
   const [playing, setPlaying] = useState(true);
@@ -37,7 +37,7 @@ function useModel(canvas: RefObject<HTMLCanvasElement | null>, model: { clip: st
     let live = true;
     let dispose = () => {};
     // chargé à part : le reste de l'appli n'attend pas la 3D
-    void openPlayer(canvas.current, { turn, back, framing, onDraw: () => drawn.current?.(), ...latest.current })
+    void openPlayer(canvas.current, { turn, back, framing, hidden, onDraw: () => drawn.current?.(), ...latest.current })
       .then(async (p) => {
         dispose = () => p.dispose();
         if (!live || !canvas.current) return dispose();
@@ -98,6 +98,10 @@ const MUSCLE: Record<string, Muscle> = {
   'Upper Back': 'upper_back', Lats: 'lats', 'Front Delts': 'front_delts', 'Side Delts': 'side_delts', 'Rear Delts': 'rear_delts', 'Lower Back': 'lower_back', Abductors: 'abductors', Obliques: 'abs',
 };
 
+/** L'image toute faite : largeur sur hauteur, et la hauteur de la scène qu'elle montre. */
+const RATIO = 780 / 744;
+const span = (v: { height: number; width: number }): number => Math.max(v.height, v.width / RATIO);
+
 /**
  * Le zoom studio : l'exo en mouvement, cadré sur les muscles qui travaillent.
  * L'image toute faite est là tout de suite, la 3D la remplace dès qu'elle est prête ; un exo créé à la main montre sa photo.
@@ -107,6 +111,7 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
   const { data } = useStore();
   const canvas = useRef<HTMLCanvasElement>(null);
   const tags = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null);
   const own = ex.imageId !== null;
   const model = own ? null : exerciseModel(ex);
   const view = model && studioView(model.clip);
@@ -149,7 +154,7 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
       dot.setAttribute('cy', String(s.y * h));
     });
   };
-  const { clip, player, ready, failed, playing, toggle } = useModel(canvas, model, { turn: false, outfit: data.settings.outfit, off: own, framing: view ? { ...view, width: 0.1 } : undefined, onDraw: spots.length > 0 ? hang : undefined });
+  const { clip, player, ready, failed, playing, toggle } = useModel(canvas, model, { turn: false, outfit: data.settings.outfit, off: own, framing: view ?? undefined, hidden: () => ({ top: room.current?.offsetTop ?? 0, bottom: canvas.current && room.current ? canvas.current.clientHeight - room.current.offsetTop - room.current.offsetHeight : 0 }), onDraw: spots.length > 0 ? hang : undefined });
   const covered = useCovered();
   useEffect(() => {
     if (!ready) return;
@@ -165,7 +170,10 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
   return (
     <div className={`studio${ready ? ' ready' : ''}${view ? '' : ' plain'}`}>
       <div className="lens">
-        {own || !model ? <ExerciseImage ex={ex} className="poster" /> : <StudioPoster ex={ex} clip={model.clip} lost={failed} />}
+        {/* la partie qu'aucun bouton ni panneau ne cache : tout l'exo y tient, en image comme en 3D */}
+        <div className="room" ref={room} style={view ? ({ '--fh': span(view) / view.height, '--fw': (span(view) * RATIO) / view.width } as CSSProperties) : undefined}>
+          {own || !model ? <ExerciseImage ex={ex} className="poster" /> : <StudioPoster ex={ex} clip={model.clip} lost={failed} />}
+        </div>
         {clip && <canvas key={clip} ref={canvas} aria-hidden="true" />}
         {ready && spots.length > 0 && (
           <div className="tags" ref={tags}>

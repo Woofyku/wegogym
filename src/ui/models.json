@@ -681,10 +681,10 @@
   ]
  },
  "hip-abduction": {
-  "clip": "machine-hip-abduction",
+  "clip": "machine-hip-abduction-v2",
   "shares": [
    1,
-   0.429
+   0.7
   ]
  },
  "standing-calf-raise": {

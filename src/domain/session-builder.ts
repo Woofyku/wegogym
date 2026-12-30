@@ -201,7 +201,10 @@ export function moveExercise(s: Session, from: number, to: number): SessionResul
   const [item] = exercises.splice(from, 1);
   exercises.splice(to, 0, item!);
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
-  return done({ ...s, exercises });
+  // on reste sur l'exo affiché, où qu'il soit passé
+  const at = currentExercise(s);
+  const position = at === from ? to : at + (from < at ? -1 : 0) + (to <= at - (from < at ? 1 : 0) ? 1 : 0);
+  return done({ ...s, exercises, position });
 }
 
 export function toggleSuperset(s: Session, index: number): SessionResult {

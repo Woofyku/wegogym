@@ -1,7 +1,8 @@
 {
+  "machine-hip-abduction-v2": {"yaw": 285, "pitch": 24, "muscles": ["Abductors", "Glutes"]},
   "selectorized-overhead-press-machine": {"yaw": 15, "pitch": 10},
   "dumbbell-seated-overhead-press": {"yaw": 330, "pitch": 6},
-  "machine-back-extension": {"yaw": 240, "pitch": 14},
+  "machine-back-extension": {"yaw": 180, "pitch": 12},
   "dumbbell-step-up-low": {"yaw": 330, "pitch": 6, "height": 1.5, "dy": 0.12},
   "machine-preacher-curl": {"yaw": 90, "pitch": 8},
   "pendulum-squat-v-squat": {"yaw": 240, "pitch": 20, "height": 1.5},
@@ -18,6 +19,6 @@
   "dumbbell-lateral-lunge": {"height": 1.5, "dy": 0.22, "yaw": 20, "pitch": 8},
   "toes-to-bar": {"yaw": 55, "pitch": 8},
   "zercher-squat": {"yaw": 30, "pitch": 6},
-  "machine-pulldown": {"yaw": 240, "pitch": 8},
-  "hammer-strength-single-arm-high-row": {"yaw": 240, "pitch": 8}
+  "machine-pulldown": {"yaw": 180, "pitch": 12},
+  "hammer-strength-single-arm-high-row": {"yaw": 180, "pitch": 12}
 }

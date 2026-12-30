@@ -14,7 +14,7 @@ test('la séance tient dans l’écran, sans rien qui se chevauche', async ({ pa
   const tabs = page.locator('.progress button');
   for (let i = 0; i < await tabs.count(); i++) {
     await tabs.nth(i).click();
-    await expect(tabs.nth(i)).toHaveClass('cur');
+    await expect(tabs.nth(i)).toHaveClass(/(^| )cur$/);
     const m = await page.evaluate(() => {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
       return {
@@ -71,7 +71,7 @@ test('warm-up : aucun poids proposé, haltères et poulie', async ({ page }) => 
   await page.getByRole('button', { name: 'Start this workout' }).click();
   for (const i of [0, 1]) {
     await page.locator('.progress button').nth(i).click();
-    await expect(page.locator('.progress button').nth(i)).toHaveClass('cur');
+    await expect(page.locator('.progress button').nth(i)).toHaveClass(/(^| )cur$/);
     await page.locator('.set-chip.warm').click();
     await expect(page.getByRole('spinbutton', { name: 'Weight in kilograms' })).toHaveAttribute('aria-valuetext', '–');
     await expect(page.getByRole('button', { name: 'Log 10 reps' })).toBeVisible();
@@ -109,4 +109,47 @@ test('ajouter un exo en pleine séance, puis corriger la séance une fois finie'
   await expect(page.locator('.done-sets')).toContainText('14');
   await page.reload();
   await expect(page.locator('.done-sets')).toContainText('14');
+});
+
+test('maintenir un trait de la barre et le glisser change l’ordre des exos, un toucher y va', async ({ page }) => {
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /BACK \/ TRICEPS/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  const bars = page.locator('.progress button');
+  await expect(bars.first()).toBeVisible();
+  const order = () => bars.evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')!.replace(/^.*?: /, '')));
+  const before = await order();
+  const middle = async (i: number) => { const b = (await bars.nth(i).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+  const [x, y] = await middle(0);
+  const [x2] = await middle(2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await page.mouse.move(x2 + 6, y, { steps: 6 });
+  await expect(page.locator('.moving')).toHaveText(`3. ${before[0]}`);
+  await page.mouse.up();
+  const after = [before[1]!, before[2]!, before[0]!, ...before.slice(3)];
+  await expect.poll(order).toEqual(after);
+  await expect(page.locator('.moving')).toHaveCount(0);
+  await expect(page.locator('.board h1')).toHaveText(before[0]!);
+  await page.reload();
+  await expect.poll(order).toEqual(after);
+  await bars.nth(0).click();
+  await expect(page.locator('.board h1')).toHaveText(after[0]!);
+});
+
+test('pendant la séance, la figure tient entre les boutons et le panneau', async ({ page }) => {
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /BACK \/ TRICEPS/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  await expect(page.locator('.studio .room')).toBeAttached();
+  const at = await page.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    return { top: box('.studio .room').top, bottom: box('.studio .room').bottom, buttons: box('.studio .over').bottom, board: box('.board').top };
+  });
+  expect(at.top).toBeGreaterThanOrEqual(at.buttons);
+  expect(at.bottom).toBeLessThanOrEqual(at.board);
+  expect(at.bottom - at.top).toBeGreaterThan(110);
 });

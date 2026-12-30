@@ -9,8 +9,10 @@
   const canvas = document.querySelector('canvas');
   const player = new ExercisePlayer(canvas, { data: '/models', accent: '#f26a00', turn: false });
   player.pause();
-  /** Un peu d'air autour du mouvement : au plus près, on ne voyait plus le geste. */
-  const ROOM = 1.16;
+  /** L'air laissé de chaque côté de ce qui doit se voir, en mètres. */
+  const AIR = 0.09;
+  /** Ce qui parcourt plus que ça pendant le mouvement fait partie du geste. */
+  const MOVES = 0.16;
   const N = 144;
   const target = new THREE.WebGLRenderTarget(N, N);
   const pixels = new Uint8Array(N * N * 4);
@@ -84,10 +86,22 @@
     const few = ids.filter((_, i) => i % 7 === 0);
     const cloud = [];
     const heads = [];
-    for (let k = 0; k < 6; k++) { player.seek(Math.floor((k * skin.frames) / 6)); for (const i of few) cloud.push(at(i)); const h = new THREE.Vector3(); player.loaded.mask.updateWorldMatrix(true, true); new THREE.Box3().setFromObject(player.loaded.mask).getCenter(h); heads.push(h); }
+    const tops = [];
+    const some = Array.from({ length: Math.floor(P.length / 3 / 23) }, (_, i) => 23 * i);
+    const path = some.map(() => []);
+    for (let k = 0; k < 8; k++) {
+      player.seek(Math.floor((k * skin.frames) / 8));
+      for (const i of few) cloud.push(at(i));
+      some.forEach((i, n) => path[n].push(at(i)));
+      player.loaded.mask.updateWorldMatrix(true, true);
+      const b = new THREE.Box3().setFromObject(player.loaded.mask);
+      heads.push(b.getCenter(new THREE.Vector3()));
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) tops.push(new THREE.Vector3(x, y, z));
+    }
+    // les mains, les genoux, les pieds… tout ce qui bouge vraiment
+    const moving = path.filter((ps) => new THREE.Box3().setFromPoints(ps).getSize(new THREE.Vector3()).length() > MOVES).flat();
     player.seek(effort);
     const mid = cloud.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(cloud.length);
-    const near = heads.reduce((a, h) => a + h.distanceTo(mid), 0) / heads.length < 0.85;
     const home = new THREE.Vector3(...skin.clip.header.camera.from).normalize();
     let best = null;
     const tries = [];
@@ -111,16 +125,19 @@
       const score = red / top + (yaw % 90 === 0 ? 0 : 0.05) + 0.12 * (head / topHead) + 0.12 * flatHome - (pitch === 42 ? 0.14 : pitch === 22 ? 0.04 : 0);
       if (!best || score > best.score) best = { score, yaw, pitch, from, seen: red / top };
     }
-    const points = near ? [...cloud, ...heads.flatMap((h) => [h.clone().add(v.set(0, 0.16, 0)), h.clone()])] : cloud;
+    // la tête, les muscles qui travaillent et le geste entier : rien de tout ça ne sort du cadre
+    const points = [...cloud, ...tops, ...moving];
     const b = box(best.from, points);
-    const h = Math.min(1.9, Math.max(fix?.height ?? 1.02, b.t - b.b + 0.26, (b.r - b.l + 0.26) / (780 / 744)));
-    const center = new THREE.Vector3().addScaledVector(b.right, (b.l + b.r) / 2 + (fix?.dx ?? 0)).addScaledVector(b.up, (b.t + b.b) / 2 + (fix?.dy ?? 0)).addScaledVector(b.back, b.d / b.n);
-    const framing = { center: center.toArray(), from: best.from.toArray(), height: (fix?.height ?? h) * ROOM, width: 0.1 };
+    // suspendu à une barre, de haut en bas la figure serait minuscule : on garde le haut
+    b.b = Math.max(b.b, b.t + 2 * AIR - 2.6);
+    const center = new THREE.Vector3().addScaledVector(b.right, (b.l + b.r) / 2).addScaledVector(b.up, (b.t + b.b) / 2).addScaledVector(b.back, b.d / b.n);
+    const framing = { center: center.toArray(), from: best.from.toArray(), height: Math.max(1.1, b.t - b.b + 2 * AIR), width: b.r - b.l + 2 * AIR };
+    const wide = Math.max(framing.height, framing.width);
     // un point visible par muscle, pour y accrocher son nom
     const spots = flatly(() => shares.map((s, g) => {
       const w = paintMuscles(skin, shares.map((_, k) => (k === g ? 0.8 : 0)));
       setPaint(w);
-      aim(center, best.from, framing.height);
+      aim(center, best.from, wide);
       shoot();
       const on = new Uint8Array(N * N);
       for (let i = 0; i < N * N; i++) on[i] = pixels[4 * i] > 150 ? 1 : 0;
@@ -132,7 +149,7 @@
         for (let q = 0; q < mine.length; q++) for (const d of [1, -1, N, -N]) { const j = mine[q] + d; if (on[j] === 1) { on[j] = 2; mine.push(j); } }
         if (mine.length > blob.length) blob = mine;
       }
-      if (blob.length < 25) return -1;
+      if (blob.length < 9) return -1;
       const cx = blob.reduce((a, i) => a + (i % N), 0) / blob.length, cy = blob.reduce((a, i) => a + Math.floor(i / N), 0) / blob.length;
       const near = blob.reduce((a, i) => { const d = Math.hypot((i % N) - cx, Math.floor(i / N) - cy); return d < a.d ? { d, i } : a; }, { d: 1e9, i: blob[0] }).i;
       const nx = ((near % N) + 0.5) / N * 2 - 1, ny = (Math.floor(near / N) + 0.5) / N * 2 - 1;
@@ -144,13 +161,13 @@
         v.copy(at(i));
         const depth = v.distanceTo(cam.position);
         v.project(cam);
-        const score = Math.hypot(v.x - nx, v.y - ny) + 0.05 * depth / framing.height;
+        const score = Math.hypot(v.x - nx, v.y - ny) + 0.05 * depth / wide;
         if (score < hit.s) hit = { s: score, i };
       }
       return hit.i;
     }));
     player.repaint();
-    return { framing, spots, near, yaw: best.yaw, pitch: best.pitch, seen: best.seen, effort };
+    return { framing, spots, yaw: best.yaw, pitch: best.pitch, seen: best.seen, effort };
   };
   window.pose = async (framing) => {
     player.loaded.camera = framing;
