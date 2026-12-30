@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Routage par hash (#/exercises/lib-bench-press) : marche hors ligne et dans un sous-dossier GitHub Pages. */
+/** Routage par hash (#/exercises/lib-bench-press) : marche hors ligne et dans un sous-dossier. */
 export interface Route {
   path: string[];
 }
