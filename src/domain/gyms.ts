@@ -106,7 +106,7 @@ export type Load = 'stack' | 'discs' | 'dumbbell' | 'free';
 export const LOADS: readonly Load[] = ['stack', 'discs', 'dumbbell', 'free'];
 
 /** Machines qui se chargent avec des disques. */
-const WITH_DISCS = new Set(['lib-hack-squat', 'lib-sissy-squat', 'lib-leg-press', 'lib-leg-press-calf-raise', 'lib-iso-lateral-low-row', 'lib-chest-supported-row', 'lib-high-row-machine', 'lib-pendulum-squat', 'lib-belt-squat', 'lib-single-leg-press']);
+const WITH_DISCS = new Set(['lib-hack-squat', 'lib-sissy-squat', 'lib-leg-press', 'lib-leg-press-calf-raise', 'lib-iso-lateral-low-row', 'lib-chest-supported-row', 'lib-high-row-machine', 'lib-pendulum-squat', 'lib-belt-squat', 'lib-single-leg-press', 'lib-lying-chest-press-machine', 'lib-lat-pulldown-machine', 'lib-single-arm-high-row-machine', 'lib-single-arm-row-machine', 'lib-plate-loaded-shoulder-press', 'lib-reverse-hack-squat', 'lib-reverse-hyperextension']);
 
 export function loadOf(ex: Pick<Exercise, 'id' | 'libraryId' | 'equipment' | 'bodyweight' | 'load'>): Load {
   if (ex.load) return ex.load;

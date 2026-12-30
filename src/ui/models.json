@@ -1560,5 +1560,593 @@
    0.5,
    0.3
   ]
+ },
+ "wide-grip-bench-press": {
+  "clip": "wide-grip-barbell-bench-press",
+  "shares": [
+   1,
+   0.6,
+   0.4
+  ]
+ },
+ "reverse-grip-bench-press": {
+  "clip": "reverse-grip-barbell-bench-press",
+  "shares": [
+   0.9,
+   0.7,
+   0.7
+  ]
+ },
+ "neutral-grip-dumbbell-press": {
+  "clip": "neutral-grip-dumbbell-bench-press",
+  "shares": [
+   1,
+   0.8,
+   0.6
+  ]
+ },
+ "decline-dumbbell-fly": {
+  "clip": "dumbbell-decline-chest-fly",
+  "shares": [
+   1,
+   0.5,
+   0.25
+  ]
+ },
+ "cable-chest-press": {
+  "clip": "cable-chest-press",
+  "shares": [
+   1,
+   0.6,
+   0.6
+  ]
+ },
+ "incline-cable-press": {
+  "clip": "cable-incline-bench-press",
+  "shares": [
+   0.9,
+   0.8,
+   0.6
+  ]
+ },
+ "lying-chest-press-machine": {
+  "clip": "lever-lying-chest-press-plate-loaded",
+  "shares": [
+   1,
+   0.6,
+   0.6
+  ]
+ },
+ "yates-row": {
+  "clip": "yates-row",
+  "shares": [
+   1,
+   0.9,
+   0.8,
+   0.6,
+   0.4
+  ]
+ },
+ "meadows-row": {
+  "clip": "meadows-row",
+  "shares": [
+   1,
+   0.8,
+   0.8,
+   0.6,
+   0.5
+  ]
+ },
+ "barbell-pullover": {
+  "clip": "barbell-pullover",
+  "shares": [
+   1,
+   0.8,
+   0.4
+  ]
+ },
+ "rope-pullover": {
+  "clip": "cable-rope-pullover",
+  "shares": [
+   1,
+   0.4,
+   0.3,
+   0.3,
+   0.3
+  ]
+ },
+ "wide-grip-pull-up": {
+  "clip": "wide-grip-pull-up",
+  "shares": [
+   1,
+   0.9,
+   0.5,
+   0.5,
+   0.5,
+   0.3
+  ]
+ },
+ "muscle-up": {
+  "clip": "muscle-up",
+  "shares": [
+   1,
+   0.8,
+   0.7,
+   0.7,
+   0.5,
+   0.4
+  ]
+ },
+ "lat-pulldown-machine": {
+  "clip": "machine-pulldown",
+  "shares": [
+   1,
+   0.7,
+   0.6,
+   0.4,
+   0.4,
+   0.3
+  ]
+ },
+ "single-arm-high-row-machine": {
+  "clip": "hammer-strength-single-arm-high-row",
+  "shares": [
+   1,
+   0.9,
+   0.6,
+   0.6
+  ]
+ },
+ "single-arm-row-machine": {
+  "clip": "hammer-strength-single-arm-iso-lateral-row",
+  "shares": [
+   1,
+   0.9,
+   0.6,
+   0.6,
+   0.5,
+   0.4
+  ]
+ },
+ "deficit-deadlift": {
+  "clip": "deficit-deadlift",
+  "shares": [
+   1,
+   0.9,
+   0.75,
+   0.6,
+   0.45,
+   0.4,
+   0.4
+  ]
+ },
+ "superman": {
+  "clip": "supermans",
+  "shares": [
+   1,
+   0.8,
+   0.5,
+   0.4,
+   0.4
+  ]
+ },
+ "z-press": {
+  "clip": "z-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3,
+   0.6
+  ]
+ },
+ "seated-barbell-shoulder-press": {
+  "clip": "seated-barbell-military-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3
+  ]
+ },
+ "behind-the-neck-press": {
+  "clip": "behind-the-neck-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3
+  ]
+ },
+ "bradford-press": {
+  "clip": "bradford-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3
+  ]
+ },
+ "single-arm-dumbbell-shoulder-press": {
+  "clip": "single-arm-dumbbell-overhead-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3,
+   0.3
+  ]
+ },
+ "plate-loaded-shoulder-press": {
+  "clip": "machine-plate-loaded-front-military-press",
+  "shares": [
+   1,
+   0.7,
+   0.7,
+   0.3
+  ]
+ },
+ "cuban-press": {
+  "clip": "cuban-press",
+  "shares": [
+   1,
+   0.9,
+   0.6,
+   0.5,
+   0.5
+  ]
+ },
+ "leaning-dumbbell-lateral-raise": {
+  "clip": "leaning-single-arm-dumbbell-lateral-raise",
+  "shares": [
+   1,
+   0.4,
+   0.4
+  ]
+ },
+ "incline-lateral-raise": {
+  "clip": "single-arm-incline-lateral-raise",
+  "shares": [
+   1,
+   0.3,
+   0.3
+  ]
+ },
+ "ez-bar-upright-row": {
+  "clip": "ez-bar-upright-row",
+  "shares": [
+   1,
+   0.9,
+   0.5,
+   0.3
+  ]
+ },
+ "rear-delt-row": {
+  "clip": "barbell-rear-delt-row",
+  "shares": [
+   1,
+   0.9,
+   0.5,
+   0.4,
+   0.4
+  ]
+ },
+ "cable-rear-delt-row": {
+  "clip": "cable-single-arm-rear-delt-row",
+  "shares": [
+   1,
+   0.8,
+   0.5,
+   0.3
+  ]
+ },
+ "kneeling-face-pull": {
+  "clip": "cable-rope-kneeling-face-pull",
+  "shares": [
+   1,
+   0.8,
+   0.7,
+   0.3
+  ]
+ },
+ "seated-dumbbell-shrug": {
+  "clip": "dumbbell-seated-shrug",
+  "shares": [
+   1,
+   0.4,
+   0.3
+  ]
+ },
+ "behind-the-back-shrug": {
+  "clip": "barbell-behind-the-back-30-degree-shrug",
+  "shares": [
+   1,
+   0.7,
+   0.4
+  ]
+ },
+ "drag-curl": {
+  "clip": "barbell-drag-curl",
+  "shares": [
+   1,
+   0.5
+  ]
+ },
+ "cross-body-hammer-curl": {
+  "clip": "cross-body-hammer-curl",
+  "shares": [
+   0.9,
+   0.8
+  ]
+ },
+ "incline-hammer-curl": {
+  "clip": "dumbbell-incline-hammer-curl",
+  "shares": [
+   0.9,
+   0.8
+  ]
+ },
+ "hammer-preacher-curl": {
+  "clip": "dumbbell-hammer-preacher-curl",
+  "shares": [
+   0.9,
+   0.8
+  ]
+ },
+ "jm-press": {
+  "clip": "jm-press",
+  "shares": [
+   1,
+   0.5,
+   0.4
+  ]
+ },
+ "tate-press": {
+  "clip": "tate-press",
+  "shares": [
+   1,
+   0.4
+  ]
+ },
+ "floor-press": {
+  "clip": "barbell-floor-press",
+  "shares": [
+   1,
+   0.9,
+   0.5
+  ]
+ },
+ "single-arm-overhead-cable-extension": {
+  "clip": "single-arm-overhead-cable-extension",
+  "shares": [
+   1
+  ]
+ },
+ "dumbbell-wrist-curl": {
+  "clip": "dumbbell-wrist-curl",
+  "shares": [
+   1
+  ]
+ },
+ "plate-pinch": {
+  "clip": "plate-pinch",
+  "shares": [
+   1,
+   0.4
+  ]
+ },
+ "zercher-squat": {
+  "clip": "zercher-squat",
+  "shares": [
+   1,
+   0.85,
+   0.6,
+   0.5,
+   0.4
+  ]
+ },
+ "box-squat": {
+  "clip": "barbell-box-squats",
+  "shares": [
+   1,
+   0.95,
+   0.5,
+   0.5,
+   0.45
+  ]
+ },
+ "smith-machine-front-squat": {
+  "clip": "smith-machine-front-squat",
+  "shares": [
+   1,
+   0.7,
+   0.4,
+   0.35
+  ]
+ },
+ "barbell-bulgarian-split-squat": {
+  "clip": "barbell-bulgarian-split-squat",
+  "shares": [
+   1,
+   0.9,
+   0.45,
+   0.4,
+   0.3
+  ]
+ },
+ "barbell-reverse-lunge": {
+  "clip": "barbell-reverse-lunge",
+  "shares": [
+   1,
+   0.9,
+   0.45,
+   0.4,
+   0.3
+  ]
+ },
+ "barbell-walking-lunge": {
+  "clip": "barbell-walking-lunge",
+  "shares": [
+   1,
+   0.9,
+   0.45,
+   0.4,
+   0.3
+  ]
+ },
+ "pistol-squat": {
+  "clip": "pistol-squat",
+  "shares": [
+   1,
+   0.9,
+   0.4,
+   0.4
+  ]
+ },
+ "reverse-hack-squat": {
+  "clip": "reverse-hack-squat",
+  "shares": [
+   1,
+   0.9,
+   0.5
+  ]
+ },
+ "cable-leg-curl": {
+  "clip": "cable-single-leg-laying-leg-curl",
+  "shares": [
+   1,
+   0.35,
+   0.3
+  ]
+ },
+ "stiff-leg-deadlift": {
+  "clip": "barbell-stiff-leg-deadlifts",
+  "shares": [
+   1,
+   0.9,
+   0.65,
+   0.4,
+   0.35,
+   0.3
+  ]
+ },
+ "dumbbell-sumo-squat": {
+  "clip": "dumbbell-sumo-squat",
+  "shares": [
+   1,
+   0.95,
+   0.85,
+   0.4
+  ]
+ },
+ "curtsy-lunge": {
+  "clip": "dumbbell-goblet-alternating-curtsy-lunge",
+  "shares": [
+   1,
+   0.85,
+   0.7,
+   0.5
+  ]
+ },
+ "reverse-hyperextension": {
+  "clip": "reverse-hyperextension",
+  "shares": [
+   1,
+   0.9,
+   0.7
+  ]
+ },
+ "sit-up": {
+  "clip": "sit-up",
+  "shares": [
+   1,
+   0.4,
+   0.4
+  ]
+ },
+ "v-up": {
+  "clip": "v-up",
+  "shares": [
+   1,
+   0.4,
+   0.4,
+   0.7
+  ]
+ },
+ "decline-crunch": {
+  "clip": "decline-crunch",
+  "shares": [
+   1,
+   0.3
+  ]
+ },
+ "toes-to-bar": {
+  "clip": "toes-to-bar",
+  "shares": [
+   1,
+   0.9,
+   0.5,
+   0.4
+  ]
+ },
+ "dumbbell-side-bend": {
+  "clip": "dumbbell-side-bend",
+  "shares": [
+   1,
+   0.5,
+   0.3
+  ]
+ },
+ "cable-side-bend": {
+  "clip": "cable-side-bend",
+  "shares": [
+   1,
+   0.5,
+   0.3
+  ]
+ },
+ "assault-bike": {
+  "clip": "assault-bike",
+  "shares": [
+   1,
+   0.7,
+   0.6,
+   0.6,
+   0.6,
+   0.5,
+   0.4,
+   0.5
+  ]
+ },
+ "ski-erg": {
+  "clip": "ski-erg",
+  "shares": [
+   1,
+   0.9,
+   0.8,
+   0.4,
+   0.4,
+   0.4
+  ]
+ },
+ "sled-push": {
+  "clip": "sled-push-pull",
+  "shares": [
+   1,
+   0.9,
+   0.8,
+   0.6,
+   0.5,
+   0.4
+  ]
+ },
+ "incline-treadmill-walk": {
+  "clip": "incline-treadmill-walk",
+  "shares": [
+   0.8,
+   0.8,
+   0.7,
+   0.9
+  ]
  }
 }

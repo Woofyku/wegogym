@@ -660,5 +660,873 @@
   "secondary": "Rope Jumping",
   "level": null,
   "mechanic": "compound"
+ },
+ "Wide grip bench press": {
+  "steps": [
+   "Lie on the bench and take the bar wider than usual, wrists straight.",
+   "Lower it to the middle of the chest, elbows slightly tucked.",
+   "Press up without letting the shoulders leave the bench."
+  ],
+  "secondary": [
+   "front_delts",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Reverse grip bench press": {
+  "steps": [
+   "Take the bar with the palms facing you, thumbs around it, and ask for a spotter.",
+   "Lower it to the bottom of the chest, elbows close to the body.",
+   "Press up and slightly back over the shoulders."
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Neutral grip dumbbell press": {
+  "steps": [
+   "Lie down with the dumbbells above the chest, palms facing each other.",
+   "Lower them beside the chest, elbows close to the body.",
+   "Press up without knocking the dumbbells together."
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Decline dumbbell fly": {
+  "steps": [
+   "Lock the legs on a decline bench, dumbbells above the chest, palms facing each other.",
+   "Open the arms in a wide arc until the chest is stretched.",
+   "Come back along the same path and squeeze the lower chest."
+  ],
+  "secondary": [
+   "front_delts"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Cable chest press": {
+  "steps": [
+   "Set the pulleys at chest height and step forward with a handle in each hand.",
+   "Press both hands forward until the arms are almost straight.",
+   "Return slowly until the chest is stretched."
+  ],
+  "secondary": [
+   "front_delts",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Incline cable press": {
+  "steps": [
+   "Put an incline bench between two low pulleys and take the handles.",
+   "Press up above the upper chest, hands coming together.",
+   "Lower slowly until the elbows are level with the bench."
+  ],
+  "secondary": [
+   "front_delts",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Lying chest press machine": {
+  "steps": [
+   "Lie down so the handles line up with the middle of the chest.",
+   "Press up without locking the elbows hard.",
+   "Lower slowly without resting the weight."
+  ],
+  "secondary": [
+   "front_delts",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Yates row": {
+  "steps": [
+   "Stand with the torso only slightly bent and the palms facing forward.",
+   "Pull the bar to the lower stomach, elbows close to the body.",
+   "Lower under control without moving the torso."
+  ],
+  "secondary": [
+   "upper_back",
+   "biceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Meadows row": {
+  "steps": [
+   "Stand beside the end of a landmine bar, one forearm on the front thigh.",
+   "Pull the end of the bar with an overhand grip, elbow going out and back.",
+   "Lower until the back is stretched, then change sides."
+  ],
+  "secondary": [
+   "rear_delts",
+   "lats",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Barbell pullover": {
+  "steps": [
+   "Lie on a bench with the bar above the chest, elbows slightly bent.",
+   "Lower the bar behind the head until the lats are stretched.",
+   "Bring it back above the chest without arching the back."
+  ],
+  "secondary": [
+   "chest",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Rope pullover": {
+  "steps": [
+   "Face the high pulley, rope in both hands, hips slightly back.",
+   "With the arms almost straight, bring the rope down to the thighs.",
+   "Let it rise slowly until the lats are stretched."
+  ],
+  "secondary": [
+   "triceps",
+   "chest",
+   "rear_delts"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Wide grip pull-up": {
+  "steps": [
+   "Hang from the bar with the hands well outside the shoulders.",
+   "Pull the chest towards the bar, elbows going down.",
+   "Lower slowly until the arms are straight."
+  ],
+  "secondary": [
+   "upper_back",
+   "biceps",
+   "rear_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Muscle-up": {
+  "steps": [
+   "Hang from the bar, body tight.",
+   "Pull hard and high, then roll the chest over the bar.",
+   "Push to straight arms, then come down under control."
+  ],
+  "secondary": [
+   "triceps",
+   "chest",
+   "upper_back"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Lat pulldown machine": {
+  "steps": [
+   "Set the pad to hold the thighs and take the handles.",
+   "Pull the elbows down to the ribs, chest up.",
+   "Return slowly until the arms are straight."
+  ],
+  "secondary": [
+   "upper_back",
+   "biceps",
+   "rear_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Single arm high row machine": {
+  "steps": [
+   "Sit with the chest on the pad and take one handle above you.",
+   "Pull the elbow down and back towards the hip.",
+   "Return slowly until the lat is stretched, then change sides."
+  ],
+  "secondary": [
+   "upper_back",
+   "rear_delts",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Single arm row machine": {
+  "steps": [
+   "Put the chest on the pad and take one handle, arm straight.",
+   "Pull the elbow back and squeeze the shoulder blade.",
+   "Return slowly without turning the torso, then change sides."
+  ],
+  "secondary": [
+   "lats",
+   "rear_delts",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Deficit deadlift": {
+  "steps": [
+   "Stand on a low platform, bar over the middle of the feet.",
+   "Go lower than usual to take the bar, back flat.",
+   "Push the floor away until you stand, then lower under control."
+  ],
+  "secondary": [
+   "hamstrings",
+   "lower_back",
+   "quads"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Superman": {
+  "steps": [
+   "Lie face down with the arms stretched in front of you.",
+   "Raise the arms, chest and legs together.",
+   "Hold for a second, then lower slowly."
+  ],
+  "secondary": [
+   "glutes",
+   "upper_back",
+   "hamstrings"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Z press": {
+  "steps": [
+   "Sit on the floor with the legs straight and the bar on the shoulders.",
+   "Press overhead without leaning back.",
+   "Lower to the collarbones, abs tight."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Seated barbell shoulder press": {
+  "steps": [
+   "Sit with the back on the pad and the bar at chin height.",
+   "Press overhead until the arms are almost straight.",
+   "Lower to the chin under control."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Behind the neck press": {
+  "steps": [
+   "Use a light bar, held wide, behind the head.",
+   "Press overhead in a straight line.",
+   "Lower to ear height only, and stop if a shoulder pinches."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Bradford press": {
+  "steps": [
+   "Start with a light bar in front of the shoulders.",
+   "Press just high enough to pass over the head and lower it behind.",
+   "Go back to the front the same way. That is one rep."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Single arm dumbbell shoulder press": {
+  "steps": [
+   "Hold one dumbbell at shoulder height, abs tight.",
+   "Press overhead without leaning to the side.",
+   "Lower slowly to the shoulder, then change sides."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Plate loaded shoulder press": {
+  "steps": [
+   "Set the seat so the handles are at shoulder height.",
+   "Press up with the back on the pad.",
+   "Lower slowly to shoulder height."
+  ],
+  "secondary": [
+   "side_delts",
+   "triceps",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Cuban press": {
+  "steps": [
+   "Use a light bar and raise the elbows to shoulder height.",
+   "Turn the forearms up without lowering the elbows, then press overhead.",
+   "Come back down through the same steps."
+  ],
+  "secondary": [
+   "side_delts",
+   "rear_delts",
+   "triceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Leaning dumbbell lateral raise": {
+  "steps": [
+   "Hold a post with one hand and lean away from it.",
+   "Raise the dumbbell to the side up to shoulder height.",
+   "Lower slowly, then change sides."
+  ],
+  "secondary": [
+   "front_delts",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Incline lateral raise": {
+  "steps": [
+   "Lie on your side on an incline bench, dumbbell in the top hand.",
+   "Raise the arm to shoulder height, elbow slightly bent.",
+   "Lower slowly, then change sides."
+  ],
+  "secondary": [
+   "front_delts",
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "EZ bar upright row": {
+  "steps": [
+   "Hold the bar in front of the thighs, hands at shoulder width.",
+   "Pull it up along the body, elbows leading, to chest height.",
+   "Lower slowly without swinging."
+  ],
+  "secondary": [
+   "traps",
+   "front_delts",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Rear delt row": {
+  "steps": [
+   "Bend forward with a flat back and a wide grip on the bar.",
+   "Pull the bar to the upper chest, elbows wide.",
+   "Lower slowly until the arms are straight."
+  ],
+  "secondary": [
+   "upper_back",
+   "traps",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Cable rear delt row": {
+  "steps": [
+   "Take one handle in front of the pulley, arm straight.",
+   "Pull the elbow out and back at shoulder height.",
+   "Return slowly without turning the torso, then change sides."
+  ],
+  "secondary": [
+   "upper_back",
+   "traps",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Kneeling face pull": {
+  "steps": [
+   "Kneel in front of the high pulley, rope in both hands.",
+   "Pull the rope towards the face, elbows high and wide.",
+   "Return slowly until the arms are straight."
+  ],
+  "secondary": [
+   "upper_back",
+   "traps",
+   "biceps"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Seated dumbbell shrug": {
+  "steps": [
+   "Sit on a bench, dumbbells hanging beside you.",
+   "Raise the shoulders towards the ears without bending the arms.",
+   "Hold for a second, then lower slowly."
+  ],
+  "secondary": [
+   "upper_back",
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Behind the back shrug": {
+  "steps": [
+   "Hold the bar behind the thighs, arms straight.",
+   "Raise the shoulders up and back.",
+   "Lower slowly until the traps are stretched."
+  ],
+  "secondary": [
+   "upper_back",
+   "rear_delts"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Drag curl": {
+  "steps": [
+   "Hold the bar against the thighs, palms forward.",
+   "Slide it up along the body, elbows going back.",
+   "Lower slowly, the bar still close to the body."
+  ],
+  "secondary": [
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Cross body hammer curl": {
+  "steps": [
+   "Stand with a dumbbell in each hand, palms facing the body.",
+   "Curl one dumbbell towards the opposite shoulder.",
+   "Lower slowly, then do the other arm."
+  ],
+  "secondary": [
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Incline hammer curl": {
+  "steps": [
+   "Sit back on an incline bench, arms hanging, palms facing each other.",
+   "Curl the dumbbells without moving the elbows forward.",
+   "Lower slowly until the arms are straight."
+  ],
+  "secondary": [
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Hammer preacher curl": {
+  "steps": [
+   "Rest the upper arm on the pad, thumb pointing up.",
+   "Curl the dumbbell towards the shoulder.",
+   "Lower slowly without snapping the elbow straight."
+  ],
+  "secondary": [
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "JM press": {
+  "steps": [
+   "Lie on a bench and hold the bar at shoulder width above the upper chest.",
+   "Bend the elbows and lower the bar towards the throat, forearms folding back.",
+   "Press up with the triceps."
+  ],
+  "secondary": [
+   "chest",
+   "front_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Tate press": {
+  "steps": [
+   "Lie down with the dumbbells above the chest, palms towards the feet.",
+   "Bend the elbows outwards and lower the dumbbells to the chest.",
+   "Straighten the arms without moving the elbows."
+  ],
+  "secondary": [
+   "chest"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Floor press": {
+  "steps": [
+   "Lie on the floor under the bar, hands at shoulder width.",
+   "Lower it until the upper arms touch the floor.",
+   "Pause for a moment, then press."
+  ],
+  "secondary": [
+   "chest",
+   "front_delts"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Single arm overhead cable extension": {
+  "steps": [
+   "Turn your back to the pulley, one handle behind the head.",
+   "Straighten the arm without moving the elbow.",
+   "Return slowly to the stretch, then change sides."
+  ],
+  "secondary": [],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Dumbbell wrist curl": {
+  "steps": [
+   "Rest the forearms on the thighs or a bench, palms up.",
+   "Curl the wrists as high as you can.",
+   "Lower slowly and let the dumbbells roll to the fingers."
+  ],
+  "secondary": [],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Plate pinch": {
+  "steps": [
+   "Pinch the plates between the thumb and the fingers.",
+   "Stand tall with the arms along the body.",
+   "Hold as long as you can. Log the seconds instead of the reps."
+  ],
+  "secondary": [
+   "traps"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Zercher squat": {
+  "steps": [
+   "Hold the bar in the crook of the elbows, hands together.",
+   "Go down between the knees, torso upright.",
+   "Push through the whole foot to stand up."
+  ],
+  "secondary": [
+   "glutes",
+   "abs",
+   "upper_back"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Box squat": {
+  "steps": [
+   "Put a box behind you and the bar on the upper back.",
+   "Sit back onto the box without dropping.",
+   "Stay tight, then stand up without rocking."
+  ],
+  "secondary": [
+   "quads",
+   "hamstrings",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Smith machine front squat": {
+  "steps": [
+   "Put the bar on the front of the shoulders, elbows high.",
+   "Go down with the torso upright, knees over the toes.",
+   "Push up without letting the elbows drop."
+  ],
+  "secondary": [
+   "glutes",
+   "adductors",
+   "abs"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Barbell Bulgarian split squat": {
+  "steps": [
+   "Bar on the upper back, rear foot on a bench.",
+   "Go straight down until the front thigh is parallel to the floor.",
+   "Push through the front foot, then change legs."
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Barbell reverse lunge": {
+  "steps": [
+   "Stand with the bar on the upper back.",
+   "Step back and lower the rear knee close to the floor.",
+   "Push through the front foot to come back."
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Barbell walking lunge": {
+  "steps": [
+   "Stand with the bar on the upper back, abs tight.",
+   "Take a long step and lower the rear knee close to the floor.",
+   "Push through the front foot and step straight into the next one."
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Pistol squat": {
+  "steps": [
+   "Stand on one leg, the other straight in front of you.",
+   "Go down as low as you can, heel on the floor.",
+   "Stand up without swinging, then change legs."
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Reverse hack squat": {
+  "steps": [
+   "Face the machine, shoulders under the pads, feet in the middle.",
+   "Go down by pushing the hips back, back flat.",
+   "Push through the heels to stand up."
+  ],
+  "secondary": [
+   "quads",
+   "hamstrings"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Cable leg curl": {
+  "steps": [
+   "Lie face down with the cable attached to one ankle.",
+   "Bend the knee and bring the heel towards the glutes.",
+   "Return slowly, then change legs."
+  ],
+  "secondary": [
+   "calves",
+   "glutes"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Stiff leg deadlift": {
+  "steps": [
+   "Stand with the bar in front of the thighs, legs almost straight.",
+   "Bend at the hips and lower the bar along the legs, back flat.",
+   "Stand up by pushing the hips forward."
+  ],
+  "secondary": [
+   "glutes",
+   "lower_back",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Dumbbell sumo squat": {
+  "steps": [
+   "Stand wide, toes out, a dumbbell held between the legs.",
+   "Go straight down, knees over the toes.",
+   "Push up and squeeze the inner thighs."
+  ],
+  "secondary": [
+   "glutes",
+   "quads",
+   "hamstrings"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Curtsy lunge": {
+  "steps": [
+   "Hold a dumbbell against the chest.",
+   "Step one foot back and across behind the other, then go down.",
+   "Push through the front foot to come back, then change sides."
+  ],
+  "secondary": [
+   "quads",
+   "abductors",
+   "adductors"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Reverse hyperextension": {
+  "steps": [
+   "Lie face down with the hips at the edge of the pad, legs hanging.",
+   "Raise the legs in line with the body.",
+   "Lower slowly without swinging."
+  ],
+  "secondary": [
+   "hamstrings",
+   "lower_back"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Sit-up": {
+  "steps": [
+   "Lie on your back, knees bent, feet on the floor.",
+   "Roll the torso up to the knees.",
+   "Lower slowly, one vertebra at a time."
+  ],
+  "secondary": [],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "V-up": {
+  "steps": [
+   "Lie on your back, arms and legs stretched.",
+   "Raise the legs and torso together and touch the feet.",
+   "Lower slowly without resting the legs on the floor."
+  ],
+  "secondary": [],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Decline crunch": {
+  "steps": [
+   "Lock the feet on a decline bench.",
+   "Roll the shoulders up towards the knees, lower back on the bench.",
+   "Lower slowly without relaxing the abs."
+  ],
+  "secondary": [],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Toes to bar": {
+  "steps": [
+   "Hang from the bar, shoulders active.",
+   "Bring the feet up to the bar by rolling the pelvis.",
+   "Lower slowly without swinging."
+  ],
+  "secondary": [
+   "lats",
+   "forearms"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Dumbbell side bend": {
+  "steps": [
+   "Stand tall with a dumbbell in one hand.",
+   "Bend to that side without turning the torso.",
+   "Come back up with the opposite obliques, then change sides."
+  ],
+  "secondary": [
+   "lower_back"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Cable side bend": {
+  "steps": [
+   "Stand side-on to the low pulley, handle in the near hand.",
+   "Bend towards the pulley without turning the torso.",
+   "Stand up tall with the opposite obliques, then change sides."
+  ],
+  "secondary": [
+   "lower_back"
+  ],
+  "level": null,
+  "mechanic": "isolation"
+ },
+ "Assault bike": {
+  "steps": [
+   "Set the saddle at hip height.",
+   "Pedal and push the handles at the same time.",
+   "The harder you go, the harder it gets. Log the minutes instead of the reps."
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "chest"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Ski erg": {
+  "steps": [
+   "Stand facing the machine, a handle in each hand, arms high.",
+   "Pull down by bending the hips and driving the hands past the thighs.",
+   "Stand back up with the arms high. Log the minutes instead of the reps."
+  ],
+  "secondary": [
+   "triceps",
+   "abs",
+   "hamstrings"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Sled push": {
+  "steps": [
+   "Load the sled and hold the posts, arms strong.",
+   "Lean forward with a flat back and push with short steps.",
+   "Keep the hips low. Log the metres instead of the reps."
+  ],
+  "secondary": [
+   "glutes",
+   "calves",
+   "hamstrings"
+  ],
+  "level": null,
+  "mechanic": "compound"
+ },
+ "Incline treadmill walk": {
+  "steps": [
+   "Set the slope first, then a walking speed.",
+   "Walk tall without holding the rails.",
+   "Log the minutes instead of the reps."
+  ],
+  "secondary": [
+   "quads",
+   "hamstrings",
+   "calves"
+  ],
+  "level": null,
+  "mechanic": "compound"
  }
 }

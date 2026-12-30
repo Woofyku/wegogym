@@ -38,6 +38,13 @@ const ROWS: Row[] = [
   ['Dumbbell pullover', 'chest', 'dumbbell', 'Pull-over haltère'],
   ['Incline push-up', 'chest', 'bodyweight', 'Pompes inclinées', 'Pompes mains surélevées'],
   ['Decline push-up', 'chest', 'bodyweight', 'Pompes déclinées', 'Pompes pieds surélevés'],
+  ['Wide grip bench press', 'chest', 'barbell', 'Développé couché prise large'],
+  ['Reverse grip bench press', 'chest', 'barbell', 'Développé couché prise inversée', 'Développé couché supination'],
+  ['Neutral grip dumbbell press', 'chest', 'dumbbell', 'Développé couché haltères prise neutre', 'Développé haltères prise marteau'],
+  ['Decline dumbbell fly', 'chest', 'dumbbell', 'Écarté décliné haltères'],
+  ['Cable chest press', 'chest', 'cable', 'Développé poulie', 'Développé pectoraux poulie'],
+  ['Incline cable press', 'chest', 'cable', 'Développé incliné poulie'],
+  ['Lying chest press machine', 'chest', 'machine', 'Développé couché machine', 'Développé couché convergent'],
 
   // ---- Dos ----
   ['Lat pulldown', 'lats', 'cable', 'Vertical pulldown', 'Tirage vertical'],
@@ -72,6 +79,17 @@ const ROWS: Row[] = [
   ['Inverted row', 'upper_back', 'bodyweight', 'Tractions australiennes', 'Rowing inversé'],
   ['Hyperextension', 'lower_back', 'bodyweight', 'Extension lombaire banc à 45°', '45 degree back extension', 'Banc à lombaires'],
   ['Rack pull', 'lower_back', 'barbell', 'Soulevé de terre partiel'],
+  ['Yates row', 'lats', 'barbell', 'Rowing Yates'],
+  ['Meadows row', 'upper_back', 'plate', 'Rowing Meadows'],
+  ['Barbell pullover', 'lats', 'barbell', 'Pull-over barre'],
+  ['Rope pullover', 'lats', 'cable', 'Pull-over corde', 'Pull-over poulie corde'],
+  ['Wide grip pull-up', 'lats', 'bodyweight', 'Tractions prise large'],
+  ['Muscle-up', 'lats', 'bodyweight', 'Traction dips'],
+  ['Lat pulldown machine', 'lats', 'machine', 'Tirage vertical machine'],
+  ['Single arm high row machine', 'lats', 'machine', 'Tirage haut machine un bras'],
+  ['Single arm row machine', 'upper_back', 'machine', 'Rowing machine un bras'],
+  ['Deficit deadlift', 'glutes', 'barbell', 'Soulevé de terre déficit', 'Soulevé de terre surélevé'],
+  ['Superman', 'lower_back', 'bodyweight', 'Extension lombaire au sol'],
 
   // ---- Épaules ----
   ['Dumbbell shoulder press', 'front_delts', 'dumbbell', 'Military press dumbbells', 'Military press dumbells', 'Développé militaire haltères', 'Développer militaire poids'],
@@ -98,6 +116,19 @@ const ROWS: Row[] = [
   ['Leaning cable lateral raise', 'side_delts', 'cable', 'Élévation latérale penchée poulie'],
   ['Seated rear delt fly', 'rear_delts', 'dumbbell', 'Oiseau assis'],
   ['Trap bar shrug', 'traps', 'barbell', 'Shrug trap bar', 'Shrug barre hexagonale'],
+  ['Z press', 'front_delts', 'barbell', 'Développé militaire assis au sol'],
+  ['Seated barbell shoulder press', 'front_delts', 'barbell', 'Développé militaire assis barre'],
+  ['Behind the neck press', 'front_delts', 'barbell', 'Développé nuque'],
+  ['Bradford press', 'front_delts', 'barbell', 'Développé Bradford'],
+  ['Single arm dumbbell shoulder press', 'front_delts', 'dumbbell', 'Développé militaire haltère un bras'],
+  ['Plate loaded shoulder press', 'front_delts', 'machine', 'Développé militaire machine à disques'],
+  ['Cuban press', 'front_delts', 'barbell', 'Développé cubain'],
+  ['Leaning dumbbell lateral raise', 'side_delts', 'dumbbell', 'Élévation latérale penchée haltère'],
+  ['Incline lateral raise', 'side_delts', 'dumbbell', 'Élévation latérale banc incliné'],
+  ['EZ bar upright row', 'side_delts', 'ez_bar', 'Rowing menton barre EZ', 'Tirage menton barre EZ'],
+  ['Rear delt row', 'rear_delts', 'barbell', 'Rowing arrière d’épaule'],
+  ['Cable rear delt row', 'rear_delts', 'cable', 'Rowing arrière d’épaule poulie'],
+  ['Kneeling face pull', 'rear_delts', 'cable', 'Face pull à genoux', 'Tirage visage à genoux'],
 
   // ---- Trapèzes ----
   ['Barbell shrug', 'traps', 'barbell', 'Shrug barre'],
@@ -105,6 +136,8 @@ const ROWS: Row[] = [
   ['Incline dumbbell shrug', 'traps', 'dumbbell', 'Incline bench dumbbell shrug', 'Banc incliné poids'],
   ['Smith machine shrug', 'traps', 'smith', 'Smith shrug'],
   ['Cable shrug', 'traps', 'cable'],
+  ['Seated dumbbell shrug', 'traps', 'dumbbell', 'Shrug haltères assis'],
+  ['Behind the back shrug', 'traps', 'barbell', 'Shrug barre derrière le dos'],
 
   // ---- Biceps ----
   ['Barbell curl', 'biceps', 'barbell', 'Curl barre'],
@@ -123,6 +156,10 @@ const ROWS: Row[] = [
   ['Dumbbell preacher curl', 'biceps', 'dumbbell', 'Curl pupitre haltère'],
   ['Seated dumbbell curl', 'biceps', 'dumbbell', 'Curl haltères assis'],
   ['Rope hammer curl', 'biceps', 'cable', 'Curl marteau corde', 'Curl corde poulie'],
+  ['Drag curl', 'biceps', 'barbell', 'Curl drag'],
+  ['Cross body hammer curl', 'biceps', 'dumbbell', 'Curl marteau croisé'],
+  ['Incline hammer curl', 'biceps', 'dumbbell', 'Curl marteau incliné'],
+  ['Hammer preacher curl', 'biceps', 'dumbbell', 'Curl marteau pupitre'],
 
   // ---- Triceps ----
   ['Rope pushdown', 'triceps', 'cable', 'Poulie corde haute'],
@@ -140,6 +177,10 @@ const ROWS: Row[] = [
   ['Triceps extension machine', 'triceps', 'machine', 'Extension triceps machine', 'Machine triceps'],
   ['Bench dips', 'triceps', 'bodyweight', 'Dips banc', 'Dips entre deux bancs'],
   ['Diamond push-up', 'triceps', 'bodyweight', 'Pompes diamant', 'Pompes serrées'],
+  ['JM press', 'triceps', 'barbell', 'Développé JM'],
+  ['Tate press', 'triceps', 'dumbbell', 'Développé Tate'],
+  ['Floor press', 'triceps', 'barbell', 'Développé au sol'],
+  ['Single arm overhead cable extension', 'triceps', 'cable', 'Extension triceps nuque poulie un bras'],
 
   // ---- Avant-bras ----
   ['Reverse curl', 'forearms', 'ez_bar', 'Reverse curl barre'],
@@ -149,6 +190,8 @@ const ROWS: Row[] = [
   ['Wrist roller', 'forearms', 'other', 'Rouleau poignets'],
   ['Dead hang', 'forearms', 'bodyweight', 'Suspension à la barre'],
   ['Farmer walk', 'forearms', 'dumbbell', 'Marche du fermier', 'Farmer carry'],
+  ['Dumbbell wrist curl', 'forearms', 'dumbbell', 'Curl poignets haltères'],
+  ['Plate pinch', 'forearms', 'plate', 'Pince disques'],
 
   // ---- Jambes ----
   ['Squat', 'quads', 'barbell', 'Back squat'],
@@ -202,12 +245,31 @@ const ROWS: Row[] = [
   ['Copenhagen plank', 'adductors', 'bodyweight', 'Gainage Copenhague'],
   ['Single leg calf raise', 'calves', 'dumbbell', 'Mollets une jambe'],
   ['Tibialis raise', 'calves', 'bodyweight', 'Relevé de pointes', 'Tibia raise'],
+  ['Zercher squat', 'quads', 'barbell', 'Squat Zercher'],
+  ['Box squat', 'glutes', 'barbell', 'Squat sur caisse'],
+  ['Smith machine front squat', 'quads', 'smith', 'Squat avant Smith'],
+  ['Barbell Bulgarian split squat', 'quads', 'barbell', 'Squat bulgare barre', 'Bulgarian split squat barre'],
+  ['Barbell reverse lunge', 'quads', 'barbell', 'Fentes arrière barre'],
+  ['Barbell walking lunge', 'quads', 'barbell', 'Fentes marchées barre'],
+  ['Pistol squat', 'quads', 'bodyweight', 'Squat une jambe', 'Pistol'],
+  ['Reverse hack squat', 'glutes', 'machine', 'Hack squat inversé'],
+  ['Cable leg curl', 'hamstrings', 'cable', 'Leg curl poulie'],
+  ['Stiff leg deadlift', 'hamstrings', 'barbell', 'Soulevé de terre jambes tendues'],
+  ['Dumbbell sumo squat', 'adductors', 'dumbbell', 'Squat sumo haltère'],
+  ['Curtsy lunge', 'glutes', 'dumbbell', 'Fentes croisées', 'Fentes révérence'],
+  ['Reverse hyperextension', 'glutes', 'machine', 'Extension de hanche inversée', 'Reverse hyper'],
 
   // ---- Abdos ----
   ['Crunch', 'abs', 'bodyweight'],
   ['Cable crunch', 'abs', 'cable'],
   ['Hanging leg raise', 'abs', 'bodyweight', 'Relevé de jambes'],
   ['Plank', 'abs', 'bodyweight', 'Gainage'],
+  ['Sit-up', 'abs', 'bodyweight', 'Relevé de buste'],
+  ['V-up', 'abs', 'bodyweight', 'Crunch en V', 'Jackknife'],
+  ['Decline crunch', 'abs', 'bodyweight', 'Crunch décliné'],
+  ['Toes to bar', 'abs', 'bodyweight', 'Pieds à la barre'],
+  ['Dumbbell side bend', 'abs', 'dumbbell', 'Flexion latérale haltère'],
+  ['Cable side bend', 'abs', 'cable', 'Flexion latérale poulie'],
 
   // ---- Cardio ----
   ['Stationary bike', 'quads', 'other', 'Vélo d’appartement', 'Vélo salle'],
@@ -229,6 +291,10 @@ const ROWS: Row[] = [
   ['Side plank', 'abs', 'bodyweight', 'Gainage latéral', 'Planche latérale'],
   ['Dead bug', 'abs', 'bodyweight', 'Insecte mort'],
   ['Mountain climber', 'abs', 'bodyweight', 'Grimpeur', 'Montées de genoux au sol'],
+  ['Assault bike', 'quads', 'other', 'Air bike', 'Vélo à air'],
+  ['Ski erg', 'lats', 'other', 'SkiErg', 'Ski ergomètre'],
+  ['Sled push', 'quads', 'other', 'Traîneau', 'Poussée de traîneau', 'Prowler'],
+  ['Incline treadmill walk', 'glutes', 'other', 'Marche inclinée', 'Tapis incliné'],
 ];
 
 /**

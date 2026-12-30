@@ -15,5 +15,9 @@
   "glute-kickback-machine": {"yaw": 235, "pitch": 8, "height": 1.6, "dy": 0.25},
   "trap-bar-deadlift": {"yaw": 215, "pitch": 8, "height": 1.7, "dy": 0.3},
   "dumbbell-reverse-lunge": {"height": 1.55, "dy": 0.33, "yaw": 35, "pitch": 8},
-  "dumbbell-lateral-lunge": {"height": 1.5, "dy": 0.22, "yaw": 20, "pitch": 8}
+  "dumbbell-lateral-lunge": {"height": 1.5, "dy": 0.22, "yaw": 20, "pitch": 8},
+  "toes-to-bar": {"yaw": 55, "pitch": 8},
+  "zercher-squat": {"yaw": 30, "pitch": 6},
+  "machine-pulldown": {"yaw": 240, "pitch": 8},
+  "hammer-strength-single-arm-high-row": {"yaw": 240, "pitch": 8}
 }
