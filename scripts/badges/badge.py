@@ -228,7 +228,7 @@ def letter(ch, h, w, th):
 C = [('B06234', '3a1c0e', .34), ('DDE2EC', '4a5168', .2), ('F0B73A', '6a3d06', .17), ('B9EFE9', '0f5560', .16), ('6DB6FF', '1239a0', .08), ('F4EEFF', '6a2be0', .14)][TIER]
 metal = material('metal', C[0], 1 if TIER < 4 else .72 if TIER == 4 else .55, C[2], coat=.6 if TIER >= 4 else 0, irid=420 if TIER == 5 else 0, bump=.17 if TIER == 0 else 0, scale=9)
 mane = material('mane', C[1], .75 if TIER < 5 else .45, .34 if TIER < 4 else .16, coat=.4)
-iron = material('iron', '161b45' if TIER < 5 else '1d1440', .35, .5, bump=.25, scale=60, bevel=.02)
+iron = material('iron', '1a191b', .35, .5, bump=.25, scale=60, bevel=.02)
 gold = material('gold', 'F2BE4A', 1, .16)
 trim = metal if TIER < 5 else gold
 bar = material('bar', 'D7DBE4', 1, .22) if TIER < 5 else gold
@@ -286,12 +286,12 @@ else:  # un fer à cheval pour la licorne
 # ---------------------------------------------------------------- le buste
 # le mannequin de l'appli, dans la pose qui montre le muscle, avec la tête de cheval par-dessus
 POSES = {
-    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, avancée, tournée, penchée ; ce qu'il tient
-    'chest': dict(k=2.4, at=(0, -.6, -.1), turn=0, waist=.98, size=.84, fore=.02, yaw=-62, pitch=-10, neck=.5, hold=None),
+    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
+    'chest': dict(k=2.6, at=(0, -.82, .02), turn=0, waist=.98, size=.95, yaw=-38, pitch=4, hold=None),
     'back': dict(k=2.6, at=(0, -.5, -.2), turn=180, waist=1.0, size=.95, yaw=-112, pitch=2, hold='rod', neck=.5),
-    'shoulders': dict(k=2.2, at=(0, -.55, 0), turn=0, waist=.98, size=.82, fore=.02, yaw=-62, pitch=-10, neck=.5, hold='dumbbells', along=(0, 1, 0)),
-    'arms': dict(k=2.75, at=(0, -.62, -.2), turn=0, waist=1.06, size=.94, fore=.04, yaw=-62, pitch=-10, neck=.5, hold='dumbbells'),
-    'legs': dict(k=1.62, at=(-.02, -.84, .14), turn=-8, waist=None, size=.7, fore=.02, yaw=-60, pitch=-10, neck=.5, hold='bar'),
+    'shoulders': dict(k=2.3, at=(0, -.82, .1), turn=0, waist=.98, size=.88, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
+    'arms': dict(k=2.75, at=(0, -.88, -.2), turn=0, waist=1.06, size=.98, yaw=-38, pitch=4, hold='dumbbells'),
+    'legs': dict(k=1.92, at=(-.02, -1.02, .36), turn=-12, waist=None, size=.8, yaw=-30, pitch=4, hold='bar'),
 }
 P = POSES[MUSCLE]
 BODY = json.load(open(f'{OUT}/{MUSCLE}.json'))
@@ -303,11 +303,11 @@ CHEST = near(0, 1.36, .12)
 NECK = near(0, 1.5, .06) * .5 + near(0, 1.52, -.08) * .5
 PLACE = T(P['at']) @ R(math.radians(P['turn']), 4, 'Z') @ Matrix.Scale(P['k'], 4) @ FLIP @ T(-Vector(CHEST))
 S = P['size']
-HEAD = T(PLACE @ Vector(NECK) - Vector((0, P.get('fore', 0), 0))) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
+HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
 UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # repère de sculpture (y en haut, z devant) -> Blender
 
 
-# rien de la tête n'entre dans le disque ni dans l'anneau : ce qui irait trop loin s'aplatit devant, comme un bas-relief ; de face, rien ne bouge
+# rien du corps ni de la tête n'entre dans le disque ou dans l'anneau : ce qui irait trop loin s'aplatit devant, comme un bas-relief ; de face, rien ne bouge
 WALL, SOFT = -.2, .5
 
 
@@ -341,7 +341,7 @@ def sculpt(name, mat, faces, on=None):
 
 
 def statue():
-    """Le corps coupé à la taille et au ras du disque ; le muscle noté à part, dans le métal du palier."""
+    """Le corps coupé à la taille, devant le disque ; le muscle noté à part, dans le métal du palier."""
     import bmesh
     limb = np.array(BODY['limb'])
     tri = np.array(BODY['tri']).reshape(-1, 3)
@@ -358,7 +358,7 @@ def statue():
         lit = (mid[:, 1] < 1.02) & (arm < .5)
     keep_ = mid[:, 1] < 1.56
     bm = bmesh.new()
-    vs = [bm.verts.new(PLACE @ Vector(p)) for p in BONES.tolist()]
+    vs = [bm.verts.new((v.x, ahead(v.y), v.z)) for v in (PLACE @ Vector(p) for p in BONES.tolist())]
     tag, reach = bm.faces.layers.int.new('lit'), bm.faces.layers.int.new('arm')
     for t, k, g, a in zip(tri.tolist(), keep_, lit, arm > .5):
         if k and len(set(t)) == 3:
@@ -374,9 +374,6 @@ def statue():
         bmesh.ops.holes_fill(bm, edges=edges)
     if P['waist']:
         slice_(PLACE @ Vector(near(0, P['waist'], .1)), (0, 0, -1), [f for f in bm.faces if not f[reach]])  # le buste ; les bras restent entiers
-    if MUSCLE != 'back':  # le cou s'arrête sous l'encolure, au lieu de pointer derrière le museau
-        slice_(PLACE @ Vector(NECK) - Vector((0, 0, .02 * P['k'])), (0, 0, 1), [f for f in bm.faces if not f[reach]])
-    slice_((0, -.03, 0), (0, 1, 0), bm.faces[:])
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     # les bouts de doigts restés seuls après la coupe
     left = set(bm.faces)
@@ -537,7 +534,7 @@ def orbit(on, shape, mat, n, r, tilt=.27, z=-.12):
 
 
 if TIER == 0:
-    leather = material('leather', '20265e', .1, .42, coat=.3)
+    leather = material('leather', '231a16', .1, .42, coat=.3)
     brass = material('brass', 'E9B25A', 1, .2)
     sculpt('bridle', leather, 900, on=second)
     knots = [((x, y, z), a) for x, y, z, a in json.load(open(f'{OUT}/rings.json'))]
@@ -578,9 +575,9 @@ if TIER == 1:
 
 if TIER == 2:
     add('spikes', *join(*[moved(blade(.47 if k % 2 else .35, .1, .08), ray(TAU * k / 28, 1.05)) for k in range(28)]), metal)
-    plate = material('armor', '2B36A8', .9, .2, coat=.5)
+    plate = material('armor', '1d1c20', .9, .2, coat=.5)
     sculpt('armor', plate, 420, on=second)
-    ruby = material('jewel', '7A4BFF', .3, .06, coat=1)
+    ruby = material('jewel', 'E0561C', .3, .06, coat=1)
     crown(third, gold, ruby)
 
 if TIER == 3:
