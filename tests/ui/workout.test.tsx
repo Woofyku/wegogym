@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { freshRepo, logSet, mount, seededRepo, setChips, typeSet } from '../helpers/ui';
 import { newPlaylist, addSlot } from '../../src/domain/playlist-editor';
@@ -39,7 +39,7 @@ describe('séance : reps et poids', () => {
     await screen.findByRole('heading', { name: 'Seated row' });
     const add = async (label: RegExp) => {
       await user.click(screen.getByRole('button', { name: 'Add set' }));
-      await user.click(await screen.findByRole('button', { name: label }));
+      await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: label }));
     };
     return { repo, user, add };
   };
@@ -260,7 +260,7 @@ describe('séance : séries pas encore validées, excentrique, reprise', () => {
     await screen.findByRole('heading', { name: 'Seated row' });
     const add = async (label: RegExp) => {
       await user.click(screen.getByRole('button', { name: /add set/i }));
-      await user.click(await screen.findByRole('button', { name: label }));
+      await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: label }));
     };
     return { repo, user, add, view };
   };

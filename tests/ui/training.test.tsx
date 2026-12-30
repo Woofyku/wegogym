@@ -51,8 +51,8 @@ describe('objectif de course', () => {
   });
 });
 
-describe('séance courte et échauffement', () => {
-  it('ne garde que les exos cochés, propose l’échauffement, puis le note en un geste', async () => {
+describe('séance courte et warm-up', () => {
+  it('ne garde que les exos cochés ; le warm-up s’ajoute sans poids proposé', async () => {
     const user = userEvent.setup();
     const repo = await athlete();
     mount(repo, '#/playlists/pl-upper');
@@ -67,12 +67,17 @@ describe('séance courte et échauffement', () => {
     expect(within(sheet).getByRole('button', { name: /^Start/ })).toBeDisabled();
     await user.click(within(sheet).getByRole('checkbox', { name: /^Bench press/ }));
     await user.click(within(sheet).getByRole('button', { name: /^Start · 1 exercise · about 12 min/ }));
-    const warm = await screen.findByRole('button', { name: /Warm-up 12 × 20 · 8 × 40 · 4 × 50/ });
+    const warm = await screen.findByRole('button', { name: 'Warm-up' });
     const s = (await repo.listSessions()).find((x) => x.endedAt === null)!;
     expect(s.exercises.map((e) => e.exerciseId)).toEqual(['lib-bench-press']);
     await user.click(warm);
-    await waitFor(() => expect(setChips().slice(0, 4)).toEqual(['Warm-up: 12 × 20', 'Warm-up: 8 × 40', 'Warm-up: 4 × 50', 'Set 1']));
-    await waitFor(async () => expect((await repo.listSessions()).find((x) => x.id === s.id)!.exercises[0]!.sets.map((x) => [x.kind, x.reps, x.weight])).toEqual([['warmup', 12, 20], ['warmup', 8, 40], ['warmup', 4, 50]]));
+    const set = await screen.findByRole('group', { name: 'Warm-up' });
+    expect(setChips()).toEqual(['Warm-up', 'Set 1', 'Set 2', 'Set 3']);
+    expect(within(set).getByRole('button', { name: 'Type the weight' })).toHaveTextContent('–');
+    expect(document.querySelector('.set-chip.warm')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Log 10 reps' }));
+    await waitFor(() => expect(setChips()[0]).toBe('Warm-up: 10'));
+    await waitFor(async () => expect((await repo.listSessions()).find((x) => x.id === s.id)!.exercises[0]!.sets.map((x) => [x.kind, x.reps, x.weight])).toEqual([['warmup', 10, null]]));
   });
 });
 

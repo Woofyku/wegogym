@@ -5,14 +5,12 @@ import { formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
 import { HOME_GYM, dialOf, gymOf, loadOf, sameEverywhere, usedWeights, type Gym } from '../../domain/gyms';
-import { alreadyWarm, warmupSets, type WarmupSet } from '../../domain/warmup';
 import { upTo } from '../../domain/insights';
 import { compareSessions, lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
   addExercise,
   addTypedSet,
-  addWarmups,
   currentExercise,
   finishSession,
   goToExercise,
@@ -110,8 +108,6 @@ export function Workout({ id }: { id: string }) {
   const here = lastHeavySets(history, ex.id, 3);
   const last = here ?? lastHeavySets(upTo(store.history, session), ex.id, 3);
   const doneCount = (e: SessionExercise): number => e.sets.filter((x) => !isBlank(x)).length;
-  // échauffement proposé tant que rien n'est noté, d'après le poids de la dernière fois
-  const warmups = doneCount(se) > 0 || !here ? [] : warmupSets(ex, Math.max(0, ...here.sets.map((s) => s.weight ?? 0)), barOf(ex, data.settings.bars), alreadyWarm(session, index, data.exercises));
   const slot = data.playlists.find((p) => p.id === session.playlistId)?.slots.find((s) => s.id === se.slotId);
   const stored = slot ? slotReference(slot, ex.id) : null;
   // inutile d'afficher deux fois les mêmes séries quand la référence est aussi la dernière fois
@@ -170,7 +166,6 @@ export function Workout({ id }: { id: string }) {
           ex={ex}
           se={se}
           history={history}
-          warmups={warmups}
           apply={apply}
           onRecord={setRecord}
           next={index === n - 1 ? { label: t('Finish workout'), go: () => setSheet('finish') } : { label: t('Next exercise'), go: () => goTo(index + 1) }}
@@ -255,14 +250,14 @@ function setNames(sets: readonly SetEntry[]): { mark: string; name: string }[] {
   });
 }
 
-function Sets({ session, index, ex, se, history, warmups, apply, onRecord, next }: { session: Session; index: number; ex: Exercise; se: SessionExercise; history: Session[]; warmups: WarmupSet[]; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void; next: { label: string; go: () => void } }) {
+function Sets({ session, index, ex, se, history, apply, onRecord, next }: { session: Session; index: number; ex: Exercise; se: SessionExercise; history: Session[]; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void; next: { label: string; go: () => void } }) {
   const { data, gym, history: everywhere } = useStore();
   const [picked, setPicked] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [more, setMore] = useState(0);
   const row = useRef<HTMLDivElement>(null);
-  // les séries prévues, autant que la dernière fois (moitié moins en semaine légère) : elles n'entrent dans la séance qu'une fois faites
-  const done = se.sets.filter((s) => s.kind === 'work').length;
+  // les séries prévues, autant que la dernière fois et trois au plus (moitié moins en semaine légère) : elles n'entrent dans la séance qu'une fois faites
+  const done = se.sets.filter(planned).length;
   const light = session.date !== null && isLightWeek(data.plan, session.date) ? lightTarget(everywhere, data.plan, ex.id) : null;
   const usual = session.endedAt === null || se.sets.length === 0 ? (light?.sets ?? workSets(history, ex.id)) : done;
   const ahead = Math.max(0, usual + more - done);
@@ -304,7 +299,7 @@ function Sets({ session, index, ex, se, history, warmups, apply, onRecord, next 
   return (
     <>
       <div className="set-chips" role="group" aria-label={t('Sets')} ref={row}>
-        {warmups.length > 0 && <button type="button" className="set-chip warm" aria-label={`${t('Warm-up')} ${warmups.map((w) => `${w.reps} × ${dec(w.weight)}`).join(' · ')}`} onClick={() => void apply(addWarmups(session, index, warmups))}><Icon name="plus" size={16} />{t('Warm-up')}</button>}
+        {se.sets.length === 0 && <button type="button" className="set-chip warm" onClick={() => add('warmup')}><Icon name="plus" size={16} />{t('Warm-up')}</button>}
         {sets.map((s, i) => {
           const p = formatSetParts(s);
           const done = !isBlank(s);
@@ -340,12 +335,16 @@ function Sets({ session, index, ex, se, history, warmups, apply, onRecord, next 
   );
 }
 
+/** Au-delà, on ajoute une série d'un toucher : mieux que des séries en trop à l'écran. */
+const MOST = 3;
+/** Une dégressive prolonge une série, elle n'en prend pas la place. */
+const planned = (s: SetEntry): boolean => s.kind === 'work' && !s.drop;
 const PLANNED: readonly SetEntry[] = Array.from({ length: 50 }, () => ({ kind: 'work', reps: null, repsMax: null, approx: false, weight: null, drop: false, tags: [], note: null }));
 
 /** Combien de séries de travail la dernière fois, sur cet exo ; 3 la première fois. */
 function workSets(history: readonly Session[], exerciseId: string): number {
-  const last = [...history].sort(compareSessions).filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId && e.sets.some((x) => x.kind === 'work'))).at(-1);
-  return last ? last.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter((x) => x.kind === 'work').length : 3;
+  const last = [...history].sort(compareSessions).filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId && e.sets.some((x) => planned(x) && !isBlank(x)))).at(-1);
+  return last ? Math.min(MOST, last.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter((x) => planned(x) && !isBlank(x)).length) : MOST;
 }
 
 /** De quoi partir : la série elle-même, celle de la dernière fois, ou celle qu'on vient de faire si on a changé de poids aujourd'hui. */
@@ -353,6 +352,7 @@ function startValues(sets: readonly SetEntry[], i: number, history: readonly Ses
   const s = sets[i]!;
   if (!isBlank(s)) return s;
   const type = setPrefix(s);
+  if (type === 'W') return null; // un échauffement se choisit au ressenti : aucun poids proposé
   const before = sets.slice(0, i).filter((x) => setPrefix(x) === type && !isBlank(x)).at(-1) ?? null;
   const same = sameAsLast(history, ex.id, sets, i);
   if (!before) return same;
@@ -366,11 +366,13 @@ function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exerc
   const load = loadOf(ex);
   const dial = dialOf(ex);
   const steps = ex.weightSteps;
+  const warm = set.kind === 'warmup';
+  const goal = warm ? null : ex.goalKg;
   const bar = barOf(ex, data.settings.bars) ?? data.settings.bars.machine ?? 0;
   const [reps, setReps] = useState(() => (start ? formatSetParts(start).reps : '10') || (isBlank(set) ? '10' : ''));
   const [weight, setWeight] = useState(() => {
     if (start?.weight != null) return dec(start.weight);
-    if (!isBlank(set)) return '';
+    if (!isBlank(set) || warm) return '';
     if (steps) return dec(steps[Math.min(3, steps.length - 1)]!);
     return load === 'discs' && bar > 0 ? dec(bar) : '';
   });
@@ -400,15 +402,15 @@ function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exerc
           <>
             <RepsWheel value={count} label={reps === '' ? '–' : reps} onChange={(n) => setReps(String(n))} onType={type('reps')} />
             {dial === 'stack' ? (
-              <StackWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+              <StackWheel steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'rack' ? (
-              <RackWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+              <RackWheel steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'dial' ? (
-              <DialWheel steps={steps!} value={kg} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} />
+              <DialWheel steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'discs' ? (
-              <BarLoader total={kg} bar={bar} sled={ex.equipment === 'machine'} goal={ex.goalKg} onChange={pickKg} onType={type('weight')} onBar={() => setBarSheet(true)} />
+              <BarLoader total={kg} bar={bar} sled={ex.equipment === 'machine'} goal={goal} onChange={pickKg} onType={type('weight')} onBar={() => setBarSheet(true)} />
             ) : (
-              <FreeWeight value={kg} plates={ex.equipment === 'cable'} used={used} goal={ex.goalKg} empty={ex.bodyweight ? t('Bodyweight|free') : t('Weight|field')} onChange={pickKg} onType={type('weight')} />
+              <FreeWeight value={kg} plates={ex.equipment === 'cable'} used={warm ? [] : used} goal={goal} empty={ex.bodyweight ? t('Bodyweight|free') : t('Weight|field')} onChange={pickKg} onType={type('weight')} />
             )}
           </>
         )}

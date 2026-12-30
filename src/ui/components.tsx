@@ -1,5 +1,5 @@
 import { t, type Key } from '../i18n';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
 import { cover } from './lib/covered';
@@ -99,10 +99,37 @@ export function Segments({ total, on, label, thick = false }: { total: number; o
 
 /* ----------------------------------------------------------------- feuille */
 
+/** La place que laisse le clavier du téléphone : il recouvre la page sans la réduire, la feuille se range donc au-dessus. */
+function useKeyboardRoom(sheet: RefObject<HTMLElement | null>): CSSProperties | undefined {
+  const [room, setRoom] = useState<CSSProperties>();
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const fit = (): void => {
+      const hidden = window.innerHeight - view.height;
+      // un zoom à deux doigts réduit aussi la vue : ce n'est pas un clavier
+      setRoom(view.scale > 1.01 || hidden < 80 ? undefined : { paddingTop: view.offsetTop, paddingBottom: Math.max(0, hidden - view.offsetTop) });
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+    };
+  }, []);
+  useEffect(() => {
+    const field = document.activeElement;
+    if (room && field && sheet.current?.contains(field)) field.scrollIntoView?.({ block: 'nearest' });
+  }, [room, sheet]);
+  return room;
+}
+
 /** `focusField` : false quand ouvrir le clavier tout de suite gênerait. */
-export function Sheet({ title, onClose, children, focusField = true }: { title: string; onClose: () => void; children: ReactNode; focusField?: boolean }) {
+export function Sheet({ title, onClose, children, focusField = true, tall = false }: { title: string; onClose: () => void; children: ReactNode; focusField?: boolean; /** Toute la hauteur, calée en haut : pour une liste où l'on cherche. */ tall?: boolean }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const room = useKeyboardRoom(ref);
   useEffect(cover, []);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -117,8 +144,8 @@ export function Sheet({ title, onClose, children, focusField = true }: { title: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={id} ref={ref} tabIndex={-1}>
+    <div className="scrim" style={room} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`sheet${tall ? ' tall' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id} ref={ref} tabIndex={-1}>
         <div className="grip" aria-hidden="true" />
         <div className="sheet-head">
           <h2 id={id}>{title}</h2>

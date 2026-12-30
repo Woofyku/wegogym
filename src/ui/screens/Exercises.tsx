@@ -42,7 +42,7 @@ export function Exercises() {
           <button type="button" className="icon-btn" aria-label={t('New exercise')} onClick={() => setCreating(true)}><Icon name="plus" /></button>
           <button type="button" className="icon-btn" aria-label={t('Search exercises')} aria-expanded={searching} onClick={() => { setSearching(!searching); setQ(''); }}><Icon name={searching ? 'close' : 'search'} /></button>
         </div>
-        {searching && <div className="search"><Icon name="search" size={18} /><input className="input" type="search" autoFocus placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+        {searching && <div className="search"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} autoFocus placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       </header>
       <div className="chips scroll" role="group" aria-label={t('Filter by muscle')}>
         <button type="button" className={`chip${group === null ? ' on' : ''}`} aria-pressed={group === null} onClick={() => pick(null)}>{t('All')}</button>

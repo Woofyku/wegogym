@@ -49,4 +49,4 @@ export async function logSet(user: UserEvent, reps: string, kg?: string): Promis
 }
 
 /** Les séries affichées en haut du plan de travail, dans l'ordre. */
-export const setChips = (): string[] => [...screen.getByRole('group', { name: 'Sets' }).querySelectorAll('.set-chip:not(.more)')].map((c) => c.getAttribute('aria-label') ?? '');
+export const setChips = (): string[] => [...screen.getByRole('group', { name: 'Sets' }).querySelectorAll('.set-chip:not(.more, .warm)')].map((c) => c.getAttribute('aria-label') ?? '');

@@ -90,11 +90,11 @@ const plateAt = (d: number): number => (d === 0 ? -36 : d < 0 ? -36 + 39 * d : 4
 
 /** La pile de plaques : la goupille reste au milieu, la pile monte ou descend. */
 export function StackWheel({ steps, value, goal, onChange, onType }: { steps: readonly number[]; value: number | null; goal: number | null; onChange: (kg: number) => void; onType: () => void }) {
-  const near = nearestStep(steps, value ?? steps[Math.min(3, steps.length - 1)]!)!;
+  const near = nearestStep(steps, value ?? steps[0]!)!;
   const index = steps.indexOf(near);
   const pick = (i: number): void => onChange(steps[i]!);
   const { shift, dragging, handlers } = useDrag(index, steps.length, pick);
-  const shown = value ?? near;
+  const shown = value === null ? '–' : dec(value); // rien n'est choisi tant qu'on n'a pas touché
   return (
     <div className={`wheel stack-wheel${dragging ? ' held' : ''}`} {...handlers}>
       <span className="rods" aria-hidden="true" />
@@ -106,13 +106,13 @@ export function StackWheel({ steps, value, goal, onChange, onType }: { steps: re
           const cls = `slab${d > 0 ? ' pale' : ''}${goal !== null && Math.abs(kg - goal) < 0.05 ? ' goal' : ''}`;
           if (d !== 0) return <button key={kg} type="button" className={cls} style={style} tabIndex={-1} aria-hidden="true" onClick={() => { click(); pick(i); }}>{dec(kg)}</button>;
           return (
-            <div key={kg} className={`${cls} cur`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={shown} aria-valuemin={steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(index, steps.length, pick)(e))} onClick={onType}>
-              <b className={dec(shown).length > 3 ? 'long' : ''}>{dec(shown)}</b><small>{t('kg')}</small>
+            <div key={kg} className={`${cls} cur${value === null ? ' pale' : ''}`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
+              <b className={shown.length > 3 ? 'long' : ''}>{shown}</b><small>{t('kg')}</small>
             </div>
           );
         })}
       </div>
-      <span className="pin" aria-hidden="true"><i /></span>
+      {value !== null && <span className="pin" aria-hidden="true"><i /></span>}
     </div>
   );
 }
@@ -121,14 +121,14 @@ interface Notched { steps: readonly number[]; value: number | null; goal: number
 
 /** Ce que partagent le râtelier et le cadran : le poids en grand à droite des reps, et un objet qu'on fait glisser de côté dessous. */
 function useNotched({ steps, value, onChange, onType }: Notched) {
-  const near = nearestStep(steps, value ?? steps[Math.min(3, steps.length - 1)]!)!;
+  const near = nearestStep(steps, value ?? steps[0]!)!;
   const index = steps.indexOf(near);
   const pick = (i: number): void => onChange(steps[i]!);
   const { shift, dragging, handlers } = useDrag(index, steps.length, pick, 'clientX');
-  const shown = value ?? near;
+  const shown = value === null ? '–' : dec(value); // rien n'est choisi tant qu'on n'a pas touché
   const total = (
-    <div className="total-kg" role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={shown} aria-valuemin={steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(index, steps.length, pick)(e))} onClick={onType}>
-      <b className={dec(shown).length > 3 ? 'long' : ''}>{dec(shown)}</b><small>{t('kg')}</small>
+    <div className="total-kg" role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
+      <b className={shown.length > 3 ? 'long' : ''}>{shown}</b><small>{t('kg')}</small>
     </div>
   );
   const around = steps.map((kg, i) => ({ kg, i, d: i - index })).filter((s) => Math.abs(s.d) <= 4);
@@ -152,7 +152,7 @@ export function RackWheel(p: Notched) {
         <span className="rail" aria-hidden="true" />
         <div className="reel">
           {around.filter((s) => Math.abs(s.d) <= 2).map(({ kg, i, d }) => (
-            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`dumbbell${d === 0 ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `translateX(calc(-50% + ${(d - turn) * RACK}px))` }} onClick={d === 0 ? p.onType : tap(i)}>
+            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`dumbbell${d === 0 && p.value !== null ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `translateX(calc(-50% + ${(d - turn) * RACK}px))` }} onClick={d === 0 && p.value !== null ? p.onType : tap(i)}>
               <b style={headSize(kg)}>{dec(kg)}</b><i /><b style={headSize(kg)}>{dec(kg)}</b>
             </button>
           ))}
@@ -179,7 +179,7 @@ export function DialWheel(p: Notched) {
         <span className="face" aria-hidden="true" />
         <div className="reel">
           {around.map(({ kg, i, d }) => (
-            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`cran${d === 0 ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `rotate(${(d - turn) * CRAN}deg)` }} onClick={d === 0 ? p.onType : tap(i)}>
+            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`cran${d === 0 && p.value !== null ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `rotate(${(d - turn) * CRAN}deg)` }} onClick={d === 0 && p.value !== null ? p.onType : tap(i)}>
               <svg viewBox="-34 -236 68 24" aria-hidden="true">{i < p.steps.length - 1 && <path className={i < index ? 'on' : ''} d={arc(2.6, CRAN - 2.6, R - 7)} />}</svg>
               <b>{dec(kg)}</b>
             </button>
@@ -225,7 +225,7 @@ export function BarLoader({ total, bar, sled, goal, onChange, onType, onBar }: {
       <div className="tray" role="group" aria-label={t('Add on each side')}>
         {PLATES.map((p) => <button key={p} type="button" onClick={() => add(p)} aria-label={t('Add {0} kg on each side', p)}><b>{dec(p)}</b></button>)}
       </div>
-      <button type="button" className="total-kg" onClick={onType} aria-label={t('Total: {0} kilograms. Type another', kg)}><b className={dec(kg).length > 3 ? 'long' : ''}>{dec(kg)}</b><small>{t('kg')}</small>{goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)}</span>}</button>
+      <button type="button" className="total-kg" onClick={onType} aria-label={total === null ? t('Type the weight') : t('Total: {0} kilograms. Type another', kg)}><b className={dec(kg).length > 3 ? 'long' : ''}>{total === null ? '–' : dec(kg)}</b><small>{t('kg')}</small>{goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)}</span>}</button>
     </div>
   );
 }

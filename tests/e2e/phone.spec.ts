@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importNotebooks } from './helpers';
+import { importNotebooks, noViolation } from './helpers';
 
 /** Un Android courant : 360 px de large, barres du téléphone déduites. */
 test.use({ viewport: { width: 360, height: 727 }, reducedMotion: 'reduce' }); // la 3D ne change pas la mise en page
@@ -31,5 +31,50 @@ test('la séance tient dans l’écran, sans rien qui se chevauche', async ({ pa
     expect(m.log, `${m.name} : « Valider » sort de l'écran`).toBeLessThanOrEqual(727.5);
     expect(m.reps, `${m.name} : « reps » passe sous le poids`).toBeLessThanOrEqual(m.weight);
     expect(m.buttons, `${m.name} : un bouton du haut est coupé`).toBeLessThanOrEqual(m.board);
+  }
+});
+
+test('chercher un exo : la feuille se range au-dessus du clavier, les résultats se voient', async ({ page }) => {
+  // le clavier d'Android recouvre la page et ne réduit que la vue : on rejoue ce qu'il annonce
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, 'visualViewport', { value: view });
+    Object.assign(window, { keyboard: (px: number) => { view.height = innerHeight - px; view.dispatchEvent(new Event('resize')); } });
+  });
+  const keyboard = (px: number) => page.evaluate((n) => (window as unknown as { keyboard: (n: number) => void }).keyboard(n), px);
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /PEKDO/ }).click();
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  const field = page.getByRole('searchbox');
+  await expect(field).toBeFocused();
+  await keyboard(366);
+  await field.fill('Trice');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('.results .list-row').nth(2)).toBeInViewport({ ratio: 1 });
+  expect((await sheet.boundingBox())!.y).toBeLessThanOrEqual(8);
+  expect(await sheet.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(361);
+  expect(await sheet.locator('.results .list-row').nth(2).evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(361);
+  await noViolation(page, 'recherche au-dessus du clavier');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/recherche.png` });
+  await field.press('Enter');
+  await expect(field).not.toBeFocused();
+  await keyboard(0);
+  expect(await sheet.evaluate((e) => e.getBoundingClientRect().bottom)).toBe(727);
+});
+
+test('warm-up : aucun poids proposé, haltères et poulie', async ({ page }) => {
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /PEKDO/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  for (const i of [0, 1]) {
+    await page.locator('.progress button').nth(i).click();
+    await expect(page.locator('.progress button').nth(i)).toHaveClass('cur');
+    await page.locator('.set-chip.warm').click();
+    await expect(page.getByRole('spinbutton', { name: 'Weight in kilograms' })).toHaveAttribute('aria-valuetext', '–');
+    await expect(page.getByRole('button', { name: 'Log 10 reps' })).toBeVisible();
+    await noViolation(page, `warm-up ${i}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/warm-${i}.png` });
   }
 });

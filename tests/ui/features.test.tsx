@@ -77,6 +77,33 @@ describe('la dernière fois, déjà réglée', () => {
     });
     expect(screen.queryByText(/new best/i)).toBeNull(); // refaire pareil n'est pas un record
   });
+  it('trois séries prévues au plus, dégressives non comptées ; la suivante s’ajoute d’un toucher', async () => {
+    const repo = await setup(0);
+    const s = mkSession('ses-long', '2026-03-01', [BENCH, ROW], { playlistId: 'pl-1', endedAt: '2026-03-01T11:00:00.000Z' });
+    const work = (n: number, drop = false) => Array.from({ length: n }, () => mkSet({ reps: 17, weight: 14, drop }));
+    await repo.saveSession({ ...s, exercises: s.exercises.map((e, i) => ({ ...e, sets: i === 0 ? work(6) : [...work(2), ...work(2, true)] })) });
+    await openWorkout(repo);
+    expect(setChips()).toEqual(['Set 1', 'Set 2', 'Set 3']);
+    for (let i = 0; i < 3; i++) await logSet(user, '17', '14');
+    expect(await screen.findByRole('button', { name: 'Next exercise' })).toBeInTheDocument();
+    expect(setChips()).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Set' }));
+    expect(setChips()).toHaveLength(4);
+    await goTo('Seated row');
+    expect(setChips()).toEqual(['Set 1', 'Set 2']);
+  });
+  it('warm-up : ni le poids de la dernière fois, ni un cran choisi d’avance', async () => {
+    await openWorkout(await setup());
+    await goTo('Seated row');
+    await user.click(screen.getByRole('button', { name: 'Warm-up' }));
+    await screen.findByRole('group', { name: 'Warm-up' });
+    const kg = screen.getByRole('spinbutton', { name: 'Weight in kilograms' });
+    expect(kg).toHaveAttribute('aria-valuetext', '–');
+    expect(screen.getByRole('button', { name: 'Log 10 reps' })).toBeInTheDocument();
+    kg.focus();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('button', { name: /^Log 10 × \d/ })).toBeInTheDocument();
+  });
   it('poids changé aujourd’hui : la série suivante part de celui-ci', async () => {
     await openWorkout(await setup());
     await logSet(user, '10', '50');

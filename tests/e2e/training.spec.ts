@@ -39,11 +39,12 @@ for (const theme of ['Light', 'Night']) {
     await noViolation(page, 'séance courte');
     await page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click();
     await expect(page.getByText('Light week: 2 sets instead of 4')).toBeVisible();
-    await page.getByRole('button', { name: /^Warm-up 12 × 20/ }).click();
-    await expect(page.locator('.set-chips').getByRole('button', { name: /^Warm-up: / })).toHaveCount(3);
+    await page.getByRole('button', { name: 'Warm-up', exact: true }).click();
+    await page.getByRole('button', { name: 'Log 10 reps' }).click();
+    await expect(page.locator('.set-chips').getByRole('button', { name: 'Warm-up: 10' })).toBeVisible();
     await noViolation(page, 'séance avec échauffement');
     await page.reload();
-    await expect(page.locator('.set-chips').getByRole('button', { name: /^Warm-up: / })).toHaveCount(3);
+    await expect(page.locator('.set-chips').getByRole('button', { name: 'Warm-up: 10' })).toBeVisible();
 
     for (const at of ['body', 'exercises/lib-bench-press']) {
       await page.goto(`/#/${at}`);
