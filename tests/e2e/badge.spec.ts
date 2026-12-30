@@ -70,6 +70,20 @@ test.describe('badge à faire tourner', () => {
     expect(net.external).toEqual([]);
   });
 
+  test('un ancien badge gardé par le téléphone n’est jamais ressorti, et s’efface', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const old = ['chest', 'back', 'shoulders', 'arms', 'legs'].map((m) => `/badges/${m}.bin`);
+    await page.evaluate(async (names) => {
+      const cache = await caches.open('images-v1');
+      for (const n of names) await cache.put(n, new Response('ancien badge'));
+      await cache.put('/exercises/studio/garde.webp', new Response('autre image'));
+    }, old);
+    await openGrade(page);
+    await expect(page.locator('.spin-badge.ready')).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => page.evaluate(async () => (await (await caches.open('images-v1')).keys()).map((r) => new URL(r.url)).filter((u) => !u.search).map((u) => u.pathname))).toEqual(['/exercises/studio/garde.webp']);
+  });
+
   test('les trois badges d’un palier, puis tout marche encore hors ligne', async ({ page, context }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const net = watchNetwork(page);
@@ -93,7 +107,7 @@ test.describe('badge à faire tourner', () => {
     // un badge ouvert une fois est gardé
     await expect(page.locator('.spin-badge.ready')).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => page.evaluate(async () => {
-      for (const name of await caches.keys()) if ((await (await caches.open(name)).keys()).some((r) => r.url.endsWith('.bin'))) return true;
+      for (const name of await caches.keys()) if ((await (await caches.open(name)).keys()).some((r) => r.url.includes('.bin?v='))) return true;
       return false;
     })).toBe(true);
     await context.setOffline(true);

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -10,7 +12,13 @@ const friends = friendsOrigin(process.env.VITE_FRIENDS_URL ?? FRIENDS_URL);
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org https://images.openfoodfacts.org https://www.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'".replace('googleapis.com;', friends ? `googleapis.com ${friends};` : '$&');
 
+// l'empreinte des badges : elle change leur adresse, et le téléphone oublie les anciens
+const BADGES = new URL('./public/badges/', import.meta.url);
+const badges = createHash('sha256');
+for (const f of readdirSync(BADGES).sort()) badges.update(f).update(readFileSync(new URL(f, BADGES)));
+
 export default defineConfig({
+  define: { __BADGES__: JSON.stringify(badges.digest('hex').slice(0, 10)) },
   // chemins relatifs : l'appli marche à la racine comme dans un sous-dossier (GitHub Pages)
   base: './',
   plugins: [

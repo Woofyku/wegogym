@@ -58,7 +58,7 @@ Règles :
 - Repas : photos carrées arrondies sur deux colonnes, heure puis nom ; quatre cases à cocher en grands boutons.
 - Chiffres tabulaires ; zones tactiles ≥ 40 px ; feuilles basculantes (coins du haut arrondis, poignée) pour tout ce qui se règle.
 - Figures 3D : mannequin en plâtre, machines en gris chaud, muscles qui travaillent dans l'accent, **masque de cheval**, seule touche d'humour de l'appli. Immobiles si le téléphone réduit les animations.
-- **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis. Le disque et le socle sont en fonte noire. Le buste est **posé devant le disque** : ni la tête ni les épaules ne le traversent (`scripts/badges/badge.py`).
+- **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis. Le disque et le socle sont en fonte noire. Le personnage est **posé sur un socle fixé au disque**, en volume, et tient dans l'anneau : rien ne le traverse, rien ne flotte (`scripts/badges/badge.py`).
 - Vocabulaire : interface en français ou en anglais ; noms d'exos en anglais dans les deux.
 - **Aucune ressource externe** à l'exécution : polices et images embarquées, pas de CDN (hors photo d'un produit scanné, copiée sur le téléphone).
 

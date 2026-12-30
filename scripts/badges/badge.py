@@ -80,13 +80,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 PARTS = []
 # les pièces identiques d'un palier à l'autre : rangées une seule fois dans le fichier de l'appli
-SHARED = {'plate', 'ring', 'knurl', 'bar', 'saddle', 'words', 'head', 'mane', 'body', 'muscle', 'grip', 'held', 'caps', *(f'{n}{k}' for n in ('weight', 'clip', 'numeral') for k in range(3))}
+SHARED = {'plate', 'ring', 'knurl', 'bar', 'saddle', 'words', 'head', 'mane', 'body', 'muscle', 'grip', 'held', 'caps', 'console', *(f'{n}{k}' for n in ('weight', 'clip', 'numeral') for k in range(3))}
 
 
 def add(name, verts, faces, mat, on=None, smooth=None, orbit=False, matrix=None):
     """`on` : les marches qui portent la pièce (toutes par défaut) ; `smooth` : angle sous lequel une arête est arrondie ; `matrix` : une pièce posée sur la tête."""
     if matrix is not None:
-        verts = [Vector((v.x, ahead(v.y), v.z)) for v in (matrix @ Vector(v) for v in verts)]
+        verts = [matrix @ Vector(v) for v in verts]
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.validate()
@@ -286,12 +286,12 @@ else:  # un fer à cheval pour la licorne
 # ---------------------------------------------------------------- le buste
 # le mannequin de l'appli, dans la pose qui montre le muscle, avec la tête de cheval par-dessus
 POSES = {
-    #          échelle, place du sternum, corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
-    'chest': dict(k=2.6, at=(0, -.82, .02), turn=0, waist=.98, size=.95, yaw=-38, pitch=4, hold=None),
-    'back': dict(k=2.6, at=(0, -.5, -.2), turn=180, waist=1.0, size=.95, yaw=-112, pitch=2, hold='rod', neck=.5),
-    'shoulders': dict(k=2.3, at=(0, -.82, .1), turn=0, waist=.98, size=.88, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
-    'arms': dict(k=2.75, at=(0, -.88, -.2), turn=0, waist=1.06, size=.98, yaw=-38, pitch=4, hold='dumbbells'),
-    'legs': dict(k=1.92, at=(-.02, -1.02, .36), turn=-12, waist=None, size=.8, yaw=-30, pitch=4, hold='bar'),
+    #          échelle, place du sternum (la profondeur se calcule), corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
+    'chest': dict(k=2.2, at=(0, 0, -.09), turn=0, waist=1.02, size=.8, yaw=-38, pitch=4, hold=None),
+    'back': dict(k=2.0, at=(0, 0, -.1), turn=180, waist=1.0, size=.74, yaw=-112, pitch=2, hold='rod', neck=.5),
+    'shoulders': dict(k=1.72, at=(0, 0, .17), turn=0, waist=1.0, size=.7, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
+    'arms': dict(k=1.82, at=(0, 0, -.12), turn=0, waist=1.02, size=.72, yaw=-38, pitch=4, hold='dumbbells'),
+    'legs': dict(k=1.38, at=(0, 0, .27), turn=-12, waist=None, size=.6, yaw=-30, pitch=4, hold='bar'),
 }
 P = POSES[MUSCLE]
 BODY = json.load(open(f'{OUT}/{MUSCLE}.json'))
@@ -305,15 +305,6 @@ PLACE = T(P['at']) @ R(math.radians(P['turn']), 4, 'Z') @ Matrix.Scale(P['k'], 4
 S = P['size']
 HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
 UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # repère de sculpture (y en haut, z devant) -> Blender
-
-
-# rien du corps ni de la tête n'entre dans le disque ou dans l'anneau : ce qui irait trop loin s'aplatit devant, comme un bas-relief ; de face, rien ne bouge
-WALL, SOFT = -.2, .5
-
-
-def ahead(y):
-    start = WALL - SOFT
-    return y if y < start else WALL - SOFT * math.exp((start - y) / SOFT)
 
 
 def sculpt(name, mat, faces, on=None):
@@ -332,11 +323,6 @@ def sculpt(name, mat, faces, on=None):
         p.use_smooth = False
     o.matrix_world = HEAD @ o.matrix_world
     bpy.ops.object.transform_apply()
-    if name == 'mane':  # les mèches passent devant l'anneau au lieu de le traverser
-        for v in o.data.vertices:
-            v.co.y -= .2 * min(1, max(0, (v.co.x - .75) / .35))
-    for v in o.data.vertices:
-        v.co.y = ahead(v.co.y)
     return keep(o, mat, on)
 
 
@@ -357,8 +343,10 @@ def statue():
     else:
         lit = (mid[:, 1] < 1.02) & (arm < .5)
     keep_ = mid[:, 1] < 1.56
+    if P['waist']:  # assis, les cuisses remontent au-dessus de la taille
+        keep_ &= (mid[:, 1] > P['waist'] - .05) | (arm > .5)
     bm = bmesh.new()
-    vs = [bm.verts.new((v.x, ahead(v.y), v.z)) for v in (PLACE @ Vector(p) for p in BONES.tolist())]
+    vs = [bm.verts.new(PLACE @ Vector(p)) for p in BONES.tolist()]
     tag, reach = bm.faces.layers.int.new('lit'), bm.faces.layers.int.new('arm')
     for t, k, g, a in zip(tri.tolist(), keep_, lit, arm > .5):
         if k and len(set(t)) == 3:
@@ -584,8 +572,7 @@ if TIER == 3:
     wings([(5, -8, 12, 1.62, .13, .03)], [metal])
     wings([(8, -26, 12.5, 2.1, .16, .07), (7, -22, 12.5, 1.84, .14, -.02)], [metal, mane], on=second)
     shine = material('halo', 'FFC83D', .3, .2, glow=.75)
-    c = HEAD @ UP @ Vector((0, 1.42, -.02))
-    c.y = min(c.y, WALL - .4)  # devant l'anneau du badge, lui aussi
+    c = HEAD @ UP @ Vector((0, 1.34, -.02))
     add('halo', *tube([c + Vector((.36 * math.cos(TAU * i / 40), .36 * math.sin(TAU * i / 40), -.09 * math.cos(TAU * i / 40))) for i in range(40)], .035, 10, loop=True), shine, on=third, smooth=60)
 
 if TIER == 4:
@@ -613,6 +600,44 @@ def world(o):
     me.vertices.foreach_get('co', a)
     m = np.array(o.matrix_world)
     return a.reshape(n, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+# le buste avance juste assez pour ne rien toucher du disque, puis se pose sur un socle fixé au disque
+FACE, RIM_FACE, EDGE = -.06, -RIM, 1.26  # le fond du disque, le devant de l'anneau, son bord
+PERSON = ('body', 'muscle', 'head', 'mane', 'grip', 'held', 'caps')
+person = [q for q in PARTS if q['name'] in PERSON or q['name'] in ('bridle', 'buckles', 'armor', 'crown', 'stones', 'halo') or q['name'].startswith('horn')]
+
+
+def slide(parts, dy):
+    for q in parts:
+        q['o'].data.transform(T((0, dy, 0)))
+
+
+def console(half, front, top, profile):
+    """Un socle en demi-lune qui sort du disque : profil (taille, hauteur)."""
+    n = 28
+    shape = [(-1, 0)] + [(-math.cos(math.pi * i / n) if 0 < i < n else (-1 if i == 0 else 1), .45 + .55 * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(1, 0)]
+    v = [(x * half * k, FACE + .02 - y * k * (FACE - front), top + z) for k, z in profile for x, y in shape]
+    m = len(shape)
+    f = [(a * m + i, a * m + (i + 1) % m, (a + 1) * m + (i + 1) % m, (a + 1) * m + i) for a in range(len(profile) - 1) for i in range(m)]
+    return v, f + [tuple(range(m)), tuple((len(profile) - 1) * m + i for i in range(m))]
+
+
+solid = np.concatenate([world(q['o']) for q in person if q['name'] in PERSON])
+inside = np.hypot(solid[:, 0], solid[:, 2]) < .93
+STEP = float(min((FACE - .05 - solid[inside, 1]).min(), (RIM_FACE - .07 - solid[~inside, 1]).min()))
+slide(person, STEP)
+if P['waist']:
+    belt = (np.abs(REST[:, 1] - P['waist']) < .03) & (np.array(BODY['limb']) < .5)
+    foot = np.array([PLACE @ Vector(p) for p in BONES[belt].tolist()]) + (0, STEP, 0)
+    add('console', *console(np.abs(foot[:, 0]).max() + .07, foot[:, 1].min() - .07, float((PLACE @ Vector(near(0, P['waist'], .1))).z) + .012, [(.96, 0), (1, -.025), (1, -.09), (.93, -.115), (.86, -.15), (.5, -.27), (.16, -.33)]), trim, smooth=30)
+else:  # les pieds sur une marche
+    foot = np.concatenate([world(q['o']) for q in PARTS if q['name'] == 'muscle'])
+    foot = foot[foot[:, 2] < foot[:, 2].min() + .05]
+    add('console', *console(np.abs(foot[:, 0]).max() + .12, foot[:, 1].min() - .08, float(foot[:, 2].min()) + .012, [(.97, 0), (1, -.025), (1, -.09), (.94, -.115), (.9, -.15), (.55, -.24)]), trim, smooth=30)
+# le badge tourne autour de son milieu, pas autour du disque
+MIDDLE = -(min(world(q['o'])[:, 1].min() for q in PARTS if q['name'] in PERSON) + RIM) / 2 * .8
+slide([q for q in PARTS if not q['orbit']], MIDDLE)
 
 
 def frame(step):
@@ -754,18 +779,20 @@ def shoot(name):
 
 
 def check():
-    """Rien de la tête, ni de ce qu'elle porte ou de ce que tiennent les mains, ne traverse le disque ou l'anneau, ni ne dépasse derrière."""
-    front = [q for q in PARTS if q['name'] in ('held', 'caps', 'head', 'mane', 'bridle', 'buckles', 'armor', 'crown', 'stones', 'halo') or q['name'].startswith('horn')]
-    solid = lambda q: BVHTree.FromPolygons([tuple(v) for v in world(q['o'])], [tuple(f.vertices) for f in q['o'].data.polygons])
-    walls = [solid(q) for q in PARTS if q['name'] in ('plate', 'ring')]
+    """Rien du personnage ne touche le disque ou l'anneau, ne passe derrière, ni ne dépasse du bord : ni de face, ni de dos."""
+    tree = lambda q: BVHTree.FromPolygons([tuple(v) for v in world(q['o'])], [tuple(f.vertices) for f in q['o'].data.polygons])
+    walls = [tree(q) for q in PARTS if q['name'] in ('plate', 'ring', 'knurl')]
     bad = []
-    for q in front:
+    for q in person:
         p = world(q['o'])
-        behind = int(((p[:, 1] > .06) & (np.hypot(p[:, 0], p[:, 2]) < 1.26)).sum())
-        cross = sum(len(w.overlap(solid(q))) for w in walls)
-        if behind or cross:
-            bad.append(f"{q['name']} : {cross} faces dans le disque, {behind} points derrière")
-    print('CHECK', NAME, len(front), 'pièces', '; '.join(bad) or 'ok')
+        cross = sum(len(w.overlap(tree(q))) for w in walls)
+        behind = int((p[:, 1] > MIDDLE + FACE).sum())
+        r = np.hypot(p[:, 0], p[:, 2]) * EYE / (EYE + p[:, 1] - MIDDLE)
+        over = 0 if q['name'].startswith('horn') or q['name'] in ('halo', 'crown', 'stones') else float(r.max()) - EDGE
+        print(f"  {q['name']} : {r.max():.2f} du centre, {int(((r > EDGE)).sum())} points hors de l'anneau, haut {p[:, 2].max():.2f} bas {p[:, 2].min():.2f}")
+        if cross or behind or over > 0:
+            bad.append(f"{q['name']} : {cross} faces dans le disque, {behind} points derrière, dépasse de {max(0, over):.2f}")
+    print('CHECK', NAME, len(person), 'pièces', '; '.join(bad) or 'ok')
     if bad:
         sys.exit(1)
 

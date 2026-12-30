@@ -61,7 +61,11 @@ describe('analyse statique du code source', () => {
 
   it('les badges 3D ne lisent que les fichiers de l’appli', () => {
     const code = readFileSync(join(SRC, 'badge', 'file.ts'), 'utf8');
-    expect(code.match(/\bfetch\s*\([^)]*\)/g)).toEqual(['fetch(`${import.meta.env.BASE_URL}badges/${muscle}.bin`)']);
+    expect(code.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(code).toContain('fetch(badgeModel(muscle))');
+    const places = readFileSync(join(SRC, 'badge', 'url.ts'), 'utf8').match(/=> `[^`]*`/g)!;
+    expect(places).toHaveLength(2);
+    for (const p of places) expect(p.startsWith('=> `${import.meta.env.BASE_URL}badges/')).toBe(true);
   });
 
   it('aucune URL externe codée en dur dans le code applicatif', () => {

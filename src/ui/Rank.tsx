@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { useMemo } from 'react';
 import { gradeAt, LAST_STEP, muscleOf, muscleRanks, muscleSteps, progressOf, rank, RANK_MUSCLE_LABEL, RANK_MUSCLES, rankUps, stepOf, TIER_LABEL, type ExerciseGrade, type Rank, type RankMuscle, type RankUps } from '../domain/rank';
+import { badgeLarge, badgeSmall } from '../badge/url';
 import { formatWeight } from '../domain/format';
 import type { Session } from '../domain/types';
 import { Icon } from './icons';
@@ -17,16 +18,14 @@ export function gradeName(step: number): string {
 
 export const muscleName = (m: RankMuscle): string => t(`${RANK_MUSCLE_LABEL[m]}|muscle`);
 
-const badge = (muscle: RankMuscle, step: number, side: number): string => `${import.meta.env.BASE_URL}badges/${muscle}-${step}-${side}.webp`;
-
 /** Le grade d'un muscle en image : le cheval de métal, dans la pose qui montre ce muscle ; la corne grandit à chaque palier, un disque s'ajoute sur la barre à chaque division (scripts/build-badges.mjs). Toujours à côté du nom. Sans grade, un rond vide. */
 export function RankBadge({ muscle, step, size }: { muscle: RankMuscle; step: number | null; size: number }) {
   if (step === null) return <span className="rank-badge none" style={{ width: size, height: size }} aria-hidden="true" />;
-  return <img className="rank-badge" src={badge(muscle, step, 512)} srcSet={`${badge(muscle, step, 176)} 176w, ${badge(muscle, step, 512)} 512w`} sizes={`${size}px`} width={size} height={size} alt="" draggable={false} onError={(e) => {
+  return <img className="rank-badge" src={badgeLarge(muscle, step)} srcSet={`${badgeSmall(muscle, step)} 176w, ${badgeLarge(muscle, step)} 512w`} sizes={`${size}px`} width={size} height={size} alt="" draggable={false} onError={(e) => {
     // hors ligne, le grand format n'est là que s'il a déjà été vu ; le petit l'est toujours
     if (!e.currentTarget.srcset) return;
     e.currentTarget.srcset = '';
-    e.currentTarget.src = badge(muscle, step, 176);
+    e.currentTarget.src = badgeSmall(muscle, step);
   }} />;
 }
 
