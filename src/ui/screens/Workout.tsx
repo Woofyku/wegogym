@@ -4,16 +4,21 @@ import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
-import { HOME_GYM, dialOf, gymOf, loadOf, sameEverywhere, usedWeights, type Gym } from '../../domain/gyms';
+import { HOME_GYM, dialOf, gymById, gymOf, loadOf, sameEverywhere, usedWeights, viewFrom, type Gym } from '../../domain/gyms';
 import { upTo } from '../../domain/insights';
 import { compareSessions, lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
   addExercise,
   addTypedSet,
+  afterCurrent,
+  blankSets,
+  correctExercise,
   currentExercise,
+  editedSession,
   finishSession,
   goToExercise,
+  moveSessionTo,
   removeExercise,
   removeSet,
   setExerciseNextTime,
@@ -40,25 +45,32 @@ import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
-import { longDay, nowISO } from '../lib/time';
+import { longDay, nowISO, todayISO } from '../lib/time';
 
 type Result = { ok: true; session: Session } | { ok: false; error: string };
 
-export function Workout({ id }: { id: string }) {
+/** `editing` : une séance finie qu'on corrige. Chaque changement est enregistré aussitôt, sauf les cases encore vides. */
+export function Workout({ id, editing = false }: { id: string; editing?: boolean }) {
   const store = useStore();
   const { data, commitSession, toast, repo, reload } = store;
-  const session = data.sessions.find((s) => s.id === id);
+  const saved = data.sessions.find((s) => s.id === id);
+  const [draft, setDraft] = useState<Session | null>(null);
+  const kept = useRef<Set<SetEntry>>(new Set());
+  const session = useMemo(() => (editing && saved ? (draft ?? { ...saved, position: 0 }) : saved), [editing, saved, draft]);
+  // une séance passée se lit avec les machines de sa salle, pas de celle d'aujourd'hui
+  const there = editing && session ? (gymById(data.settings.gyms, gymOf(session)) ?? store.gym) : store.gym;
+  const local = useMemo(() => (there === store.gym ? store.local : viewFrom(there, data.exercises, store.history)), [there, store.gym, store.local, data.exercises, store.history]);
   // tout ce qui compare des charges regarde la salle de la séance
-  const history = useMemo(() => (session ? upTo(store.local.sessions, session) : store.local.sessions), [store.local.sessions, session]);
-  const [sheet, setSheet] = useState<null | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel'>(null);
+  const history = useMemo(() => (session ? upTo(local.sessions, session).filter((s) => s.id !== session.id) : local.sessions), [local.sessions, session]);
+  const [sheet, setSheet] = useState<null | 'note' | 'or' | 'setup' | 'finish' | 'list' | 'picker' | 'cancel' | 'date'>(null);
   const [record, setRecord] = useState<LiveRecord | null>(null);
-  const byId = useMemo(() => new Map(store.local.exercises.map((e) => [e.id, e])), [store.local.exercises]);
+  const byId = useMemo(() => new Map(local.exercises.map((e) => [e.id, e])), [local.exercises]);
 
   useEffect(() => {
-    if (session && session.endedAt !== null) go('history', session.id);
-  }, [session]);
+    if (!editing && session && session.endedAt !== null) go('history', session.id);
+  }, [session, editing]);
 
-  if (!session) {
+  if (!session || !saved || (editing && saved.endedAt === null && saved.source === 'app')) {
     return (
       <div className="screen no-nav">
         <h1 className="page-title">{t('Workout not found')}</h1>
@@ -75,8 +87,28 @@ export function Workout({ id }: { id: string }) {
       toast(r.error, true);
       return false;
     }
-    await commitSession(r.session);
+    if (!editing) {
+      await commitSession(r.session);
+      return true;
+    }
+    if (!draft) kept.current = blankSets(session);
+    const e = editedSession(saved, r.session, nowISO(), kept.current);
+    if (!e.ok) {
+      toast(e.error, true);
+      return false;
+    }
+    setDraft(r.session);
+    // passer d'un exo à l'autre n'est pas une correction
+    const changed = JSON.stringify([e.session.exercises, e.session.date, e.session.gym]) !== JSON.stringify([saved.exercises, saved.date, saved.gym]);
+    if (changed) await commitSession(e.session);
     return true;
+  };
+
+  const leave = () => back(['history', session.id]);
+  const add = async (e: Exercise) => {
+    const at = afterCurrent(session);
+    const r = addExercise(session, e.id, { at, setup: byId.get(e.id)?.defaultSetup ?? null });
+    if (await apply(r.ok ? goToExercise(r.session, at) : r)) setSheet(null);
   };
 
   const goTo = (i: number) => void apply(goToExercise(session, i));
@@ -97,7 +129,7 @@ export function Workout({ id }: { id: string }) {
         <button type="button" className="btn primary big" onClick={() => setSheet('picker')}>{t('Add an exercise')}</button>
         <button type="button" className="btn big ghost danger" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>
         {sheet === 'cancel' && <CancelWorkout session={session} onClose={() => setSheet(null)} onDone={() => go()} />}
-        {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={async (e) => { if (await apply(addExercise(session, e.id, { setup: byId.get(e.id)?.defaultSetup ?? null }))) setSheet(null); }} />}
+        {sheet === 'picker' && <ExercisePicker title={t('Add an exercise')} onClose={() => setSheet(null)} onPick={add} />}
       </div>
     );
   }
@@ -106,7 +138,7 @@ export function Workout({ id }: { id: string }) {
   if (!ex || !raw) return <div className="screen no-nav"><p className="error">{t('Unknown exercise.')}</p></div>;
 
   const here = lastHeavySets(history, ex.id, 3);
-  const last = here ?? lastHeavySets(upTo(store.history, session), ex.id, 3);
+  const last = here ?? lastHeavySets(upTo(store.history, session).filter((s) => s.id !== session.id), ex.id, 3);
   const doneCount = (e: SessionExercise): number => e.sets.filter((x) => !isBlank(x)).length;
   const slot = data.playlists.find((p) => p.id === session.playlistId)?.slots.find((s) => s.id === se.slotId);
   const stored = slot ? slotReference(slot, ex.id) : null;
@@ -119,24 +151,28 @@ export function Workout({ id }: { id: string }) {
     <div className="session">
       <Studio ex={ex}>
         <div className="over">
-          <button type="button" className="icon-btn" aria-label={t('Back to home')} onClick={() => back([''])}><Icon name="back" /></button>
+          <button type="button" className="icon-btn" aria-label={editing ? t('Back') : t('Back to home')} onClick={editing ? leave : () => back([''])}><Icon name="back" /></button>
           <span className="spring" />
           <button type="button" className="icon-btn" aria-label={t('Replace')} onClick={() => setSheet('or')}><Icon name="swap" /></button>
           <button type="button" className={`icon-btn${se.nextTime ? ' marked' : ''}`} aria-label={t('Note')} onClick={() => setSheet('note')}><Icon name="note" /></button>
           {!se.setup && <button type="button" className="icon-btn" aria-label={t('Setup')} onClick={() => setSheet('setup')}><Icon name="sliders" /></button>}
-          <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>
+          {editing ? <button type="button" className="btn" onClick={leave}>{t('Done')}</button> : <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>}
         </div>
         <div className="under">
-          <RestBar />
-          {session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
+          {!editing && <RestBar />}
+          {editing && session.date && <button type="button" className="when" aria-label={t('Date: {0}. Change', longDay(session.date))} onClick={() => setSheet('date')}>{longDay(session.date)} <Icon name="pencil" size={16} /></button>}
+          {!editing && session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
         </div>
       </Studio>
 
       <div className="board">
+        <div className="progress-row">
         <div className="progress" role="tablist" aria-label={t('Exercises')}>
           {session.exercises.map((e, i) => (
             <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={t('Exercise {0}: {1}', i + 1, byId.get(e.exerciseId)?.name ?? '')} className={i === index ? 'cur' : doneCount(e) > 0 ? 'done' : ''} onClick={() => goTo(i)} />
           ))}
+        </div>
+        <button type="button" className="add-ex" aria-label={t('Add an exercise')} onClick={() => setSheet('picker')}><Icon name="plus" size={20} /></button>
         </div>
         <div className="title-row">
           <h1><a href={href('exercises', ex.id)}>{ex.name}</a></h1>
@@ -146,20 +182,21 @@ export function Workout({ id }: { id: string }) {
           {last && last.sets.length > 0 ? (
             <div className="last" aria-label={t('Last time')}><span>{away ? gymName(data.settings.gyms.list, away) : t('Last')}</span>{last.sets.map((s, i) => <RepsWeight key={i} s={s} />)}</div>
           ) : <span />}
-          <GymMenu />
+          {editing ? <GymMenu of={there} onPick={(g) => void apply({ ok: true, session: { ...session, gym: g } })} /> : <GymMenu />}
         </div>
         {reference && <div className="last ref" aria-label={t('Reference')}><span>{t('Ref')}</span><ReferenceLine reference={reference} /></div>}
         {se.setup && <button type="button" className="setup-line" onClick={() => setSheet('setup')} aria-label={t('Machine setup: {0}. Edit', se.setup)}><Icon name="sliders" size={18} />{se.setup}</button>}
-        {se.nextTime && (
+        {!editing && se.nextTime && (
           <div className="nudge" role="note">
             <Icon name="note" size={18} />
             <span style={{ flex: 1 }}>{se.nextTime}</span>
             <button type="button" className="link" style={{ color: 'inherit' }} onClick={() => void apply(setExerciseNextTime(session, index, ''))}>{t('Got it')}</button>
           </div>
         )}
-        <LightWeekNote exerciseId={ex.id} date={session.date} />
+        {!editing && <LightWeekNote exerciseId={ex.id} date={session.date} />}
 
         <Sets
+          editing={editing}
           key={`${session.id}-${index}-${ex.id}`}
           session={session}
           index={index}
@@ -168,7 +205,7 @@ export function Workout({ id }: { id: string }) {
           history={history}
           apply={apply}
           onRecord={setRecord}
-          next={index === n - 1 ? { label: t('Finish workout'), go: () => setSheet('finish') } : { label: t('Next exercise'), go: () => goTo(index + 1) }}
+          next={index === n - 1 ? editing ? { label: t('Done'), go: leave } : { label: t('Finish workout'), go: () => setSheet('finish') } : { label: t('Next exercise'), go: () => goTo(index + 1) }}
         />
       </div>
 
@@ -184,7 +221,7 @@ export function Workout({ id }: { id: string }) {
             if (!clean.ok) return toast(clean.error, true);
             if (await apply(setExerciseSetup(session, index, clean.exercise.defaultSetup))) {
               // ailleurs, le réglage se retrouve dans la dernière séance faite là-bas : celui de la première salle ne bouge pas
-              if (store.gym.id === HOME_GYM || sameEverywhere(raw)) {
+              if (!editing && (store.gym.id === HOME_GYM || sameEverywhere(raw))) {
                 await repo.upsertExercise(clean.exercise);
                 await reload();
               }
@@ -193,16 +230,22 @@ export function Workout({ id }: { id: string }) {
           }}
         />
       )}
-      {sheet === 'or' && <OrSheet session={session} index={index} onClose={() => setSheet(null)} apply={apply} />}
+      {sheet === 'date' && <DateSheet initial={session.date ?? todayISO()} onClose={() => setSheet(null)} onSave={async (d) => { if (await apply(moveSessionTo(session, d, todayISO()))) setSheet(null); }} />}
+      {sheet === 'or' && editing && (
+        <ExercisePicker
+          title={t('Replace {0}', ex.name)}
+          exclude={session.exercises.map((e) => e.exerciseId)}
+          onClose={() => setSheet(null)}
+          onPick={async (e) => { if (await apply(correctExercise(session, index, e.id, byId.get(e.id)?.defaultSetup ?? null))) setSheet(null); }}
+        />
+      )}
+      {sheet === 'or' && !editing && <OrSheet session={session} index={index} onClose={() => setSheet(null)} apply={apply} />}
       {sheet === 'picker' && (
         <ExercisePicker
           title={t('Add an exercise')}
           exclude={session.exercises.flatMap((e) => [e.exerciseId, ...e.options])}
           onClose={() => setSheet(null)}
-          onPick={async (e) => {
-            const r = addExercise(session, e.id, { setup: byId.get(e.id)?.defaultSetup ?? null });
-            if (await apply(r.ok ? goToExercise(r.session, session.exercises.length) : r)) setSheet(null);
-          }}
+          onPick={add}
         />
       )}
       {sheet === 'list' && (
@@ -250,7 +293,7 @@ function setNames(sets: readonly SetEntry[]): { mark: string; name: string }[] {
   });
 }
 
-function Sets({ session, index, ex, se, history, apply, onRecord, next }: { session: Session; index: number; ex: Exercise; se: SessionExercise; history: Session[]; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void; next: { label: string; go: () => void } }) {
+function Sets({ editing, session, index, ex, se, history, apply, onRecord, next }: { editing: boolean; session: Session; index: number; ex: Exercise; se: SessionExercise; history: Session[]; apply: (r: Result) => Promise<boolean>; onRecord: (r: LiveRecord) => void; next: { label: string; go: () => void } }) {
   const { data, gym, history: everywhere } = useStore();
   const [picked, setPicked] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -280,6 +323,7 @@ function Sets({ session, index, ex, se, history, apply, onRecord, next }: { sess
     const r = base.ok ? updateSet(base.session, index, i, patch) : base;
     if (!(await apply(r)) || !r.ok) return;
     setPicked(null);
+    if (editing) return; // ni repos ni fête sur une séance passée
     if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null && session.startedAt !== null) startRest(data.settings.restSeconds);
     const best = liveRecord(history, r.session, index, i);
     if (best) onRecord(best);
@@ -469,6 +513,16 @@ function AddSetSheet({ onClose, onPick, remove }: { onClose: () => void; onPick:
         <button type="button" className="opt" onClick={() => onPick('work')}><b>#</b> {t('Work set')}</button>
       </div>
       {remove && <button type="button" className="btn big ghost danger" onClick={remove.go}>{t('Delete {0}', remove.name)}</button>}
+    </Sheet>
+  );
+}
+
+function DateSheet({ initial, onClose, onSave }: { initial: string; onClose: () => void; onSave: (d: string) => void }) {
+  const [date, setDate] = useState(initial);
+  return (
+    <Sheet title={t('Date')} onClose={onClose}>
+      <input className="input" type="date" aria-label={t('Date')} value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
+      <button type="button" className="btn primary big" onClick={() => onSave(date)}>{t('Save')}</button>
     </Sheet>
   );
 }

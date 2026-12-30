@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importNotebooks, noViolation } from './helpers';
+import { importNotebooks, noViolation, setChip, typeSet } from './helpers';
 
 /** Un Android courant : 360 px de large, barres du téléphone déduites. */
 test.use({ viewport: { width: 360, height: 727 }, reducedMotion: 'reduce' }); // la 3D ne change pas la mise en page
@@ -77,4 +77,35 @@ test('warm-up : aucun poids proposé, haltères et poulie', async ({ page }) => 
     await noViolation(page, `warm-up ${i}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/warm-${i}.png` });
   }
+});
+
+test('ajouter un exo en pleine séance, puis corriger la séance une fois finie', async ({ page }) => {
+  test.setTimeout(90_000);
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /BACK \/ TRICEPS/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  await page.getByRole('button', { name: 'Add an exercise', exact: true }).click();
+  await page.getByRole('searchbox').fill('zottman');
+  await page.getByRole('dialog').getByRole('button', { name: /^Zottman curl/ }).click();
+  await expect(page.getByRole('heading', { name: 'Zottman curl' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Exercise 2 of/ })).toBeVisible();
+  await typeSet(page, '10', '12');
+  await page.getByRole('button', { name: /^Log 10/ }).click();
+  await expect(setChip(page, 'Set 1: 10 × 12')).toBeVisible();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish workout' }).click();
+
+  await page.getByRole('link', { name: 'Edit workout' }).click();
+  await expect(page.locator('.board')).toBeVisible();
+  await noViolation(page, 'corriger une séance');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await setChip(page, 'Set 1: 10 × 12').click();
+  await typeSet(page, '10', '14');
+  await page.getByRole('button', { name: /^Save 10/ }).click();
+  await expect(setChip(page, 'Set 1: 10 × 14')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).first().click();
+  await expect(page.locator('.done-sets')).toContainText('14');
+  await page.reload();
+  await expect(page.locator('.done-sets')).toContainText('14');
 });

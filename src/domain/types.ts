@@ -341,6 +341,8 @@ export interface Session {
   /** Horodatages ISO (null pour l'historique importé). endedAt null = séance en cours. */
   startedAt: string | null;
   endedAt: string | null;
+  /** Corrigée après coup : à sauvegarder de nouveau. */
+  editedAt?: string;
   /** Séance en cours : index de l'exo affiché, pour reprendre au même endroit. Retiré à la fin. */
   position?: number;
   /** Faite à plusieurs : les autres. Absent = seul. */

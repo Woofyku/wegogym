@@ -401,6 +401,55 @@ export function finishSession(s: Session, now: string): SessionResult {
   return done({ ...rest, exercises, endedAt: now });
 }
 
+/* ---------------------------------------------------- corriger une séance finie */
+
+/** Où glisser un exo de plus : juste après celui qu'on fait, sans couper un superset. */
+export function afterCurrent(s: Session): number {
+  if (s.exercises.length === 0) return 0;
+  let at = currentExercise(s) + 1;
+  while (s.exercises[at]?.supersetWithPrevious) at++;
+  return at;
+}
+
+/** Ce n'était pas le bon exo : les séries notées passent sur `to`. */
+export function correctExercise(s: Session, index: number, to: string, setup: string | null = null): SessionResult {
+  if (!inRange(s, index)) return fail('Exercise not found.');
+  const cur = s.exercises[index]!;
+  if (!to || to === cur.exerciseId) return fail('Unknown exercise.');
+  if (s.exercises.some((e) => e.exerciseId === to)) return fail('This exercise is already in the workout.');
+  return done(replaceAt(s, index, { ...cur, exerciseId: to, setup, options: cur.options.filter((id) => id !== to) }));
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Change le jour d'une séance ; ses heures suivent, la durée ne bouge pas. */
+export function moveSessionTo(s: Session, date: string, today: string): SessionResult {
+  if (!DAY.test(date) || date > today || !Number.isFinite(Date.parse(date))) return fail('Enter a real date.');
+  if (s.date === null) return fail('Enter a real date.');
+  const shift = Date.parse(date) - Date.parse(s.date);
+  const later = (x: string): string => new Date(Date.parse(x) + shift).toISOString();
+  return done({ ...s, date, ...(s.startedAt !== null && s.endedAt !== null && { startedAt: later(s.startedAt), endedAt: later(s.endedAt) }) });
+}
+
+/** Les séries sans chiffres d'une séance. */
+export const blankSets = (s: Session): Set<SetEntry> => new Set(s.exercises.flatMap((e) => e.sets.filter(isBlankSet)));
+
+/**
+ * Ce qu'on enregistre d'une séance finie en train d'être corrigée : les cases encore vides n'y entrent pas.
+ * `keep` : les séries sans chiffres d'un carnet importé (« drop set » noté seul), déjà là à l'ouverture.
+ * `saved` est la version du moment : ce qui a pu y changer entre-temps (les amis présents) est gardé.
+ */
+export function editedSession(saved: Session, draft: Session, now: string, keep: ReadonlySet<SetEntry> = new Set()): SessionResult {
+  // un carnet importé a parfois un exo sans série chiffrée : ce qui y est écrit reste
+  const empty = new Set(saved.exercises.filter((e) => e.sets.every(isBlankSet)).map((e) => e.exerciseId));
+  const exercises = draft.exercises
+    .map((e) => ({ ...e, sets: e.sets.filter((x) => !isBlankSet(x) || keep.has(x)) }))
+    .filter((e) => e.sets.length > 0 || e.notes.length > 0 || empty.has(e.exerciseId));
+  if (!exercises.some((e) => e.sets.length > 0)) return fail('Keep at least one set, or delete the workout.');
+  if (exercises[0]!.supersetWithPrevious) exercises[0] = { ...exercises[0]!, supersetWithPrevious: false };
+  return done({ ...saved, exercises, date: draft.date, startedAt: draft.startedAt, endedAt: draft.endedAt, ...(draft.gym && { gym: draft.gym }), editedAt: now });
+}
+
 /** Durée en minutes (arrondie), null si séance importée ou en cours. */
 export function sessionDurationMin(s: Pick<Session, 'startedAt' | 'endedAt'>): number | null {
   if (!s.startedAt || !s.endedAt) return null;

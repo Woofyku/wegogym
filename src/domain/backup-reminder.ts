@@ -15,9 +15,12 @@ export const SNOOZE_DAYS = 7;
 
 const day = (iso: string): string => iso.slice(0, 10);
 
-/** Séances faites dans l'appli depuis la dernière sauvegarde (les carnets embarqués ne risquent rien). */
+/** Séances faites dans l'appli, ou corrigées, depuis la dernière sauvegarde (les carnets embarqués ne risquent rien). */
 export const unsavedWorkouts = (sessions: readonly Session[], lastAt: string | null): number =>
-  sessions.filter((s) => s.source === 'app' && s.endedAt !== null && (lastAt === null || s.endedAt > lastAt)).length;
+  sessions.filter((s) => {
+    const at = s.editedAt ?? (s.source === 'app' ? s.endedAt : null);
+    return at !== null && (lastAt === null || at > lastAt);
+  }).length;
 
 /** Repas notés depuis la dernière sauvegarde (date et heure du téléphone). */
 export const unsavedMeals = (meals: readonly Meal[], lastAt: string | null): number =>

@@ -51,7 +51,8 @@ export function App() {
       screen = b ? <ExerciseDetail id={b} /> : <Exercises />;
       break;
     case 'history':
-      screen = b ? <SessionDetail id={b} /> : <History />;
+      screen = b ? (path[2] === 'edit' ? <Workout key={b} id={b} editing /> : <SessionDetail id={b} />) : <History />;
+      if (path[2] === 'edit') nav = null;
       break;
     case 'workout':
       screen = b ? <Workout id={b} /> : <Home />;

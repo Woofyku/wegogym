@@ -17,9 +17,9 @@ import { RACE_KM } from '../domain/race-goal';
 import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
-/** v15 : salles. v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 15 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+/** v16 : séances corrigées après coup. v15 : salles. v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
+export const BACKUP_VERSION = 16 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -216,6 +216,8 @@ export const SessionSchema = z
     nextTime: text(500).nullable(),
     startedAt: text(40).nullable(),
     endedAt: text(40).nullable(),
+    /** Absent avant la v16, et d'une séance jamais corrigée. */
+    editedAt: text(40).optional(),
     position: z.number().int().min(0).max(100).optional(),
     /** Absent avant la v12, et d'une séance faite seul. */
     partners: z.array(z.object({ name: personName, friendId: id.optional(), volume: kilos.nullable(), workout: sharedWorkout(LOG_LIFTS).optional() }).strict()).min(1).max(PARTNERS_MAX).optional(),

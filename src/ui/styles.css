@@ -309,6 +309,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .studio .over > *, .studio .side > *, .studio .under > * { pointer-events: auto; }
 .icon-btn.marked::after { content: ''; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px var(--card); }
 .studio .when { padding: 6px 12px; border-radius: 10px; background: var(--card); font-size: 14px; font-weight: 500; }
+.studio button.when { position: relative; display: flex; align-items: center; gap: 8px; border: 0; color: var(--ink); }
+.studio button.when::after { content: ''; position: absolute; inset: -8px 0; }
 .studio .tags svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .studio .tags { pointer-events: none; }
 .studio .tags line { stroke: var(--ink); stroke-width: 1.5; }
@@ -373,7 +375,9 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .session { min-height: 100dvh; display: flex; flex-direction: column; }
 .session .studio .lens { top: calc((100cqh - var(--h)) * 0.5 + 16px + var(--safe-t) * 0.5); -webkit-mask-image: linear-gradient(transparent, #000 40px); mask-image: linear-gradient(transparent, #000 40px); } /* descendue sous l'encoche, une machine haute s'efface au lieu d'être coupée net */
 .board { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; margin-top: -28px; border-radius: 24px 24px 0 0; background: var(--bg); padding: 4px 20px calc(16px + var(--safe-b)); }
-.progress { display: flex; gap: 4px; }
+.progress-row { display: flex; align-items: center; gap: 4px; }
+.progress { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.add-ex { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -12px -8px 0; border: 0; background: none; padding: 0; color: var(--ink); }
 .progress button { flex: 1; height: 28px; border: 0; background: none; padding: 11px 0; }
 .progress button::before { content: ''; display: block; height: 6px; border-radius: 3px; background: var(--off); }
 .progress button.done::before { background: var(--btn); }

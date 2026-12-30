@@ -506,7 +506,7 @@ describe('amis, profil, séances à plusieurs', () => {
   it('la sauvegarde reste lisible si la photo n’est plus là ou n’y tient pas', async () => {
     const mine = await repo.saveProfile(me, JPEG);
     const { json } = await repo.exportAll(10);
-    expect(JSON.parse(json)).toMatchObject({ version: 15, media: [], profile: me });
+    expect(JSON.parse(json)).toMatchObject({ version: 16, media: [], profile: me });
     expect(JSON.parse(json).profile).not.toHaveProperty('photoId');
     await db.media.delete(mine.photoId!);
     expect(await createRepo(new WegogymDB(freshDbName())).importBackup(await repo.exportBackup(), 'replace')).toMatchObject({ ok: true });
@@ -617,7 +617,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(15);
+    expect(raw.version).toBe(16);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');

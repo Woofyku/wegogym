@@ -130,7 +130,7 @@ export function SessionDetail({ id }: { id: string }) {
   return (
     <div className="screen">
       <header className="top">
-      <div className="topbar"><BackButton to={href('history')} /><button type="button" className="icon-btn" aria-label={t('Delete workout')} onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></div>
+      <div className="topbar"><BackButton to={href('history')} /><span className="row" style={{ gap: 8 }}>{s.endedAt !== null || s.source === 'import' ? <a className="icon-btn" href={href('history', s.id, 'edit')} aria-label={t('Edit workout')}><Icon name="pencil" size={18} /></a> : null}<button type="button" className="icon-btn" aria-label={t('Delete workout')} onClick={() => setDel(true)}><Icon name="trash" size={18} /></button></span></div>
       <h1 className="page-title tagged"><PlateOf session={s} />{s.title}</h1>
       <span className="muted" style={{ marginTop: -6 }}>{[s.date ? longDay(s.date) : t('Notebook'), data.settings.gyms.list.find((g) => g.id === s.gym)?.name].filter(Boolean).join(' · ')}</span>
       <section className="stat3" style={{ textAlign: 'left' }} aria-label={t('Recap')}>

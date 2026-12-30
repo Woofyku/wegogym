@@ -13,9 +13,11 @@ export function gymWeightsText(w: GymWeights): string {
   return t('{0} to {1} kg', steps[0]!, steps.at(-1)!);
 }
 
-/** Le nom de la salle, et la liste au toucher. Partout où des charges se comparent. */
-export function GymMenu() {
-  const { data, gym, setGym } = useStore();
+/** Le nom de la salle, et la liste au toucher. Partout où des charges se comparent. `of` et `onPick` : celle d'une séance passée. */
+export function GymMenu({ of, onPick }: { of?: Gym; onPick?: (id: string) => void } = {}) {
+  const store = useStore();
+  const { data } = store;
+  const [gym, setGym] = [of ?? store.gym, onPick ?? store.setGym];
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function GymMenu() {
           {data.settings.gyms.list.map((g) => (
             <button key={g.id} type="button" role="menuitemradio" aria-checked={g.id === gym.id} onClick={() => { setOpen(false); void setGym(g.id); }}><b>{g.name}</b><span>{gymWeightsText(g.weights)}</span></button>
           ))}
-          <button type="button" role="menuitem" className="add" onClick={() => { setOpen(false); setAdding(true); }}><Icon name="plus" size={18} />{t('Add a gym')}</button>
+          {!onPick && <button type="button" role="menuitem" className="add" onClick={() => { setOpen(false); setAdding(true); }}><Icon name="plus" size={18} />{t('Add a gym')}</button>}
         </div>
       )}
       {adding && <GymSheet onClose={() => setAdding(false)} />}
