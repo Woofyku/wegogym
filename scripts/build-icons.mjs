@@ -17,7 +17,7 @@ const page = await browser.newPage();
 async function png(file, size, { rounded = false, scale = 1 } = {}) {
   await page.setViewportSize({ width: size, height: size });
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
-  await page.setContent(`<style>body{margin:0;background:transparent}div{width:${size}px;height:${size}px;background:#5B3FE8;display:grid;place-items:center;border-radius:${rounded ? size * 0.22 : 0}px;overflow:hidden}img{width:${size * scale}px}</style><div><img src="${src}"></div>`);
+  await page.setContent(`<style>body{margin:0;background:transparent}div{width:${size}px;height:${size}px;background:#F3EEE3;display:grid;place-items:center;border-radius:${rounded ? size * 0.22 : 0}px;overflow:hidden}img{width:${size * scale}px}</style><div><img src="${src}"></div>`);
   await page.waitForFunction(() => document.images[0].complete);
   writeFileSync(join(root, 'public/icons', file), await page.screenshot({ omitBackground: true }));
 }

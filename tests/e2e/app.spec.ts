@@ -446,8 +446,8 @@ test.describe('téléphone en français', () => {
     await page.goto('/');
     await expect(page.getByText('Dernière séance')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    const white = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await white()).toBe('rgb(255, 255, 255)');
+    const cream = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await cream()).toBe('rgb(243, 238, 227)');
     for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
       await expect(page.locator('.top, .scene, .studio').first()).toBeVisible();
@@ -456,7 +456,7 @@ test.describe('téléphone en français', () => {
       await noViolation(page, hash);
     }
     // la barre du téléphone garde la couleur de l'encadré partout : l'heure et la batterie, écrites en blanc, se lisent
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141a45');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#cdc2ac');
 
     await page.goto('/#/playlists');
     await page.getByRole('link', { name: /pekdo/i }).first().click();
@@ -475,12 +475,12 @@ test.describe('téléphone en français', () => {
     await page.goto('/#/settings');
     await page.getByRole('button', { name: 'Comme le téléphone' }).click();
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    await expect.poll(bg).toBe('rgb(18, 20, 25)'); // l'apparence suit l'enregistrement du choix
+    await expect.poll(bg).toBe('rgb(17, 17, 17)'); // l'apparence suit l'enregistrement du choix
     await page.reload();
     await expect(page.getByRole('button', { name: 'Comme le téléphone' })).toHaveAttribute('aria-pressed', 'true');
-    expect(await bg()).toBe('rgb(18, 20, 25)');
+    expect(await bg()).toBe('rgb(17, 17, 17)');
     await page.emulateMedia({ colorScheme: 'light' });
-    expect(await bg()).toBe('rgb(255, 255, 255)');
+    expect(await bg()).toBe('rgb(243, 238, 227)');
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   });

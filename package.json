@@ -23,8 +23,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@fontsource/barlow": "^6.0.1",
-    "@fontsource/barlow-semi-condensed": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@zxing/library": "^0.23.0",
     "dexie": "^4.0.10",
     "react": "^19.3.1",

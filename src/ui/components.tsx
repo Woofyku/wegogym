@@ -73,7 +73,7 @@ export function ExerciseImage({ ex, className, alt }: { ex: Exercise; className?
 /** Un « + » seul vient des carnets (ancien poids poulie) : il est gardé dans les données mais jamais affiché. */
 export const visibleNote = (note: string | null): string | null => (note && !/^[+\s]+$/.test(note) ? note : null);
 
-/** « 12 × 45 » : reps en encre, poids large et violet. Seule, une valeur garde son unité. */
+/** « 12 × 45 » : reps puis poids. Seule, une valeur garde son unité. */
 export function RepsWeight({ s }: { s: Pick<SetEntry, 'reps' | 'repsMax' | 'approx' | 'weight' | 'kind' | 'drop' | 'tags' | 'note'> }) {
   const p = formatSetParts(s as SetEntry);
   return (

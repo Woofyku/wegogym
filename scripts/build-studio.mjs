@@ -8,6 +8,8 @@
  *
  * scripts/studio-fixes.json corrige à la main les angles où une machine cache la figure.
  *
+ * `--repaint` à la place du catalogue : seulement refaire les images, avec les cadrages de studio.json (autre couleur, autre lumière).
+ *
  * Usage : node scripts/build-studio.mjs <catalog.json de talktofit> [clip…]   (des clips : seulement ceux-là ; STUDIO_OUT : essai dans un autre dossier)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +21,8 @@ import { createServer } from 'vite';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(import.meta.url)('@playwright/test');
 const [catalogFile, ...only] = process.argv.slice(2);
-const names = new Map(JSON.parse(readFileSync(catalogFile, 'utf8')).map((e) => [e.id, e.muscles.map((m) => m.name)]));
+const framed = catalogFile === '--repaint' ? JSON.parse(readFileSync(join(root, 'src/ui/studio.json'), 'utf8')) : null;
+const names = new Map((framed ? [] : JSON.parse(readFileSync(catalogFile, 'utf8'))).map((e) => [e.id, e.muscles.map((m) => m.name)]));
 const fixes = JSON.parse(readFileSync(join(root, 'scripts/studio-fixes.json'), 'utf8'));
 const models = JSON.parse(readFileSync(join(root, 'src/ui/models.json'), 'utf8'));
 const clips = [...new Map(Object.values(models).map((m) => [m.clip, m.shares]))].filter(([c]) => only.length === 0 || only.includes(c));
@@ -40,7 +43,10 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 2) }, async ()
   await page.waitForFunction(() => window.ready);
   for (let job = queue.shift(); job; job = queue.shift()) {
     const [clip, shares] = job;
-    const r = await page.evaluate(([c, s, f]) => window.study(c, s, f), [clip, shares, fixes[clip] ?? null]);
+    const r = framed
+      ? { framing: { ...framed[clip], width: 0.1 } }
+      : await page.evaluate(([c, s, f]) => window.study(c, s, f), [clip, shares, fixes[clip] ?? null]);
+    if (framed) await page.evaluate(([c, s]) => window.hold(c, s), [clip, shares]);
     await page.evaluate((f) => window.pose(f), r.framing);
     const png = await page.locator('canvas').screenshot({ omitBackground: true });
     const webp = await page.evaluate(async (b64) => {
@@ -56,6 +62,7 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 2) }, async ()
     const bytes = Buffer.from(webp, 'base64');
     total += bytes.length;
     writeFileSync(join(out, `${clip}.webp`), bytes);
+    if (framed) continue;
     const r3 = (a) => a.map((n) => Math.round(n * 1000) / 1000);
     done[clip] = { center: r3(r.framing.center), from: r3(r.framing.from), height: Math.round(r.framing.height * 1000) / 1000, muscles: names.get(clip).map((name, i) => [name, r.spots[i]]) };
     if (only.length || process.env.STUDIO_OUT) console.log(clip, r.yaw, r.pitch, r.near ? 'tête' : '', r.framing.height.toFixed(2), JSON.stringify(done[clip].muscles));
@@ -63,6 +70,10 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 2) }, async ()
 }));
 await browser.close();
 await server.close();
+if (framed) {
+  console.log(`${clips.length} images, ${(total / 1024).toFixed(0)} Ko`);
+  process.exit();
+}
 const file = process.env.STUDIO_OUT ? join(out, 'studio.json') : join(root, 'src/ui/studio.json');
 const all = { ...(only.length && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}), ...done };
 writeFileSync(file, `{\n${Object.keys(all).sort().map((k) => `${JSON.stringify(k)}:${JSON.stringify(all[k])}`).join(',\n')}\n}\n`);

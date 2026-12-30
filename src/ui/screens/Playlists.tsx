@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { muscleLabel } from '../../domain/format';
 import {
   addSlot,
@@ -32,6 +32,7 @@ import { useStore } from '../store';
 import { ExercisePicker } from '../Pickers';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { ShortWorkoutSheet } from '../ShortWorkout';
+import { titleSize } from '../lib/fit';
 import { useStartWorkout } from '../lib/start';
 import { useReorder } from '../lib/reorder';
 import { nowISO, todayISO, uid } from '../lib/time';
@@ -124,12 +125,12 @@ export function PlaylistEditor({ id }: { id: string }) {
 
   return (
     <div className="screen">
-      <header className="top">
+      <header className="top band">
       <div className="topbar">
         <BackButton to={href('playlists')} />
         <button type="button" className="icon-btn" aria-label={t('Name and color')} onClick={() => setSheet('name')}><Icon name="pencil" size={18} /></button>
       </div>
-      <h1 className="page-title tagged"><Plate color={p.color} />{p.name}</h1>
+      <h1 className="page-title tagged" style={{ '--fit': `${titleSize(p.name, p.color ? 276 : 320, 64)}px` } as CSSProperties}><Plate color={p.color} />{p.name}</h1>
       <div className="chips" aria-label={t('Muscles')}>
         {muscles.map((m) => <span key={m} className="chip">{muscleLabel(m)}</span>)}
         <button type="button" className="chip dashed" onClick={() => setSheet('muscles')}><Icon name="plus" size={14} /> {t('Muscle')}</button>

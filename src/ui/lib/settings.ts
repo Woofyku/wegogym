@@ -9,7 +9,7 @@ import type { BackupState } from '../../domain/backup-reminder';
 import { readGyms, type Gyms } from '../../domain/gyms';
 import { readLayout, type HomeLayout } from '../../domain/home-layout';
 import { readOutfit, type Outfit } from '../../domain/outfit';
-import { lookOf, readPalette, TOKENS, type Palette } from '../../domain/palette';
+import { DEFAULT_PALETTE, lookOf, readPalette, TOKENS, type Palette } from '../../domain/palette';
 
 /** Réglages de l'appareil (table `meta`). Ils ne font pas partie de la sauvegarde : chaque téléphone a les siens. */
 export interface Settings {
@@ -44,7 +44,7 @@ const isTheme = (x: unknown): x is Theme => THEMES.includes(x as Theme);
 
 export const REST_CHOICES: readonly number[] = [60, 90, 120, 180, 240];
 
-const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', palette: 'palette', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt', drive: 'drive', outfit: 'outfit', friendsDropped: 'friendsDropped', gyms: 'gyms' };
+const KEYS: Record<keyof Settings, string> = { restSeconds: 'restSeconds', bars: 'bars', backup: 'backup', language: 'language', theme: 'theme', palette: 'accent', ai: 'ai', home: 'home', lightSnoozedAt: 'lightSnoozedAt', drive: 'drive', outfit: 'outfit', friendsDropped: 'friendsDropped', gyms: 'gyms' };
 
 function readAi(x: unknown): Settings['ai'] {
   const a = (typeof x === 'object' && x !== null ? x : {}) as Partial<Settings['ai']>;
@@ -64,15 +64,14 @@ export async function storeSettings(repo: Repo, patch: Partial<Settings>): Promi
 /** Copie lisible tout de suite au démarrage (la base met un instant à s'ouvrir) : évite un éclair blanc la nuit. */
 const HINT = 'wegogym-look';
 
-/** Midnight est dans la feuille de styles ; tout autre thème pose ses couleurs par-dessus, de jour, de nuit et pour le haut de l'accueil. */
+/** L'orange est dans la feuille de styles ; un autre accent pose ses nuances par-dessus, de jour et de nuit. */
 function paint(palette: Palette): void {
   const { style, dataset } = document.documentElement;
-  if ((dataset.palette ?? 'midnight') === palette) return;
+  if ((dataset.palette ?? DEFAULT_PALETTE) === palette) return;
   dataset.palette = palette;
-  const { light, dark, top } = lookOf(palette);
-  const all: [string, string][] = [...TOKENS.flatMap((k): [string, string][] => [[`--l-${k}`, light[k]], [`--d-${k}`, dark[k]]]), ['--t-soft', top.soft], ['--t-ac', top.ac], ['--t-mark', top.mark], ['--t-scrim', 'rgb(10 11 14 / 0.6)']];
-  for (const [name, color] of all) {
-    if (palette === 'midnight') style.removeProperty(name);
+  const { light, dark } = lookOf(palette);
+  for (const k of TOKENS) for (const [name, color] of [[`--l-${k}`, light[k]], [`--d-${k}`, dark[k]]] as const) {
+    if (palette === DEFAULT_PALETTE) style.removeProperty(name);
     else style.setProperty(name, color);
   }
 }

@@ -35,7 +35,7 @@ test('la pile pour les poulies, le râtelier pour les haltères, le cadran pour 
   await page.getByRole('button', { name: 'Start this workout' }).click();
 
   await expect(page.locator('.title-row h1')).toHaveText('Incline dumbbell press');
-  await expect(page.locator('.rack .dumbbell.cur')).toHaveText('3838');
+  await expect(page.locator('.rack .dumbbell.cur')).toHaveText('38');
   await expect(page.locator('.stack-wheel, .dial')).toHaveCount(0);
   await slide(page, '.rack');
   await expect(kg(page)).toHaveAttribute('aria-valuenow', '40');

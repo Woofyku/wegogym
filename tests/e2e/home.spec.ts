@@ -108,7 +108,9 @@ test.describe('figure de l’en-tête', () => {
     const check = async () => {
       const [figure, button] = [await box('.hero .figure'), await box('.hero .btn.primary')];
       expect(figure.y + figure.height).toBeLessThanOrEqual(button.y); // le bouton ne coupe pas les jambes
-      expect(figure.width).toBe(figure.height); // même cadrage que la vignette
+      // toute la largeur, et assez haute : la caméra recule jusqu'à montrer la figure entière
+      expect(figure.width).toBe(page.viewportSize()!.width);
+      expect(figure.height).toBeGreaterThan(200);
     };
     await check();
     expect(await moves(page)).toBe(true);

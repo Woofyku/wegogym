@@ -7,7 +7,7 @@ const TALL = 188;
 
 /**
  * La charge des dernières séances, empilée : une plaque par cran de la machine, un bloc plein quand le poids est libre.
- * La dernière séance est sombre ; l'objectif est en creux, ce qui manque en violet.
+ * La dernière séance est sombre ; l'objectif est en creux, ce qui manque dans l’accent.
  */
 export function PlateChart({ series, steps, goalKg }: { series: ExerciseSeries; steps: readonly number[] | null; goalKg: number | null }) {
   const points = series.points.filter((p) => p.topWeight !== null).slice(-COLUMNS);

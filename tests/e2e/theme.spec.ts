@@ -5,7 +5,7 @@ test.use({ reducedMotion: 'reduce' });
 
 const color = (page: Page, name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 
-/** Part des pixels de la vignette où le vert, ou le bleu-violet, domine nettement. */
+/** Part des pixels de la vignette où le vert, ou l’orange vif, domine nettement. */
 const hues = (page: Page) => page.locator('.screen img').first().evaluate(async (i: HTMLImageElement) => {
   await i.decode();
   const c = document.createElement('canvas');
@@ -13,51 +13,53 @@ const hues = (page: Page) => page.locator('.screen img').first().evaluate(async 
   const g = c.getContext('2d')!;
   g.drawImage(i, 0, 0, 240, 240);
   const { data } = g.getImageData(0, 0, 240, 240);
-  let [green, violet] = [0, 0];
+  let [green, orange] = [0, 0];
   for (let k = 0; k < data.length; k += 4) {
     const [r, v, b, a] = data.slice(k, k + 4) as unknown as [number, number, number, number];
     if (a < 200) continue;
     if (v > r + 40 && v > b + 25) green++;
-    if (b > v + 60 && b > r + 25) violet++;
+    if (r > 150 && r > v + 55 && v > b + 15 && r > b + 90) orange++;
   }
-  return { green, violet };
+  return { green, orange };
 });
 
-test('un thème change toute l’appli, jusqu’aux muscles des vignettes, et reste après rechargement', async ({ page }) => {
+test('un autre accent change toute l’appli, jusqu’aux muscles des vignettes, et reste après rechargement', async ({ page }) => {
   const net = watchNetwork(page);
   await importNotebooks(page);
   await page.goto('/#/exercises');
   await expect(page.locator('.screen img').first()).toHaveAttribute('src', /\.webp$/);
   const before = await hues(page);
-  expect(before.violet).toBeGreaterThan(20);
+  expect(before.orange).toBeGreaterThan(20);
   expect(before.green).toBe(0);
 
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Forest', exact: true }).click();
-  await expect.poll(() => color(page, '--btn')).toBe('#057c3e');
+  await page.getByRole('button', { name: 'Green', exact: true }).click();
+  await expect.poll(() => color(page, '--now')).toBe('#4e9a52');
   await page.goto('/#/exercises');
   await expect(page.locator('.screen img').first()).toHaveAttribute('src', /^blob:/, { timeout: 60_000 });
   const after = await hues(page);
   expect(after.green).toBeGreaterThan(20);
-  expect(after.violet).toBe(0);
+  expect(after.orange).toBeLessThan(before.orange / 2);
 
   // relu avant le premier affichage, barre du téléphone comprise
   await page.goto('/#/');
   await page.reload({ waitUntil: 'commit' });
-  await expect.poll(() => color(page, '--hero')).toBe('#203429');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#022717');
+  await expect.poll(() => color(page, '--now')).toBe('#4e9a52');
+  // le haut de l'accueil reste crème foncé, quel que soit l'accent
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#cdc2ac');
+  await expect(page.locator('.top.hero')).toHaveCSS('background-color', 'rgb(205, 194, 172)');
 
-  // retour au thème d'origine : les vignettes livrées avec l'appli reviennent
+  // retour à l'orange : les vignettes livrées avec l'appli reviennent
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Midnight', exact: true }).click();
-  await expect.poll(() => color(page, '--btn')).toBe('#5b3fe8');
+  await page.getByRole('button', { name: 'Orange', exact: true }).click();
+  await expect.poll(() => color(page, '--now')).toBe('#d9541e');
   await page.goto('/#/exercises');
   await expect(page.locator('.screen img').first()).toHaveAttribute('src', /\.webp$/);
   expect(net.errors).toEqual([]);
   expect(net.external).toEqual([]);
 });
 
-for (const [theme, name] of [['Night', 'Ember'], ['Light', 'Graphite'], ['Light', 'My color']] as const) {
+for (const [theme, name] of [['Night', 'Pink'], ['Light', 'Ochre'], ['Light', 'My color']] as const) {
   test(`lisible partout : ${name}, ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await importNotebooks(page);

@@ -109,7 +109,7 @@ function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessio
       {d.sessions.map(({ session, recap }) => (
         <a key={session.id} href={href('history', session.id)} className="card stack" style={{ textDecoration: 'none', color: 'inherit', gap: 6 }}>
           <span className="eyebrow">{session.date ? dayLabel(session.date) : ''}</span>
-          <b className="tagged" style={{ fontStretch: '116%', fontWeight: 700, fontSize: 20 }}><PlateOf session={session} />{session.title}</b>
+          <b className="tagged" style={{ fontWeight: 600, fontSize: 20 }}><PlateOf session={session} />{session.title}</b>
           <span className="muted small">{recap.exerciseCount} {t('exercises')} · {recap.workSets} {t('sets')} · {tons(recap.volume)}</span>
           {session.exercises.slice(0, 3).map((e, i) => <span key={i} className="small row between"><span>{byId.get(e.exerciseId)?.name}</span><span>{e.sets.filter((s) => s.kind === 'work').slice(0, 2).map((s, k) => <span key={k} style={{ marginLeft: 8 }}><RepsWeight s={s} /></span>)}</span></span>)}
         </a>

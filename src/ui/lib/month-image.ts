@@ -1,7 +1,7 @@
 import { dec, t } from '../../i18n';
 import { muscleLabel } from '../../domain/format';
 import type { MonthReview } from '../../domain/month';
-import { lookOf, type Palette } from '../../domain/palette';
+import { lookOf, PAPER, type Palette } from '../../domain/palette';
 import { monthName } from './time';
 
 const W = 1080;
@@ -9,15 +9,15 @@ const H = 1350;
 
 /** Image du bilan (1080 × 1350 au plus), dessinée sur le téléphone : rien n'est envoyé nulle part. */
 export async function monthImage(r: MonthReview, nameOf: (id: string) => string, palette: Palette): Promise<Blob | null> {
-  const C = { ...lookOf(palette).light, on: '#ffffff' };
-  await Promise.all(["500 40px 'Barlow'", "600 40px 'Barlow'", "600 40px 'Barlow Semi Condensed'"].map((f) => document.fonts?.load(f))).catch(() => undefined);
+  const C = { ...PAPER.light, ...lookOf(palette).light };
+  await Promise.all(["500 40px 'Instrument Sans Variable'", "600 40px 'Instrument Sans Variable'", "600 40px 'Instrument Num'"].map((f) => document.fonts?.load(f))).catch(() => undefined);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const c = canvas.getContext('2d');
   if (!c) return null;
   const text = (words: string, x: number, y: number, size: number, o: { bold?: boolean; color?: string; num?: boolean; align?: CanvasTextAlign; max?: number } = {}) => {
-    c.font = o.num ? `600 ${size}px 'Barlow Semi Condensed', system-ui, sans-serif` : `${o.bold ? 600 : 500} ${size}px 'Barlow', system-ui, sans-serif`;
+    c.font = o.num ? `600 ${size}px 'Instrument Num', system-ui, sans-serif` : `${o.bold ? 600 : 500} ${size}px 'Instrument Sans Variable', system-ui, sans-serif`;
     c.fillStyle = o.color ?? C.ink;
     c.textAlign = o.align ?? 'left';
     let s = words;
@@ -42,8 +42,8 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string,
   c.strokeStyle = C.ink;
   c.stroke(new Path2D('M70 178H150L203 350L256 222L309 350L362 178H442'));
   c.restore();
-  box(77.6, 62.4, 8.4, 34.4, 3.2, C.btn);
-  box(136.4, 62.4, 8.4, 34.4, 3.2, C.btn);
+  box(77.6, 62.4, 8.4, 34.4, 3.2, C.now);
+  box(136.4, 62.4, 8.4, 34.4, 3.2, C.now);
   text('WE GO GYM', 172, 108, 32, { bold: true });
 
   text(monthName(r.month), 72, 244, 84, { bold: true, max: W - 144 });
@@ -64,7 +64,7 @@ export async function monthImage(r: MonthReview, nameOf: (id: string) => string,
     for (const p of r.progress.slice(0, 4)) {
       text(nameOf(p.exerciseId), 72, y, 34, { max: 560 });
       text(`${p.from}  →`, 850, y, 32, { color: C.soft, align: 'right' });
-      text(`${dec(p.to)} kg`, W - 72, y, 38, { num: true, color: C.btn, align: 'right' });
+      text(`${dec(p.to)} kg`, W - 72, y, 38, { num: true, color: C.ac, align: 'right' });
       y += 62;
     }
     y += 34;

@@ -158,7 +158,7 @@ export function ImportScreen() {
           </section>
           <section className="card stack" aria-label={t('Playlists to create')}>
             <span className="sep-title">{t('Playlists')}</span>
-            {result.playlists.map((p) => <div key={p.id} className="row between"><b style={{ fontStretch: '116%', fontWeight: 700, fontSize: 18 }}>{p.name}</b><span className="muted small">{p.slots.length} {t('exercises')}</span></div>)}
+            {result.playlists.map((p) => <div key={p.id} className="row between"><b style={{ fontWeight: 600, fontSize: 18 }}>{p.name}</b><span className="muted small">{p.slots.length} {t('exercises')}</span></div>)}
           </section>
           {(result.review.length > 0 || result.mergeSuggestions.length > 0 || result.ambiguousNames.length > 0) && (
             <section className="card stack" aria-label={t('To check')}>

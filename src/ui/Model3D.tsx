@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { coverColors, isPlain, outfitKey, type Outfit } from '../domain/outfit';
-import { MIDNIGHT, muscleOver } from '../domain/palette';
+import { muscleOver, ORANGE } from '../domain/palette';
 import { muscleLabel } from '../domain/format';
 import type { Exercise, Muscle } from '../domain/types';
 import type { ExercisePlayer, Framing } from '../player';
@@ -181,11 +181,11 @@ export function StudioStill({ ex }: { ex: Exercise }) {
   return model ? <StudioPoster ex={ex} clip={model.clip} lost /> : <ExerciseImage ex={ex} className="poster" />;
 }
 
-/** L'image du zoom. Dans une autre tenue ou un autre thème, elle ne ressemblerait pas à la figure : on attend la 3D, ou la vignette habillée si elle ne vient pas. */
+/** L'image du zoom. Dans une autre tenue ou un autre accent, elle ne ressemblerait pas à la figure : on attend la 3D, ou la vignette habillée si elle ne vient pas. */
 function StudioPoster({ ex, clip, lost }: { ex: Exercise; clip: string; lost: boolean }) {
   const { outfit, palette } = useStore().data.settings;
   const [failed, setFailed] = useState(false);
-  const same = isPlain(outfit) && muscleOver(palette, coverColors(outfit)) === MIDNIGHT.muscle;
+  const same = isPlain(outfit) && muscleOver(palette, coverColors(outfit)) === ORANGE.muscle;
   if (!same && !lost) return null;
   if (failed || !same) return <ExerciseImage ex={ex} className="poster" />;
   return <img className="poster" src={studioImageUrl(clip)} alt="" decoding="async" onError={() => setFailed(true)} />;

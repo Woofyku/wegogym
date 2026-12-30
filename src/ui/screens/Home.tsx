@@ -1,5 +1,5 @@
 import { dec, t, tn } from '../../i18n';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { formatWeight } from '../../domain/format';
 import { goalProgress, goalSteps } from '../../domain/goals';
 import { homeSummary } from '../../domain/insights';
@@ -10,7 +10,7 @@ import { isLightWeek } from '../../domain/light-week';
 import { monthOf, shiftMonth } from '../../domain/month';
 import { plateaus } from '../../domain/plateau';
 import { currentExercise } from '../../domain/session-builder';
-import { playlistMuscles, playlistOf } from '../../domain/playlist-editor';
+import { playlistMuscles } from '../../domain/playlist-editor';
 import type { Exercise, Muscle } from '../../domain/types';
 import { weekReview, weekToReview } from '../../domain/week-review';
 import { CancelWorkout } from '../CancelWorkout';
@@ -27,12 +27,13 @@ import { LightWeekCard } from '../LightWeek';
 import { HomeBody, HomeLast, HomeRun, WeekBar, type WeekDisc } from '../HomeBlocks';
 import { ShortWorkoutSheet } from '../ShortWorkout';
 import { useBackup } from '../lib/backup-file';
+import { titleSize } from '../lib/fit';
 import { useStartWorkout } from '../lib/start';
 import { go, href } from '../router';
 import { CloudReminder } from '../Cloud';
 import { clientId } from '../lib/google';
 import { useStore } from '../store';
-import { weekdayInitials, dayNear, dayOfMonth, monthName, nowISO, todayISO, weekdayShort, weekRange } from '../lib/time';
+import { weekdayInitials, dayOfMonth, monthName, nowISO, todayISO, weekdayName, weekdayShort, weekRange } from '../lib/time';
 
 const STUCK_SHOWN = 3;
 const ROWS: ReadonlySet<HomeBlock> = new Set(['meals', 'run', 'body', 'muscles', 'balance']);
@@ -82,18 +83,18 @@ export function Home() {
 
   const week = summary.week;
   const quota = summary.quota;
-  // au-delà de cinq disques, « aujourd'hui » n'a plus la place
+  // au-delà de cinq disques, « aujourd'hui » et « mercredi » n'ont plus la place
   const packed = week.days.filter((d) => d.planned.length > 0 || trainingDays(data.plan, summary.weekStart)?.includes(d.weekday)).length > 5;
   const discs: WeekDisc[] = week.days.flatMap((d) => {
-    const day = d.date === today && !packed ? t('today|day') : dayNear(d.date);
+    const day = packed ? weekdayShort(d.date) : d.date === today ? t('today|day') : weekdayName(d.date);
     const done = history.filter((s) => s.date === d.date);
     const planned = d.planned.map((p, i) => {
       const pl = data.playlists.find((x) => x.id === p.playlistId);
-      return { key: `${d.date}-${i}`, name: pl?.name ?? '', day, color: pl?.color ?? null, state: p.status };
+      return { key: `${d.date}-${i}`, name: pl?.name ?? '', day, num: dayOfMonth(d.date), state: p.status };
     });
-    const extra = week.extra.filter((s) => s.date === d.date).map((s) => ({ key: s.id, name: s.title, day, color: playlistOf(s, data.playlists)?.color ?? null, state: 'done' as const }));
+    const extra = week.extra.filter((s) => s.date === d.date).map((s) => ({ key: s.id, name: s.title, day, num: dayOfMonth(d.date), state: 'done' as const }));
     const open = planned.length + extra.length === 0 && done.length === 0 && trainingDays(data.plan, summary.weekStart)?.includes(d.weekday);
-    return [...planned, ...extra, ...(open ? [{ key: d.date, name: '', day, color: null, state: d.date === today ? ('today' as const) : d.date < today ? ('missed' as const) : ('upcoming' as const) }] : [])];
+    return [...planned, ...extra, ...(open ? [{ key: d.date, name: '', day, num: dayOfMonth(d.date), state: d.date === today ? ('today' as const) : d.date < today ? ('missed' as const) : ('upcoming' as const) }] : [])];
   });
 
   const blocks: Record<HomeBlock, ReactNode> = {
@@ -147,9 +148,8 @@ export function Home() {
         </div>
         <section className="next-up" aria-label={t('Next workout')}>
           <div className="stage">
-            <span className="day">{when}</span>
-            <h1 className={`tagged${(title ?? '').length > 9 || !title ? ' long' : ''}`}>{title && <Plate color={(list ?? data.playlists.find((p) => p.id === active?.playlistId))?.color} />}{title ?? t('Ready when you are')}</h1>
-            {title && <span className="size">{t('{0} exercises', active ? active.exercises.length : list!.slots.length)}</span>}
+            <span className="when"><span className="day">{when}</span>{title && <span className="size">{t('{0} exercises', active ? active.exercises.length : list!.slots.length)}</span>}</span>
+            <h1 className={title ? '' : 'long'} style={title ? ({ '--fit': `${titleSize(title, 320, 104)}px` } as CSSProperties) : undefined}>{title ?? t('Ready when you are')}</h1>
             {heroEx && <LiveModel key={heroEx.id} ex={heroEx} />}
           </div>
           {active ? (

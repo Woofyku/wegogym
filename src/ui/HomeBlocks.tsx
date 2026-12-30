@@ -5,7 +5,6 @@ import { dayNumber } from '../domain/chart';
 import type { HomeSummary } from '../domain/insights';
 import { weeklyKm } from '../domain/runs';
 import { ExerciseImage } from './components';
-import type { PlaylistColor } from '../domain/types';
 import { Icon, type IconName } from './icons';
 import { dayMonth, todayISO } from './lib/time';
 import { LiveModel } from './Model3D';
@@ -75,15 +74,15 @@ export function HomeBody() {
   );
 }
 
-export interface WeekDisc { key: string; name: string; day: string; color: PlaylistColor | null; state: 'done' | 'today' | 'upcoming' | 'missed' }
+export interface WeekDisc { key: string; name: string; day: string; /** Le jour du mois, écrit sur le disque. */ num: number; state: 'done' | 'today' | 'upcoming' | 'missed' }
 
-/** La semaine sur une barre : un disque plein par séance faite, en creux celles qui viennent. */
+/** La semaine en disques vus de face : noir quand c'est fait, l'accent aujourd'hui, en pointillés ce qui vient. */
 export function WeekBar({ discs }: { discs: readonly WeekDisc[] }) {
   return (
     <ul className="week-bar">
       {discs.map((d) => (
-        <li key={d.key} className={`${d.state}${d.color ? ` c-${d.color}` : ''}`}>
-          <i role="img" aria-label={t(`${d.state}|day`)} />
+        <li key={d.key} className={d.state}>
+          <i role="img" aria-label={t(`${d.state}|day`)}><span>{d.num}</span></i>
           <b>{d.name}</b>
           <span>{d.day}</span>
         </li>

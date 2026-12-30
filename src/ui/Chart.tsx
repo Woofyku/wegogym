@@ -15,7 +15,7 @@ export interface PlotPoint { id: string; x: number; y: number; say: string }
 interface XY { x: number; y: number }
 
 /**
- * La courbe de toute l'appli : une ligne violette, l'objectif en pointillés, le point choisi mis en avant.
+ * La courbe de toute l'appli : une ligne à l’encre, l'objectif en pointillés, le point choisi mis en avant.
  * On glisse le doigt (ou les flèches du clavier) pour lire chaque point.
  */
 export function Plot({ label, points, line, dots, levels, ticks, goal, notes = [], selected, onSelect, left = 40, height = 180, legend }: {

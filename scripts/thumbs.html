@@ -4,7 +4,7 @@
 <canvas></canvas>
 <script type="module">
   import { ExercisePlayer } from '/src/player/index.ts';
-  const player = new ExercisePlayer(document.querySelector('canvas'), { data: '/models', accent: '#5B2BFF' });
+  const player = new ExercisePlayer(document.querySelector('canvas'), { data: '/models', accent: '#f26a00' });
   player.pause();
   const frames = (n) => new Promise((r) => { const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
   window.show = async (clip, shares) => {

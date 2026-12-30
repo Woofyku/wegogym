@@ -1,67 +1,72 @@
 # Charte graphique
 
-## H · Plaques et studio (en place)
+## I · Fonte (en place)
 
-Mélange choisi par l'utilisateur entre deux maquettes : les **plaques de la pile de fonte et les disques sur la barre** (A), la **figure en gros plan dans un studio clair et la saisie des séries** (B). L'objet de la salle porte la couleur sombre, le blanc domine partout ailleurs, le violet ne sert qu'à ce qu'on touche ou vise.
+Du crème, de l'encre, un seul accent. Demandée par l'utilisateur avec sa palette crème, sable et orange brûlé.
+
+**Le noir agit, l'accent dit où tu en es, le sable attend.**
+
+- **Encre** : ce qu'on touche pour agir (« Démarrer », « Valider ») et ce qui est fait (séries validées, jours passés).
+- **Accent** (orange, ou la couleur choisie) : où on en est. Série en cours, exo en cours, aujourd'hui, poids choisi, semaine affichée dans un graphique, muscles qui travaillent.
+- **Sable ou pointillé** : ce qui vient.
 
 | | Jour | Nuit |
 |---|---|---|
-| Fond | `#FFFFFF` | `#121419` |
-| Carte / filet | `#FFFFFF` / `#E4E6EA` | `#1B1E25` / `#2A2E37` |
-| Surface 2 | `#F1F3F6` | `#272B34` |
-| Cases vides | `#DFE2E7` | `#2E333D` |
-| Encre / encre douce | `#17191E` / `#565C68` | `#FFFFFF` / `#ABAFBB` |
-| Accent (texte, traits) | `#5B3FE8` | `#BDB1FF` |
-| Aplat violet (bouton, goupille, bagues, cliquet) | `#5B3FE8` | `#6A4DF5` |
-| Teinte | `#F0EDFF` | `#2B2A45` |
-| Studio (fond des figures) | `#E3E7ED` | `#262A33` |
-| Plaque / plaque claire | `#2C2F36` / `#454A55` | `#474D5A` / `#575D6B` |
+| Fond | `#F3EEE3` | `#111111` |
+| Carte / filet | `#FBF8F1` / `#DDD5C4` | `#1D1B18` / `#2C2925` |
+| Surface 2 | `#E6DFD0` | `#2B2823` |
+| À venir | `#D3C9B5` | `#3B372F` |
+| Encre / encre douce | `#111111` / `#4F4A41` | `#F3EEE3` / `#B9B09E` |
+| **Haut de l'accueil et d'une playlist** | `#CDC2AC` | `#2F2B24` |
+| Accent, texte et traits | `#A3380C` | `#F08A5B` |
+| Accent, aplat (texte à l'encre dessus) | `#D9541E` | `#D9541E` |
 
-- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. Les couleurs sont des variables CSS dans `src/ui/styles.css` (`data-theme` sur `<html>`), qui fait référence.
+- **Le haut de l'accueil est crème foncé**, jamais orange ni de la couleur choisie : l'utilisateur trouve l'aplat vif trop agressif. Un test le vérifie.
+- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. `src/ui/styles.css` fait référence (`data-theme` sur `<html>`).
 - Contrastes vérifiés par axe (WCAG AA) sur tous les écrans, **de jour et de nuit** (`tests/e2e`).
-- **Une famille, deux largeurs** : Barlow pour le texte, **Barlow Semi Condensed pour les chiffres et les grands titres**, embarquées. Graisses 400 à 600, jamais plus. La taille fait la hiérarchie.
-- **La plaque** (`.slab`) : rectangle sombre, coins de 8 px, arête claire en haut et ombre pleine en bas. Seul élément sombre de l'interface : exos de la prochaine séance, poids à choisir, séries notées, dernière charge d'un exo. **La goupille violette** désigne la plaque choisie.
-- **Le studio** : seul dégradé permis, un gris très léger derrière une figure 3D (séance, fiche). Pendant la séance, la caméra se rapproche du muscle qui travaille.
-- **Icône** : une barre chargée pliée en **W** (`scripts/icon.svg` → `scripts/build-icons.mjs`) ; la même marque est en haut de l'accueil.
-- **Record battu** : bandeau violet en haut, cinq barres qui montent ; immobile si le téléphone réduit les animations.
+- **Police** : Instrument Sans, embarquée ; les chiffres dans la même, serrée à 80 % (`src/ui/fonts.css`). Graisses 400 à 600. La taille fait la hiérarchie : le nom de la séance prend toute la largeur qu'il peut (`titleSize`).
+- **La signature : le disque vu de face.** Les jours de la semaine (la date dedans), les haltères du râtelier, la couleur d'une playlist, les accents dans les réglages.
+- **Icône** : une barre chargée pliée en **W**, à l'encre sur crème, disques orange (`scripts/icon.svg` → `scripts/build-icons.mjs`).
+- **Record battu** : bandeau en haut, cinq barres qui montent ; immobile si le téléphone réduit les animations.
 
-## Thèmes de couleurs
+## Accents au choix
 
-Midnight reste la référence, et le thème par défaut. Six autres se choisissent dans les réglages, ou une teinte à soi. `src/domain/palette.ts` les déduit de Midnight : mêmes clartés, autre teinte (les gris n'en prennent qu'un soupçon), puis chaque couleur est foncée ou éclaircie jusqu'à un contraste de 4,5. Là où cette charte dit « violet », lire « couleur du thème ».
+Sept accents dans les réglages, ou une teinte à soi. **Seul l'accent change** : le crème, le sable et l'encre restent. L'orange est écrit à la main ; les autres sont déduits de leur teinte, puis foncés ou éclaircis jusqu'à un contraste de 4,5 (`src/domain/palette.ts`).
 
-| | Accent (jour) | Studio | Plaque | Muscles 3D |
-|---|---|---|---|---|
-| Midnight | `#5B3FE8` | `#E3E7ED` | `#2C2F36` | `#5B2BFF` |
-| Ocean | `#0268D0` | `#E2E7EF` | `#213046` | `#017FFC` |
-| Lagoon | `#047879` | `#E0E9EA` | `#183439` | `#00C7C7` |
-| Forest | `#057C3E` | `#E2E9E5` | `#203429` | `#09CF6C` |
-| Ember | `#B64A00` | `#E8E6E6` | `#322E2C` | `#FE6A00` |
-| Rose | `#C62280` | `#ECE4E9` | `#3D2735` | `#FF12A3` |
-| Graphite | `#5D5D5D` | `#E6E7E7` | `#2E2F31` | `#FE6A00` |
+| | Aplat | Texte (jour) | Muscles 3D |
+|---|---|---|---|
+| Orange | `#D9541E` | `#A3380C` | `#F26A00` |
+| Ocre | `#DA9D0D` | `#815B04` | `#C99007` |
+| Vert | `#4E9A52` | `#207029` | `#078D26` |
+| Turquoise | `#039A97` | `#056D6B` | `#0C8683` |
+| Bleu | `#3E89D7` | `#1063AE` | `#0475D1` |
+| Violet | `#8F70D5` | `#6F4FB1` | `#834DDE` |
+| Rose | `#D15189` | `#AD2F6B` | `#CA2278` |
 
 Règles :
 
-- **Un seul accent** (le violet) : action en cours, plaque choisie, aujourd'hui, objectifs, records.
-- **Sobriété** : pas de légendes grises, pas de champs inutiles, aucune lueur, aucune ombre portée hors de la figure et des plaques.
-- **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en chiffres semi-condensés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », historique, récap ; pas dans la liste des exos.
-- **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = plaque sombre, en cours = contour violet, `+` pour en ajouter), puis reps et poids, et un seul bouton violet qui dit ce qu'il note (« Valider 8 × 38 »).
-- **Le poids se choisit comme en salle** : poulie = pile de plaques avec sa goupille, **et elle seule** ; haltères = le râtelier, celui qu'on prend est décroché en fonte sombre ; machine = un cadran d'acier clair qui tourne sous un cliquet, un cran par poids ; machine à disques = un chariot et ses disques ; barre = la barre et ses disques, dessinés à l'échelle, aux couleurs des salles ; salle en poids libre = un champ et les derniers poids de cet exo en raccourcis. Toucher un chiffre ouvre le clavier.
-- **La salle** : un petit nom gris avec un repère, à droite de « Dernière » pendant la séance et au-dessus des exos d'une playlist. Jamais un bandeau, jamais sur l'accueil.
-- Échauffement, note, réglage, remplacer : icônes au bord de la figure, sans texte.
-- **Accueil** : un encadré bleu nuit (`--panel`, la teinte du thème ailleurs), seul grand aplat de couleur : jour, nom de la séance, nombre d'exos, figure en mouvement, un bouton. Ni poids ni salle. En dessous, **chaque section a sa forme** : semaine en disques aux couleurs des playlists, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance avec sa figure et son graphique.
+- **Sobriété** : pas de légendes grises, pas de champs inutiles, aucun dégradé, aucune lueur, aucune ombre portée hors de la figure.
+- **Reps et poids se distinguent d'un coup d'œil** : reps à gauche, poids à droite, en grands chiffres serrés, reliés par un petit `×` (`8 × 45`). Partout : série, « Dernière », historique, récap ; pas dans la liste des exos.
+- **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = encre, en cours = accent, à venir = contour), puis reps et poids, et un seul bouton à l'encre qui dit ce qu'il note (« Valider 8 × 38 »).
+- **La salle** : un petit nom avec un repère, à droite de « Dernière » pendant la séance et au-dessus des exos d'une playlist. Jamais un bandeau, jamais sur l'accueil.
+- Note, réglage, remplacer : icônes au bord de la figure, sans texte.
+- **Accueil** : le haut en crème foncé : jour, nombre d'exos, nom de la séance, figure en mouvement, un bouton. Ni poids ni salle. En dessous, **chaque section a sa forme** : semaine en disques, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance sur une carte noire avec sa figure.
 - **Fiche d'exercice** : la figure, trois chiffres (meilleure série, 1RM estimé, objectif), le graphique, les séances. Le reste est dans des feuilles.
-- **Liste d'exercices** : figures sur deux colonnes, dernière série sur une plaque. Filtre par **muscle uniquement**.
-- Playlists : la couleur est un disque vu de profil, à côté du nom ; un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève et se déplace.
-- Repas : photos carrées arrondies sur deux colonnes, heure puis nom ; quatre cases à cocher en grands boutons. Sans photo : des couverts sur fond gris.
+- **Liste d'exercices** : figures sur deux colonnes, sans poids ni séries. Filtre par **muscle uniquement**.
+- Playlists : la couleur est un disque vu de face, à côté du nom ; un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève et se déplace.
+- **Graphiques** : barres couleur sable, celle qu'on lit en accent, un nombre écrit dessus ; courbes à l'encre, dernier point en accent.
+- Repas : photos carrées arrondies sur deux colonnes, heure puis nom ; quatre cases à cocher en grands boutons.
 - Chiffres tabulaires ; zones tactiles ≥ 40 px ; feuilles basculantes (coins du haut arrondis, poignée) pour tout ce qui se règle.
-- Figures 3D : mannequin gris, muscles qui travaillent en violet, **masque de cheval**, seule touche d'humour de l'appli. Immobiles si le téléphone réduit les animations.
-- **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis.
+- Figures 3D : mannequin en plâtre, machines en gris chaud, muscles qui travaillent dans l'accent, **masque de cheval**, seule touche d'humour de l'appli. Immobiles si le téléphone réduit les animations.
+- **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis. Le disque et le socle sont en fonte noire. Le buste est **posé devant le disque** : ni la tête ni les épaules ne le traversent (`scripts/badges/badge.py`).
 - Vocabulaire : interface en français ou en anglais ; noms d'exos en anglais dans les deux.
 - **Aucune ressource externe** à l'exécution : polices et images embarquées, pas de CDN (hors photo d'un produit scanné, copiée sur le téléphone).
 
 ## Historique des directions
 
 ### Chartes précédentes
+
+**H · « Plaques et studio »** (fond blanc, plaques de fonte sombres, accent violet `#5B3FE8`, Barlow, sept thèmes qui teintaient toute l'appli) : en place jusqu'à « Fonte ».
 
 **G · « Midnight »** (fond blanc, en-tête bleu nuit `#141A45`, Archivo large, tableau Reps / Weight) : en place jusqu'à la refonte, remplacée par H. **C · « Le tableau »**, troisième maquette de la refonte : écartée par l'utilisateur.
 
@@ -73,7 +78,7 @@ La première charte (sombre, dégradés bleu/violet) a été **rejetée** : trop
 | Accent | `#A33218` brique | `#FF6B2C` orange | `#1F6B4B` vert | `#1F6B4B` vert (variante brique) |
 | Polices | Newsreader + Inter | Archivo | Police système | Newsreader + Inter |
 
-D (papier crème + vert, ou brique) : fond crème écarté par l'utilisateur ; remplacé par E. F (fond blanc) : écartée au profit de E. E « plate » (v2, angles carrés, sans cartes) : essayée puis rejetée, retour aux cartes arrondies de la v1.
+D (papier crème + vert, ou brique) : fond crème écarté à l'époque, repris plus tard avec l'orange dans « Fonte » ; remplacé par E. F (fond blanc) : écartée au profit de E. E « plate » (v2, angles carrés, sans cartes) : essayée puis rejetée, retour aux cartes arrondies de la v1.
 
 ## Téléphones étroits
 
@@ -81,4 +86,15 @@ Le téléphone de référence fait 360 × 727 (Android, barres du système dédu
 
 ## Un objet par matériel
 
-Les deux grands nombres (reps à gauche, kg à droite) restent à la même place ; l'objet dessous change et se fait glisser de côté (`dialOf` dans `gyms.ts`). Le violet marque toujours la pièce qui tient le poids : goupille, bagues, cliquet. La courbe d'un exo n'est en plaques que pour une poulie ; ailleurs, des barres pleines.
+Les deux grands nombres (reps à gauche, kg à droite) restent à la même place ; l'objet dessous change et se fait glisser de côté (`dialOf` dans `gyms.ts`). L'accent marque toujours la pièce choisie ; le noir, ce qu'on soulève avec ; le sable, le reste.
+
+| Matériel | Objet |
+|---|---|
+| Poulie, **et elle seule** | La pile : une plaque par poids, la goupille dans celle qu'on prend |
+| Haltères | Le râtelier : des haltères vus en bout, celui qu'on prend grossit |
+| Machine | Un cadran gradué sous une aiguille |
+| Machine à disques | Un chariot et ses disques |
+| Barre | La barre et ses disques, à poser d'un toucher |
+| Salle en poids libre | Un champ, et les derniers poids de cet exo en raccourcis |
+
+Toucher un chiffre ouvre le clavier. La courbe d'un exo n'est en plaques que pour une poulie ; ailleurs, des barres pleines.

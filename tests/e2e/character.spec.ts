@@ -22,7 +22,7 @@ test.describe('mon personnage', () => {
     const thumb = page.locator('.screen img').first();
     await expect(thumb).toHaveAttribute('src', /^blob:/, { timeout: 30_000 });
     expect(await thumb.evaluate((i: HTMLImageElement) => i.decode().then(() => [i.naturalWidth, i.naturalHeight]))).toEqual([480, 480]);
-    const names = () => page.evaluate(async () => (await (await caches.open('outfit-v1')).keys()).map((r) => new URL(r.url).pathname));
+    const names = () => page.evaluate(async () => (await (await caches.open('outfit-v2')).keys()).map((r) => new URL(r.url).pathname));
     await expect.poll(async () => (await names()).length).toBeGreaterThan(0);
     await page.reload();
     await expect(thumb).toHaveAttribute('src', /^blob:/, { timeout: 5000 }); // déjà faite : pas reprise en photo
@@ -117,6 +117,6 @@ test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit
         .map((e) => e.textContent!.slice(0, 40));
     });
     expect(hidden, `bas de #/${s}`).toEqual([]);
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toBe('#141a45');
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toBe('#cdc2ac');
   }
 });

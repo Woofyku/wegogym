@@ -24,7 +24,7 @@ export default defineConfig({
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        includeAssets: ['favicon.svg', 'icons/apple-touch-icon-893ce12d.png'],
+        includeAssets: ['favicon.svg', 'icons/apple-touch-icon-d9d8fb90.png'],
         manifest: {
           name: 'WE GO GYM',
           short_name: 'WE GO GYM',
@@ -34,13 +34,13 @@ export default defineConfig({
           scope: './',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#FFFFFF',
-          theme_color: '#141a45',
+          background_color: '#f3eee3',
+          theme_color: '#cdc2ac',
           // appui long sur l'icône (Android)
           shortcuts: [
-            { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
-            { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
-            { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Start workout', url: './#/start', icons: [{ src: 'icons/icon-192-a4a146e9.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log a meal', url: './#/meals', icons: [{ src: 'icons/icon-192-a4a146e9.png', sizes: '192x192', type: 'image/png' }] },
+            { name: 'Log body weight', url: './#/body', icons: [{ src: 'icons/icon-192-a4a146e9.png', sizes: '192x192', type: 'image/png' }] },
           ],
           // « Partager → WE GO GYM » (Android) : reçu par public/share-target.js, dans le service worker
           share_target: {
@@ -50,9 +50,9 @@ export default defineConfig({
             params: { files: [{ name: 'files', accept: ['image/*', 'application/gpx+xml', '.gpx', 'application/zip', 'application/x-zip-compressed', '.zip'] }] },
           },
           icons: [
-            { src: 'icons/icon-192-10db944b.png', sizes: '192x192', type: 'image/png' },
-            { src: 'icons/icon-512-9d55e4df.png', sizes: '512x512', type: 'image/png' },
-            { src: 'icons/maskable-512-49218759.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'icons/icon-192-a4a146e9.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512-ef59caac.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/maskable-512-6b2a93d8.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {
@@ -81,7 +81,8 @@ export default defineConfig({
         },
       }),
   ],
-  build: { target: 'es2022', sourcemap: false },
+  // une petite police glissée dans la feuille de styles (data:) serait refusée par la politique de sécurité
+  build: { target: 'es2022', sourcemap: false, assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
   test: {
     globals: true,
     environment: 'node',

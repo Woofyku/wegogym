@@ -117,7 +117,7 @@ export class ExercisePlayer {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c3cf, 1.5))
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xcbc2b2, 1.5))
     for (const [strength, ...at] of [[2.1, -2.5, 5, 3.5], [0.9, 2, 2, -3], [0.5, 1, 0, 2]]) {
       const light = new THREE.DirectionalLight(0xffffff, strength)
       light.position.set(at[0], at[1], at[2])
@@ -481,7 +481,7 @@ export class ExercisePlayer {
       gain.value = 1.2
     } else {
       tint.value.copy(this.accent)
-      most.value = 0.8
+      most.value = 0.92
       bias.value = 0
       gain.value = 1
     }
@@ -654,6 +654,15 @@ function release(root: THREE.Object3D) {
   })
 }
 
+/** The machines come in bluish greys. Next to the plaster figure and the cream screens they are warmer (added by WE GO GYM). */
+function warm(color: THREE.ColorRepresentation) {
+  const c = new THREE.Color(color)
+  const [r, g, b] = [(c.getHex() >> 16) & 255, (c.getHex() >> 8) & 255, c.getHex() & 255]
+  if (b < r || Math.max(r, g, b) - Math.min(r, g, b) > 70) return c
+  const grey = (0.3 * r + 0.59 * g + 0.11 * b) / 255
+  return c.setRGB(Math.min(1, grey * 1.04), grey, grey * 0.92, THREE.SRGBColorSpace)
+}
+
 function equipment(asset: Asset<Header>) {
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(asset.floats('positions'), 3))
@@ -663,7 +672,7 @@ function equipment(asset: Asset<Header>) {
   const materials = asset.header.colors.map((color, i) => {
     geometry.addGroup(start, asset.header.counts[i], i)
     start += asset.header.counts[i]
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })
+    return new THREE.MeshStandardMaterial({ color: warm(color), roughness: 0.6, side: THREE.DoubleSide })
   })
   return new THREE.Mesh(geometry, materials)
 }
@@ -673,7 +682,7 @@ function primitive([shape, width, depth, color]: number[]) {
   const geometry =
     shape === 0 ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24) : shape === 1 ? new THREE.BoxGeometry() : new THREE.SphereGeometry(0.5, 24, 16)
   const roughness = STEEL.includes(color) ? 0.35 : 0.72
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness }))
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: warm(color), roughness }))
   mesh.scale.set(width, 1, depth)
   return mesh
 }

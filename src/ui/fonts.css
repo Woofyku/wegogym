@@ -1,0 +1,9 @@
+/* Les chiffres : la même Instrument Sans, tenue à 80 % de sa largeur. */
+@font-face {
+  font-family: 'Instrument Num';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  font-stretch: 80%;
+  src: url('../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2') format('woff2-variations');
+}

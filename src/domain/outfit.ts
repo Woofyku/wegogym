@@ -6,7 +6,7 @@ export const BOTTOMS = ['none', 'shorts', 'joggers'] as const;
 export const SHOES = ['none', 'low', 'high'] as const;
 export const HATS = ['none', 'cap', 'headband', 'crown'] as const;
 export const EXTRAS = ['glasses', 'chain', 'belt', 'wrists', 'gloves', 'knees'] as const;
-/** Pas de violet : c'est la couleur des muscles quand celle du thème se confond avec le tissu (`muscleOver`). */
+/** Pas de violet : c'est la couleur des muscles quand l'accent se confond avec le tissu (`muscleOver`). */
 export const FABRICS = ['black', 'white', 'grey', 'navy', 'blue', 'green', 'yellow', 'orange', 'red', 'pink'] as const;
 
 /** Teintes des tissus et des peaux : les mêmes sur le modèle et sur les pastilles du choix. */
@@ -14,7 +14,7 @@ export const FABRIC_COLOR: Record<(typeof FABRICS)[number], number> = {
   black: 0x23242c, white: 0xf4f4f6, grey: 0x8d93a1, navy: 0x1f2c6b, blue: 0x2f8fe8, green: 0x1f9d55, yellow: 0xf2c230, orange: 0xea6a26, red: 0xcf2f3c, pink: 0xee7fb6,
 };
 export const SKIN_COLOR: Record<(typeof SKINS)[number], number> = {
-  stone: 0xcad5e1, light: 0xf0c9ae, tan: 0xd19f77, brown: 0x97664a, dark: 0x5c3d31, gold: 0xf0b93a, green: 0x7fae4e,
+  stone: 0xdcd6ca, light: 0xf0c9ae, tan: 0xd19f77, brown: 0x97664a, dark: 0x5c3d31, gold: 0xf0b93a, green: 0x7fae4e,
 };
 export const hex = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 

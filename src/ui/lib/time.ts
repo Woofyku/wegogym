@@ -26,8 +26,8 @@ export const weekdayShort = (iso: string): string => DAYS[lang()][parts(iso).wd]
 const WEEKDAYS = { fr: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] };
 /** « Mercredi 23 déc. » ; en anglais « Wednesday, Dec 23 ». */
 export const fullDay = (iso: string): string => `${WEEKDAYS[lang()][parts(iso).wd]}${fr() ? '' : ','} ${dayMonth(iso)}`;
-/** « ven. 25 » ; en anglais « Fri 25 ». */
-export const dayNear = (iso: string): string => (fr() ? `${DAYS.fr[parts(iso).wd]!.toLowerCase()}. ${parts(iso).d}` : `${weekdayShort(iso)} ${parts(iso).d}`);
+/** « vendredi » ; en anglais « Friday ». */
+export const weekdayName = (iso: string): string => { const day = WEEKDAYS[lang()][parts(iso).wd]!; return fr() ? day.toLowerCase() : day; };
 /** « Mar 12 » ; en français « 12 mars » */
 export const dayMonth = (iso: string): string => {
   const { d, m } = parts(iso);

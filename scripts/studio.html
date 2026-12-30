@@ -7,7 +7,7 @@
   import { ExercisePlayer } from '/src/player/index.ts';
   import { paintMuscles } from '/src/player/paint.ts';
   const canvas = document.querySelector('canvas');
-  const player = new ExercisePlayer(canvas, { data: '/models', accent: '#5B2BFF', turn: false });
+  const player = new ExercisePlayer(canvas, { data: '/models', accent: '#f26a00', turn: false });
   player.pause();
   const N = 144;
   const target = new THREE.WebGLRenderTarget(N, N);
@@ -64,6 +64,10 @@
     return { ...b, right, up, back };
   };
 
+  window.hold = async (clip, shares) => {
+    await player.load(clip, 'male', shares);
+    player.showEffort();
+  };
   window.study = async (clip, shares, fix) => {
     await player.load(clip, 'male', shares);
     player.showEffort();

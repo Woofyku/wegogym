@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { coverColors, isPlain, outfitKey, type Outfit } from '../../domain/outfit';
-import { MIDNIGHT, muscleOver, type Palette } from '../../domain/palette';
+import { muscleOver, ORANGE, type Palette } from '../../domain/palette';
 import type { ExercisePlayer } from '../../player';
 import { can3D, openPlayer } from './player';
 
 /**
- * Vignettes du mannequin habillé, muscles à la couleur du thème. Celles livrées avec l'appli montrent le modèle
- * d'origine, muscles violets : dès qu'une tenue ou un autre thème est choisi, le téléphone photographie lui-même les exos affichés, un par un, et garde les images.
+ * Vignettes du mannequin habillé, muscles à la couleur de l'accent. Celles livrées avec l'appli montrent le modèle
+ * d'origine, muscles orange : dès qu'une tenue ou un autre accent est choisi, le téléphone photographie lui-même les exos affichés, un par un, et garde les images.
  */
 interface Model { clip: string; shares: number[] }
 interface Style { outfit: Outfit; accent: string }
 
-const STORE = 'outfit-v1';
+const STORE = 'outfit-v2';
 const SIZE = 480;
 const ready = new Map<string, string>();
 const wanted = new Map<string, { model: Model; style: Style; tell: Set<(url: string | null) => void> }>();
@@ -85,12 +85,12 @@ function ask(name: string, model: Model, style: Style, tell: (url: string | null
   };
 }
 
-/** Image de l'exo dans la tenue et le thème choisis ; null tant qu'elle n'existe pas (ou si celle de l'appli convient). */
+/** Image de l'exo dans la tenue et l'accent choisis ; null tant qu'elle n'existe pas (ou si celle de l'appli convient). */
 export function useDressed(model: Model | null, { outfit, palette }: { outfit: Outfit; palette: Palette }): { url: string | null; looking: boolean; ref: RefObject<HTMLImageElement | null> } {
   const ref = useRef<HTMLImageElement>(null);
   const accent = muscleOver(palette, coverColors(outfit));
-  const violet = accent === MIDNIGHT.muscle;
-  const name = model && !(violet && isPlain(outfit)) && can3D() ? nameOf(`${outfitKey(outfit)}${violet ? '' : `_${accent.slice(1)}`}`, model.clip) : null;
+  const shipped = accent === ORANGE.muscle;
+  const name = model && !(shipped && isPlain(outfit)) && can3D() ? nameOf(`${outfitKey(outfit)}${shipped ? '' : `_${accent.slice(1)}`}`, model.clip) : null;
   const [found, setFound] = useState<{ name: string; url: string | null } | null>(null);
   const known = name ? (ready.get(name) ?? null) : null;
 

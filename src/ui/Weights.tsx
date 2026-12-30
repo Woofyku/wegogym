@@ -86,7 +86,7 @@ export function RepsWheel({ value, label, onChange, onType }: { value: number; /
 }
 
 /** Où se pose la plaque à `d` rangs de celle qu'on a choisie. */
-const plateAt = (d: number): number => (d === 0 ? -36 : d < 0 ? -36 + 39 * d : 48 + 39 * (d - 1));
+const plateAt = (d: number): number => (d === 0 ? -26 : d < 0 ? -26 + 31 * d : 29 + 31 * (d - 1));
 
 /** La pile de plaques : la goupille reste au milieu, la pile monte ou descend. */
 export function StackWheel({ steps, value, goal, onChange, onType }: { steps: readonly number[]; value: number | null; goal: number | null; onChange: (kg: number) => void; onType: () => void }) {
@@ -97,7 +97,6 @@ export function StackWheel({ steps, value, goal, onChange, onType }: { steps: re
   const shown = value === null ? '–' : dec(value); // rien n'est choisi tant qu'on n'a pas touché
   return (
     <div className={`wheel stack-wheel${dragging ? ' held' : ''}`} {...handlers}>
-      <span className="rods" aria-hidden="true" />
       <div className="reel">
         {steps.map((kg, i) => {
           const d = i - index;
@@ -112,7 +111,7 @@ export function StackWheel({ steps, value, goal, onChange, onType }: { steps: re
           );
         })}
       </div>
-      {value !== null && <span className="pin" aria-hidden="true"><i /></span>}
+      {value !== null && <span className="pin" aria-hidden="true" />}
     </div>
   );
 }
@@ -138,11 +137,10 @@ function useNotched({ steps, value, onChange, onType }: Notched) {
 
 const isGoal = (kg: number, goal: number | null): boolean => goal !== null && Math.abs(kg - goal) < 0.05;
 
-/** D'un haltère au suivant sur le râtelier. */
-const RACK = 212;
-const headSize = (kg: number): CSSProperties => { const k = Math.min(1, kg / 50); return { width: 32 + 24 * k, height: 48 + 44 * k }; };
+/** Où est l'haltère à `x` rangs de celui qu'on a choisi : ses voisins s'écartent, il est plus gros. */
+const rackAt = (x: number): number => 68 * x + 14 * Math.max(-1, Math.min(1, x));
 
-/** Le râtelier d'haltères : celui qu'on prend est décroché, en fonte sombre, ses voisins attendent sur le rail. */
+/** Le râtelier d'haltères, vus en bout : celui qu'on prend grossit et prend l'accent, ses voisins restent sur le rail. */
 export function RackWheel(p: Notched) {
   const { turn, dragging, handlers, total, around, tap } = useNotched(p);
   return (
@@ -151,9 +149,9 @@ export function RackWheel(p: Notched) {
       <div className={`rack${dragging ? ' held' : ''}`} {...handlers}>
         <span className="rail" aria-hidden="true" />
         <div className="reel">
-          {around.filter((s) => Math.abs(s.d) <= 2).map(({ kg, i, d }) => (
-            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`dumbbell${d === 0 && p.value !== null ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `translateX(calc(-50% + ${(d - turn) * RACK}px))` }} onClick={d === 0 && p.value !== null ? p.onType : tap(i)}>
-              <b style={headSize(kg)}>{dec(kg)}</b><i /><b style={headSize(kg)}>{dec(kg)}</b>
+          {around.filter((s) => Math.abs(s.d) <= 3).map(({ kg, i, d }) => (
+            <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`dumbbell${d === 0 && p.value !== null ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `translateX(${rackAt(d - turn)}px)` }} onClick={d === 0 && p.value !== null ? p.onType : tap(i)}>
+              {dec(kg)}
             </button>
           ))}
         </div>
@@ -164,12 +162,13 @@ export function RackWheel(p: Notched) {
 
 /** Rayon du cadran, et l'angle d'un cran. */
 const [R, CRAN] = [236, 15];
-const arc = (from: number, to: number, r: number): string => {
-  const at = (deg: number): string => `${r * Math.sin((deg * Math.PI) / 180)} ${-r * Math.cos((deg * Math.PI) / 180)}`;
-  return `M ${at(from)} A ${r} ${r} 0 0 1 ${at(to)}`;
+const tick = (deg: number, long: number): string => {
+  const at = (r: number): string => `${(r * Math.sin((deg * Math.PI) / 180)).toFixed(1)} ${(-r * Math.cos((deg * Math.PI) / 180)).toFixed(1)}`;
+  return `M ${at(R - 6)} L ${at(R - 6 - long)}`;
 };
+const BETWEEN = [3, 6, 9, 12].map((deg) => tick(deg, 14)).join(' ');
 
-/** Le cadran d'une machine : il tourne sous le cliquet, qui tombe dans le cran du poids choisi. Le bord foncé, c'est ce qu'on soulève. */
+/** Le cadran d'une machine : il tourne sous l'aiguille. Un grand trait par poids ; les traits noirs, c'est ce qu'on soulève. */
 export function DialWheel(p: Notched) {
   const { index, turn, dragging, handlers, total, around, tap } = useNotched(p);
   return (
@@ -180,12 +179,12 @@ export function DialWheel(p: Notched) {
         <div className="reel">
           {around.map(({ kg, i, d }) => (
             <button key={kg} type="button" tabIndex={-1} aria-hidden="true" className={`cran${d === 0 && p.value !== null ? ' cur' : ''}${isGoal(kg, p.goal) ? ' goal' : ''}`} style={{ transform: `rotate(${(d - turn) * CRAN}deg)` }} onClick={d === 0 && p.value !== null ? p.onType : tap(i)}>
-              <svg viewBox="-34 -236 68 24" aria-hidden="true">{i < p.steps.length - 1 && <path className={i < index ? 'on' : ''} d={arc(2.6, CRAN - 2.6, R - 7)} />}</svg>
+              <svg viewBox="-34 -236 68 40" aria-hidden="true"><path className={`big${i < index ? ' on' : ''}`} d={tick(0, 28)} />{i < p.steps.length - 1 && <path className={i < index ? 'on' : ''} d={BETWEEN} />}</svg>
               <b>{dec(kg)}</b>
             </button>
           ))}
         </div>
-        <span className="pawl" aria-hidden="true" />
+        <svg className="pawl" viewBox="0 0 22 50" aria-hidden="true"><path d="M11 50 L2 12 a9 9 0 0 1 18 0 Z" /></svg>
       </div>
     </>
   );
@@ -213,7 +212,7 @@ export function BarLoader({ total, bar, sled, goal, onChange, onType, onBar }: {
   const add = (p: number): void => { click(); onChange(Math.round((Math.max(kg, bar) + 2 * p) * 100) / 100); };
   const drop = (p: number): void => { click(); onChange(Math.round((kg - 2 * p) * 100) / 100); };
   const discs = (out: boolean): ReactNode =>
-    (out ? [...side].reverse() : side).map((p, i) => <button key={i} type="button" className="disc" style={discSize(p)} tabIndex={out ? -1 : 0} aria-hidden={out || undefined} aria-label={out ? undefined : t('Remove {0} kg on each side', p)} onClick={() => drop(p)} />);
+    (out ? [...side].reverse() : side).map((p, i) => <button key={i} type="button" className="disc" style={discSize(p)} tabIndex={out ? -1 : 0} aria-hidden={out || undefined} aria-label={out ? undefined : t('Remove {0} kg on each side', p)} onClick={() => drop(p)}>{p >= 10 ? dec(p) : ''}</button>);
   return (
     <div className={`bar-loader${sled ? ' sled' : ''}`}>
       <div className="bar" role="group" aria-label={side.length ? t('Each side: {0} kilograms', side.map(dec).join(' + ')) : t('Empty bar')}>
