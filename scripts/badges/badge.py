@@ -287,11 +287,11 @@ else:  # un fer à cheval pour la licorne
 # le mannequin de l'appli, dans la pose qui montre le muscle, avec la tête de cheval par-dessus
 POSES = {
     #          échelle, place du sternum (la profondeur se calcule), corps tourné, coupe à la taille, tête : taille, tournée, penchée ; ce qu'il tient
-    'chest': dict(k=2.2, at=(0, 0, -.09), turn=0, waist=1.02, size=.8, yaw=-38, pitch=4, hold=None),
-    'back': dict(k=2.0, at=(0, 0, -.1), turn=180, waist=1.0, size=.74, yaw=-112, pitch=2, hold='rod', neck=.5),
+    'chest': dict(k=2.2, at=(0, 0, -.12), turn=0, waist=1.02, size=.76, yaw=-38, pitch=4, hold=None),
+    'back': dict(k=2.0, at=(0, 0, -.1), turn=180, waist=1.0, size=.74, yaw=-128, pitch=2, hold='rod'),
     'shoulders': dict(k=1.72, at=(0, 0, .17), turn=0, waist=1.0, size=.7, yaw=-38, pitch=4, hold='dumbbells', along=(0, 1, 0)),
     'arms': dict(k=1.82, at=(0, 0, -.12), turn=0, waist=1.02, size=.72, yaw=-38, pitch=4, hold='dumbbells'),
-    'legs': dict(k=1.38, at=(0, 0, .27), turn=-12, waist=None, size=.6, yaw=-30, pitch=4, hold='bar'),
+    'legs': dict(k=1.38, at=(0, 0, .25), turn=-12, waist=None, size=.57, yaw=-30, pitch=4, hold='bar'),
 }
 P = POSES[MUSCLE]
 BODY = json.load(open(f'{OUT}/{MUSCLE}.json'))
@@ -303,7 +303,7 @@ CHEST = near(0, 1.36, .12)
 NECK = near(0, 1.5, .06) * .5 + near(0, 1.52, -.08) * .5
 PLACE = T(P['at']) @ R(math.radians(P['turn']), 4, 'Z') @ Matrix.Scale(P['k'], 4) @ FLIP @ T(-Vector(CHEST))
 S = P['size']
-HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, .24, -.42))
+HEAD = T(PLACE @ Vector(NECK)) @ R(math.radians(P['yaw']), 4, 'Z') @ R(math.radians(P['pitch']), 4, 'X') @ Matrix.Scale(S, 4) @ T((0, -.2, -.14))  # l'axe du cou sculpté (z = -.2) tombe sur le cou du corps
 UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # repère de sculpture (y en haut, z devant) -> Blender
 
 
@@ -342,7 +342,7 @@ def statue():
         lit = (arm > .5) & (mid[:, 1] < 1.36)
     else:
         lit = (mid[:, 1] < 1.02) & (arm < .5)
-    keep_ = mid[:, 1] < 1.56
+    keep_ = mid[:, 1] < 1.57
     if P['waist']:  # assis, les cuisses remontent au-dessus de la taille
         keep_ &= (mid[:, 1] > P['waist'] - .05) | (arm > .5)
     bm = bmesh.new()
@@ -377,6 +377,7 @@ def statue():
                         queue.append(g)
         if len(island) < 400:
             bmesh.ops.delete(bm, geom=list(island), context='FACES')
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])  # le haut du cou, sous l'encolure
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new('body')
     bm.to_mesh(me)
@@ -411,12 +412,21 @@ def statue():
 
 
 def neck(o, low):
-    """L'encolure s'arrête dans les épaules."""
+    """Le cou s'arrête dans la poitrine, à plat, caché par les épaules."""
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=HEAD @ UP @ Vector((0, low, -.36)), plane_no=(HEAD @ UP).to_3x3() @ Vector((0, -1, -.25)), clear_outer=True)
+    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=HEAD @ UP @ Vector((0, low, -.2)), plane_no=(HEAD @ UP).to_3x3() @ Vector((0, -1, 0)), clear_outer=True)
     bmesh.ops.holes_fill(bm, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
+    # sous les épaules, il suit l'inclinaison du torse et s'affine : aucun bord ne ressort sur la poitrine
+    root = PLACE @ Vector(NECK)
+    lean = root - PLACE @ Vector((near(0, 1.25, .12) + near(0, 1.25, -.12)) / 2)
+    for v in bm.verts:
+        down = root.z - v.co.z
+        if down > 0:
+            thin = 1 - .65 * min(1, max(0, down - .06 * S) / (.3 * S))
+            v.co.x = root.x + (v.co.x - root.x) * thin - lean.x / lean.z * down
+            v.co.y = root.y + (v.co.y - root.y) * thin - lean.y / lean.z * down
     bm.to_mesh(o.data)
     bm.free()
 
@@ -447,8 +457,8 @@ def held():
 
 
 statue()
-neck(sculpt('head', metal, 700), P.get('neck', .4))
-neck(sculpt('mane', mane, 600), P.get('neck', .4) - .1)
+neck(sculpt('head', metal, 700), -.22)
+sculpt('mane', mane, 600)
 held()
 
 # la corne grandit à chaque marche

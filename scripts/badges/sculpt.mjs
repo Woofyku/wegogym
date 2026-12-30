@@ -23,10 +23,10 @@ function head(px,y,z){const x=Math.abs(px);
  d=cut(d,ball(x,y,z,[.17,.735,.2],[.06,.055,.075]),.025);
  d=U(d,ball(x,y,z,[.118,.742,.175],[.034,.036,.044]),.006);
  d=U(d,limb(x,y,z,[.112,.83,.11],[.132,.775,.235],.03,.02),.016);
- // encolure arquée
- let n=limb(x,y,z,[0,.82,-.06],[0,.54,-.29],.18,.225,.7);
- n=U(n,limb(x,y,z,[0,.54,-.29],[0,.12,-.37],.225,.31,.7),.08);
- n=U(n,limb(x,y,z,[0,.12,-.37],[0,-.4,-.3],.31,.4,.74),.1);
+ // cou droit, planté au milieu des épaules : il s'élargit vers les trapèzes, et la tête peut tourner autour de son axe (z = -.2)
+ let n=limb(x,y,z,[0,.8,-.05],[0,.5,-.18],.175,.2,.82);
+ n=U(n,limb(x,y,z,[0,.5,-.18],[0,.12,-.2],.2,.27,.95),.08);
+ n=U(n,limb(x,y,z,[0,.12,-.2],[0,-.3,-.2],.27,.42,1),.1);
  d=U(d,n,.06);
  // sillon entre joue et cou
  d=cut(d,limb(x,y,z,[.17,.8,-.1],[.16,.4,-.05],.03,.04),.05);
@@ -36,8 +36,8 @@ function head(px,y,z){const x=Math.abs(px);
  e=cut(e,limb(x,y,z,[.112,1.02,.055],[.125,1.18,.055],.036,.006),.008);
  return U(d,e,.03)}
 // crinière : grandes mèches en lames, couchées vers l'arrière
-const crest=[[1.0,.05],[.97,-.12],[.86,-.25],[.72,-.38],[.55,-.48],[.36,-.57],[.16,-.64],[-.05,-.68]];
-const L=[];const N=15;for(let i=0;i<12;i++){const u=i/(N-1)*(crest.length-1),j=Math.min(crest.length-2,Math.floor(u)),f=u-j;const y=mix(crest[j][0],crest[j+1][0],f),z=mix(crest[j][1],crest[j+1][1],f);const s=i%2?1:-1;const len=.27+.09*Math.sin(i*2.1)+.05*(i/N);const a=mix(1.05,-.55,i/(N-1));// vers l'arrière, puis tombante
+const crest=[[1.0,.05],[.97,-.1],[.89,-.2],[.77,-.28],[.63,-.33],[.49,-.37],[.35,-.41],[.2,-.45]];
+const L=[];const N=15;for(let i=0;i<12;i++){const u=i/(N-1)*(crest.length-1),j=Math.min(crest.length-2,Math.floor(u)),f=u-j;const y=mix(crest[j][0],crest[j+1][0],f),z=mix(crest[j][1],crest[j+1][1],f);const s=i%2?1:-1;const len=.22+.06*Math.sin(i*2.1)+.05*(i/N);const a=mix(1.05,-.55,i/(N-1));// vers l'arrière, puis tombante
  const d=[-Math.cos(a)*0+Math.sin(a)*0,0];L.push({a:[s*.02,y-.03,z+.07],b:[s*.05,y+Math.sin(a)*len*.55,z-Math.cos(a)*len*.6],c:[s*.03,y+Math.sin(a-.5)*len*.9,z-Math.cos(a-.5)*len*1.15]})}
 // toupet
 const F=[{a:[0,.99,.02],b:[.02,.96,.17],c:[.035,.83,.23]},{a:[0,1,.0],b:[-.04,.98,.15],c:[-.05,.87,.2]}];
