@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addDays } from '../../src/domain/planning';
 import type { Repo } from '../../src/data/repo';
@@ -149,7 +149,7 @@ describe('accueil à la main', () => {
     await user.click(await screen.findByRole('link', { name: /edit my home screen/i }));
     await user.click(await screen.findByRole('checkbox', { name: 'Stuck exercises' }));
     for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Move Meals up' }));
-    expect(screen.getByRole('button', { name: 'Move Meals up' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Move Meals up' })).toBeDisabled());
     view.unmount();
     mount(repo);
     await screen.findByRole('link', { name: /edit my home screen/i });
@@ -160,6 +160,16 @@ describe('accueil à la main', () => {
     await user.click(await screen.findByRole('button', { name: 'Back to the original order' }));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Stuck exercises' })).toBeChecked());
     expect(screen.queryByRole('button', { name: 'Back to the original order' })).toBeNull();
+  });
+  it('deux touchers avant que le premier soit enregistré : les deux comptent', async () => {
+    const repo = await setup(0);
+    const real = repo.setSetting;
+    vi.spyOn(repo, 'setSetting').mockImplementation(async (k, v) => { await new Promise((r) => setTimeout(r, 40)); await real(k, v); });
+    mount(repo, '#/home');
+    const up = await screen.findByRole('button', { name: 'Move Meals up' });
+    fireEvent.click(up);
+    fireEvent.click(up);
+    await waitFor(() => expect(screen.getAllByRole('checkbox').map((x) => x.textContent).indexOf('Meals')).toBe(1));
   });
   it('base occupée : le changement ne s’affiche qu’une fois enregistré, jamais avant', async () => {
     const repo = await setup(0);
