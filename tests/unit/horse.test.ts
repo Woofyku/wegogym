@@ -59,8 +59,8 @@ describe('masque de cheval', () => {
   });
 });
 
-describe('otarie et pied-de-biche', () => {
-  const OTHERS = ['sealion', 'crowbar'] as const;
+describe('otarie, pied-de-biche et poulet', () => {
+  const OTHERS = ['sealion', 'crowbar', 'chicken'] as const;
   it('chaque tête a son modèle ; les robes de cheval partagent le même', () => {
     for (const h of HEADS) expect(maskFile(h)).toBe((OTHERS as readonly string[]).includes(h) ? `${h}-mask` : HORSE);
   });

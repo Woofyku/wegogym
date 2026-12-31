@@ -2,6 +2,8 @@
 
 Un seul conteneur sert l'appli et relie les amis, à la même adresse (`https://gym.woofyku.wf`). Les données de chacun restent sur son téléphone : le serveur garde seulement la carte et les séances récentes de chacun, et ne les donne qu'à ses amis. Une base SQLite, aucun paquet à installer, aucun compte.
 
+Il sert aussi de relais vers Lyfta (`lyfta.ts`) : l'appli lui donne la clé à chaque demande, il lit les séances sur `my.lyfta.app` et les rend. La clé n'est ni gardée ni écrite dans un journal.
+
 ## Derrière un tunnel Cloudflare
 
 C'est l'installation en service. Ne pas lancer `install.sh` : le tunnel s'occupe du HTTPS.

@@ -1,5 +1,5 @@
 /** La tenue du mannequin 3D : tête, peau, habits, accessoires. Fonctions pures. */
-export const HEADS = ['horse', 'black', 'white', 'golden', 'zebra', 'unicorn', 'sealion', 'crowbar', 'human'] as const;
+export const HEADS = ['horse', 'black', 'white', 'golden', 'zebra', 'unicorn', 'sealion', 'crowbar', 'chicken', 'human'] as const;
 export const SKINS = ['stone', 'light', 'tan', 'brown', 'dark', 'gold', 'green'] as const;
 export const TOPS = ['none', 'tank', 'tee', 'long'] as const;
 export const BOTTOMS = ['none', 'shorts', 'joggers'] as const;

@@ -12,7 +12,7 @@ import type { Run } from '../domain/types';
 import { DotKey, LineKey, Plot } from './Chart';
 import { ConfirmSheet, Sheet } from './components';
 import { Icon } from './icons';
-import { clock } from './lib/rest';
+import { clock } from '../domain/stopwatch';
 import { dayMonth, longDay, timeOf, todayISO, uid } from './lib/time';
 import { useStore } from './store';
 

@@ -531,6 +531,7 @@ export function headwear(o: Outfit): Group {
   const human = o.head === 'human';
   const sealion = o.head === 'sealion';
   const crowbar = o.head === 'crowbar';
+  const chicken = o.head === 'chicken';
   const add = (geometry: BufferGeometry, material: Material, x: number, y: number, z: number, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1): Mesh => {
     const m = new Mesh(geometry, material);
     m.position.set(x, y, z);
@@ -540,13 +541,13 @@ export function headwear(o: Outfit): Group {
     return m;
   };
   // tour de tête : centre, rayons, inclinaison
-  const [cy, cz, rx, rz, tilt] = crowbar ? [1.978, 0.072, 0.095, 0.118, 0] : sealion ? [1.782, -0.008, 0.119, 0.143, -0.12] : human ? [1.745, 0.004, 0.1, 0.121, -0.08] : [1.79, 0, 0.133, 0.166, -0.16];
+  const [cy, cz, rx, rz, tilt] = crowbar ? [1.978, 0.072, 0.095, 0.118, 0] : sealion ? [1.782, -0.008, 0.119, 0.143, -0.12] : chicken ? [1.79, -0.006, 0.104, 0.122, -0.1] : human ? [1.745, 0.004, 0.1, 0.121, -0.08] : [1.79, 0, 0.133, 0.166, -0.16];
   const fabric = solid(FABRIC[o.hatColor], 0.85);
   // le bandeau du pied-de-biche est noué sur le fût
   if (o.hat === 'headband' && crowbar) add(new CylinderGeometry(1, 1, 1, 48, 1, true), fabric, 0, 1.84, -0.023, 0, 0, 0.046, 0.034, 0.046);
   else if (o.hat === 'headband') add(new CylinderGeometry(1, 1, 1, 48, 1, true), fabric, 0, cy - 0.002, cz, tilt, 0, rx, 0.034, rz);
   if (o.hat === 'cap') {
-    const dome = crowbar ? 0.07 : human ? 0.092 : sealion ? 0.1 : 0.118;
+    const dome = crowbar ? 0.07 : human ? 0.092 : sealion ? 0.1 : chicken ? 0.082 : 0.118;
     add(new SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), fabric, 0, cy - 0.004, cz, tilt, 0, rx, dome, rz);
     const visor = new CylinderGeometry(1, 1, 1, 32, 1, false, -Math.PI / 2, Math.PI);
     add(visor, fabric, 0, cy - 0.004 - rz * 0.8 * Math.sin(tilt), cz + rz * 0.72, tilt + 0.12, 0, rx * 0.95, 0.007, human ? 0.105 : 0.12);
@@ -555,13 +556,13 @@ export function headwear(o: Outfit): Group {
   if (o.hat === 'crown') {
     const gold = solid(0xf2b92e, 0.28, 0.4);
     const n = 9;
-    const r = crowbar ? 0.075 : human ? 0.082 : 0.1;
+    const r = crowbar ? 0.075 : human ? 0.082 : chicken ? 0.09 : 0.1;
     const band = new CylinderGeometry(1, 0.92, 1, 72, 1, true);
     // le haut de la bande est taillé en pointes
     const p = band.getAttribute('position');
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.1 + 0.9 * Math.abs((((Math.atan2(p.getX(i), p.getZ(i)) / Math.PI / 2 + 1) * n) % 1) * 2 - 1));
     band.computeVertexNormals();
-    const y = crowbar ? 2.02 : human ? 1.81 : sealion ? 1.845 : 1.86;
+    const y = crowbar ? 2.02 : human ? 1.81 : sealion ? 1.845 : chicken ? 1.85 : 1.86;
     add(band, gold, 0, y, cz, tilt * 0.5, 0, r, 0.075, r);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -571,16 +572,16 @@ export function headwear(o: Outfit): Group {
   if (o.extras.includes('glasses')) {
     const dark = solid(0x14161f, 0.18);
     // les yeux du cheval sont sur les côtés : verres écartés et tournés vers l'extérieur
-    const [ex, ey, ez, turn, w, h] = crowbar ? [0.04, 1.715, 0.024, 0.1, 0.035, 0.026] : sealion ? [0.082, 1.742, 0.146, 0.55, 0.04, 0.032] : human ? [0.037, 1.715, 0.122, 0.22, 0.031, 0.023] : [0.112, 1.74, 0.146, 0.85, 0.047, 0.035];
+    const [ex, ey, ez, turn, w, h] = crowbar ? [0.04, 1.715, 0.024, 0.1, 0.035, 0.026] : sealion ? [0.082, 1.742, 0.146, 0.55, 0.04, 0.032] : chicken ? [0.09, 1.752, 0.104, 0.8, 0.038, 0.032] : human ? [0.037, 1.715, 0.122, 0.22, 0.031, 0.023] : [0.112, 1.74, 0.146, 0.85, 0.047, 0.035];
     for (const s of [-1, 1]) {
       const lens = add(new CylinderGeometry(1, 1, 1, 32), dark, s * ex, ey, ez, 0, 0, w, 0.008, h);
       lens.rotation.set(Math.PI / 2, 0, -s * turn, 'YXZ');
       lens.rotation.set(Math.PI / 2, s * turn, 0, 'YXZ');
-      const [side, long] = crowbar ? [0.043, 0.08] : human ? [0.099, 0.1] : sealion ? [0.116, 0.12] : [0.135, 0.12];
+      const [side, long] = crowbar ? [0.043, 0.08] : human ? [0.099, 0.1] : sealion ? [0.116, 0.12] : chicken ? [0.112, 0.1] : [0.135, 0.12];
       const arm = add(new BoxGeometry(0.006, 0.009, long), dark, s * side, ey + 0.006, ez - (crowbar ? 0.04 : human ? 0.06 : 0.075));
       arm.rotation.y = s * (crowbar ? 0 : human ? -0.05 : 0.05);
     }
-    const [bridge, front] = crowbar ? [0.02, 0.026] : human ? [0.03, 0.127] : sealion ? [0.1, 0.168] : [0.14, 0.178];
+    const [bridge, front] = crowbar ? [0.02, 0.026] : human ? [0.03, 0.127] : sealion ? [0.1, 0.168] : chicken ? [0.124, 0.13] : [0.14, 0.178];
     add(new BoxGeometry(bridge, 0.009, 0.008), dark, 0, ey + 0.01, front);
   }
   if (o.head === 'unicorn') {

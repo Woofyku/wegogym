@@ -6,7 +6,7 @@ import type { Run } from '../../domain/types';
 import { WeekBars } from '../Chart';
 import { BackButton, Empty } from '../components';
 import { Icon } from '../icons';
-import { clock } from '../lib/rest';
+import { clock } from '../../domain/stopwatch';
 import { giveRunFile, sharedRunFile } from '../lib/shared';
 import { dayMonth, longDay, todayISO, weekRange } from '../lib/time';
 import { href } from '../router';

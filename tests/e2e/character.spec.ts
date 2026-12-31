@@ -27,11 +27,11 @@ test.describe('mon personnage', () => {
     await page.reload();
     await expect(thumb).toHaveAttribute('src', /^blob:/, { timeout: 5000 }); // déjà faite : pas reprise en photo
 
-    // les têtes qui ont leur propre modèle : l'otarie, le pied-de-biche
-    for (const head of ['Sea lion', 'Crowbar']) {
+    // les têtes qui ont leur propre modèle : l'otarie, le pied-de-biche, le poulet
+    for (const head of ['Sea lion', 'Crowbar', 'Chicken']) {
       await dress(page);
       const last = await page.locator('.mannequin').screenshot();
-      const model = page.waitForResponse(/(sealion|crowbar)-mask\.bin$/);
+      const model = page.waitForResponse(/(sealion|crowbar|chicken)-mask\.bin$/);
       await dress(page, head);
       expect((await model).status()).toBe(200);
       await expect.poll(async () => (await page.locator('.mannequin').screenshot()).equals(last)).toBe(false);

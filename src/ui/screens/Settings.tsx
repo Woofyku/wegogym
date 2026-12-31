@@ -15,8 +15,7 @@ import { PalettePicker } from '../PalettePicker';
 import { go, href } from '../router';
 import { useStore } from '../store';
 import { protectStorage, useBackup } from '../lib/backup-file';
-import { clock } from '../lib/rest';
-import { REST_CHOICES, THEMES } from '../lib/settings';
+import { THEMES } from '../lib/settings';
 import { dayMonth, nowISO, toISODate } from '../lib/time';
 
 const TEXT_MAX = 5 * 1024 * 1024;
@@ -72,11 +71,10 @@ export function Settings() {
         <PalettePicker />
       </section>
       <GymsSettings />
-      <section className="card stack" aria-label={t('Rest timer')}>
-        <span className="row"><Icon name="timer" /><b>{t('Rest timer')}</b></span>
-        <div className="chips" role="group" aria-label={t('Rest between sets')}>
-          <button type="button" className={`chip${data.settings.restSeconds === null ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === null} onClick={() => void saveSettings({ restSeconds: null })}>{t('Off')}</button>
-          {REST_CHOICES.map((n) => <button key={n} type="button" className={`chip${data.settings.restSeconds === n ? ' on' : ' outline'}`} aria-pressed={data.settings.restSeconds === n} onClick={() => void saveSettings({ restSeconds: n })}>{clock(n)}</button>)}
+      <section className="card stack" aria-label={t('Stopwatch')}>
+        <span className="row"><Icon name="timer" /><b>{t('Stopwatch')}</b></span>
+        <div className="chips" role="group" aria-label={t('Stopwatch')}>
+          {[true, false].map((on) => <button key={String(on)} type="button" className={`chip${data.settings.stopwatch === on ? ' on' : ' outline'}`} aria-pressed={data.settings.stopwatch === on} onClick={() => void saveSettings({ stopwatch: on })}>{on ? t('On') : t('Off')}</button>)}
         </div>
       </section>
       <section className="card flush divided">
@@ -88,6 +86,7 @@ export function Settings() {
       <AiSettings />
       <section className="card flush divided">
         <a className="list-row" href={href('import')}><Icon name="upload" /><span className="meta"><span className="name">{t('Import notebooks')}</span><br /><span className="sub">{t('Word (.docx) or text files')}</span></span><Icon name="chevron" size={18} /></a>
+        <a className="list-row" href={href('lyfta')}><Icon name="download" /><b className="meta">{t('Import from Lyfta')}</b><Icon name="chevron" size={18} /></a>
         {backup.canSend && <button type="button" className="list-row" disabled={backup.busy} onClick={() => void backup.send()}><Icon name="share" /><span className="meta"><span className="name">{t('Send a backup')}</span><br /><span className="sub">{t('Drive, iCloud, mail…')}</span></span></button>}
         <button type="button" className="list-row" disabled={backup.busy} onClick={() => void backup.save()}><Icon name="download" /><span className="meta"><span className="name">{t('Export a backup')}</span><br /><span className="sub">{last ? t('Last one: {0}', dayMonth(toISODate(new Date(last)))) : t('Everything in one file')}</span></span></button>
         <button type="button" className="list-row" onClick={() => fileRef.current?.click()}><Icon name="upload" /><span className="meta"><span className="name">{t('Restore a backup')}</span><br /><span className="sub">{t('Merge into, or replace, your data')}</span></span></button>

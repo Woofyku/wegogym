@@ -4,6 +4,7 @@
  * (choix d'une alternative « OU », ajout/retrait d'exos, de séries, dégressives, superset)
  * et la playlist n'est jamais modifiée. Toutes les fonctions sont pures et immuables.
  */
+import { shiftTimer } from './stopwatch';
 import type { Exercise, Playlist, Session, SessionExercise, SetEntry, SetKind, SetTag } from './types';
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -299,7 +300,7 @@ export function addTypedSet(s: Session, index: number, type: SetType): SessionRe
   const rest = sets.slice(0, -1);
   const firstWork = rest.findIndex((x) => x.kind === 'work');
   const at = firstWork < 0 ? rest.length : firstWork;
-  return done(replaceAt(added.session, index, { ...added.session.exercises[index]!, sets: [...rest.slice(0, at), warm, ...rest.slice(at)] }));
+  return done(replaceAt(shiftTimer(added.session, index, at, 1), index, { ...added.session.exercises[index]!, sets: [...rest.slice(0, at), warm, ...rest.slice(at)] }));
 }
 
 export function updateSet(s: Session, index: number, setIndex: number, patch: SetInput): SessionResult {
@@ -326,7 +327,7 @@ export function removeSet(s: Session, index: number, setIndex: number): SessionR
   if (!inRange(s, index)) return fail('Exercise not found.');
   const cur = s.exercises[index]!;
   if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= cur.sets.length) return fail('Set not found.');
-  return done(replaceAt(s, index, { ...cur, sets: cur.sets.filter((_, k) => k !== setIndex) }));
+  return done(replaceAt(shiftTimer(s, index, setIndex, -1), index, { ...cur, sets: cur.sets.filter((_, k) => k !== setIndex) }));
 }
 
 /* ------------------------------------------------------------------ notes */
@@ -400,7 +401,7 @@ export function finishSession(s: Session, now: string): SessionResult {
   if (exercises.length === 0) return fail('Add at least one set before finishing the workout.');
   if (s.startedAt !== null && now < s.startedAt) return fail("The end time is before the start of the workout.");
   if (exercises[0]?.supersetWithPrevious) exercises[0] = { ...exercises[0], supersetWithPrevious: false };
-  const { position: _position, ...rest } = s;
+  const { position: _position, timer: _timer, ...rest } = s;
   return done({ ...rest, exercises, endedAt: now });
 }
 

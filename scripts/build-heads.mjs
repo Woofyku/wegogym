@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sculpte les têtes du mannequin 3D → public/models/equipment/<tête>-mask.{json,bin} : le cheval, l'otarie, le pied-de-biche.
+ * Sculpte les têtes du mannequin 3D → public/models/equipment/<tête>-mask.{json,bin} : le cheval, l'otarie, le pied-de-biche, le poulet.
  * Modèle fait maison : des volumes simples fondus entre eux (distances signées), puis une peau de triangles.
  * Repère : celui de la tête des squelettes « v2 » (mètres, y vers le haut, visage vers +z, crâne vers y = 1,70).
  *
@@ -203,6 +203,76 @@ function barColor(x, y, z) {
   return c;
 }
 
+// ==== le poulet ====
+const HEN_EYE = [0.079, 1.758, 0.083];
+/** Le bec : deux moitiés entrouvertes, le haut crochu. */
+const beakTop = (x, y, z) => join2(limb(x, y, z, [0, 1.722, 0.1], [0, 1.708, 0.205], 0.044, 0.021, 1), limb(x, y, z, [0, 1.71, 0.2], [0, 1.683, 0.235], 0.021, 0.006), 0.012);
+const beakLow = (x, y, z) => limb(x, y, z, [0, 1.683, 0.09], [0, 1.668, 0.185], 0.032, 0.01, 1.05);
+const beak = (px, y, z) => { const x = Math.abs(px); return cut(Math.min(beakTop(x, y, z), beakLow(x, y, z)), limb(x, y, z, [0, 1.697, 0.13], [0, 1.683, 0.24], 0.002, 0.008, 3), 0.004); };
+/** Les plumes du cou : des rangées de pointes qui se recouvrent, plus longues vers le bas. */
+const RUFF = [];
+for (let row = 0; row < 4; row++) {
+  const n = 15 + row * 2;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + (row % 2) / 2) / n) * Math.PI * 2;
+    const [y, r] = [1.655 - row * 0.034, 0.099 + row * 0.0075];
+    RUFF.push([[Math.sin(a) * r, y, -0.028 + Math.cos(a) * r], [Math.sin(a) * (r + 0.021), y - 0.056, -0.028 + Math.cos(a) * (r + 0.021)]]);
+  }
+}
+function plumage(px, y, z) {
+  const x = Math.abs(px);
+  // petite tête ronde, joues pleines
+  let d = ball(x, y, z, [0, 1.735, -0.005], [0.106, 0.116, 0.126]);
+  d = join2(d, ball(x, y, z, [0.045, 1.7, 0.045], [0.05, 0.05, 0.058]), 0.03);
+  // le cou s'évase jusqu'à l'ourlet du masque
+  d = join2(d, limb(x, y, z, [0, 1.68, -0.02], [0, 1.545, -0.032], 0.1, 0.116), 0.05);
+  d = join2(d, limb(x, y, z, [0, 1.535, -0.035], [0, 1.53, -0.035], 0.116, 0.12), 0.02);
+  for (const [a, b] of RUFF) if (Math.abs(y - a[1] + 0.028) < 0.075) d = join2(d, limb(px, y, z, a, b, 0.0165, 0.0035), 0.009);
+  // trois plumes en épi sur la nuque
+  for (const [dy, dz] of [[0.03, -0.062], [0, -0.07], [-0.035, -0.066]]) d = join2(d, limb(x, y, z, [0, 1.75 + dy, -0.115], [0, 1.745 + dy * 1.6, -0.115 + dz], 0.024, 0.004), 0.014);
+  d = Math.max(d, 1.505 - y + 0.12 * Math.max(0, -z - 0.05));
+  return cut(d, ball(x, y, z, HEN_EYE, [0.024, 0.027, 0.027]), 0.006);
+}
+/** La crête : cinq doigts charnus dans l'axe du crâne ; les barbillons pendent sous le bec. */
+const COMB = [[0.098, 1.868, 0.02], [0.058, 1.912, 0.024], [0.008, 1.938, 0.027], [-0.046, 1.925, 0.025], [-0.098, 1.882, 0.021]];
+function flesh(px, y, z) {
+  const x = Math.abs(px);
+  let d = 1;
+  for (const [cz, cy, r] of COMB) d = join2(d, limb(x * 1.25, y, z, [0, 1.815, cz * 0.72], [0, cy, cz], 0.026, r * 0.72), 0.016);
+  d = join2(d, limb(x, y, z, [0.017, 1.678, 0.108], [0.026, 1.602, 0.122], 0.014, 0.023), 0.01);
+  // le tour de l'œil est nu
+  return join2(d, Math.max(ball(x, y, z, [0.069, 1.752, 0.07], [0.037, 0.043, 0.041]), -ball(x, y, z, HEN_EYE, [0.022, 0.024, 0.024])), 0.004);
+}
+const [FEATHER, FEATHER_SHADE, FEATHER_TIP, BEAK, BEAK_DARK, FLESH, FLESH_DARK, IRIS] = [0xf7f1e4, 0xd8c9ae, 0xfffdf6, 0xf0a42c, 0xb06a16, 0xd5303a, 0x9c1d2a, 0xf28a1e].map(rgb);
+function plumeColor(x, y, z) {
+  // chaque plume est claire au bout, ombrée à sa racine
+  let near = 1;
+  let along = 0;
+  for (const [a, b] of RUFF) {
+    if (Math.abs(y - a[1] + 0.028) > 0.075) continue;
+    const d = limb(x, y, z, a, b, 0.0165, 0.0035);
+    if (d < near) [near, along] = [d, clamp((a[1] - y) / 0.056, 0, 1)];
+  }
+  const c = near < 0.006 ? blend(FEATHER_SHADE, FEATHER_TIP, step(0.05, 0.5, along)) : blend(FEATHER, FEATHER_SHADE, near < 1 ? step(0.03, 0.006, near) * 0.55 : 0);
+  return blend(c, FEATHER_SHADE, step(1.522, 1.512, y));
+}
+const fleshColor = (x, y, z) => blend(FLESH, FLESH_DARK, y > 1.79 ? step(1.86, 1.81, y) * 0.55 : step(1.67, 1.69, y) * step(0.09, 0.1, z) * 0.3);
+const beakColor = (px, y, z) => {
+  const x = Math.abs(px);
+  let c = blend(BEAK, BEAK_DARK, step(0.215, 0.236, z) * 0.55);
+  c = blend(c, BEAK_DARK, step(0.008, 0.004, Math.hypot(x - 0.02, (y - 1.735) * 1.6, z - 0.142)));
+  return blend(c, BEAK_DARK, step(0.004, 0, Math.abs(y - (1.697 - (z - 0.13) * 0.127)) - 0.003) * 0.8);
+};
+const henEyes = (px, y, z) => ball(Math.abs(px), y, z, HEN_EYE, [0.024, 0.026, 0.026]);
+/** Œil rond, grand ouvert, iris orange : l'air constamment surpris. */
+function henEye(px, y, z) {
+  const n = [(Math.abs(px) - HEN_EYE[0]) / 0.024, (y - HEN_EYE[1]) / 0.026, (z - HEN_EYE[2]) / 0.026];
+  const to = [0.66, 0.06, 0.75];
+  const cos = (n[0] * to[0] + n[1] * to[1] + n[2] * to[2]) / Math.hypot(...n) / Math.hypot(...to);
+  const glint = step(0.009, 0.005, Math.hypot(Math.abs(px) - HEN_EYE[0] - 0.012, y - HEN_EYE[1] - 0.012, z - HEN_EYE[2] - 0.019));
+  return blend(blend(IRIS, BLACK, step(0.78, 0.86, cos)), WHITE, glint);
+}
+
 // ---- peau de triangles (surface nets) ----
 let position = [];
 let normal = [];
@@ -284,3 +354,9 @@ write('sealion-mask', [
   [whiskers, () => WHISKER, [-0.17, 1.59, 0.24], [0.17, 1.7, 0.3], 0.003],
 ]);
 write('crowbar-mask', [[bar, barColor, [-0.12, 1.45, -0.14], [0.12, 2.03, 0.24], 0.0048]]);
+write('chicken-mask', [
+  [plumage, plumeColor, [-0.16, 1.49, -0.21], [0.16, 1.87, 0.15], 0.0074],
+  [flesh, fleshColor, [-0.13, 1.56, -0.15], [0.13, 1.98, 0.16], 0.0064],
+  [beak, beakColor, [-0.06, 1.63, 0.05], [0.06, 1.78, 0.25], 0.0048],
+  [henEyes, henEye, [-0.12, 1.72, 0.045], [0.12, 1.796, 0.122], 0.0042],
+]);

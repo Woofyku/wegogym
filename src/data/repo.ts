@@ -180,7 +180,7 @@ export function createRepo(db: WegogymDB) {
     },
 
     /* ---------- import des carnets ---------- */
-    async applyImport(r: ImportResult): Promise<ImportCounts> {
+    async applyImport(r: Pick<ImportResult, 'exercises' | 'playlists' | 'sessions'>): Promise<ImportCounts> {
       return db.transaction('rw', db.exercises, db.playlists, db.sessions, async () => {
         const counts: ImportCounts = { exercisesAdded: 0, exercisesUpdated: 0, playlistsAdded: 0, sessionsAdded: 0 };
         for (const inc of r.exercises) {

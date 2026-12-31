@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { equipmentLabel, muscleLabel } from '../domain/format';
 import type { Exercise, Muscle } from '../domain/types';
 import { ExerciseImage, Sheet } from './components';
@@ -8,7 +8,7 @@ import { MuscleFilter, useExerciseSearch } from './MuscleFilter';
 import { useStore } from './store';
 
 /** Choisir un exercice du dictionnaire (recherche sans accents ni « 3x12 »). `exclude` : ids à ne pas proposer ; `near` : le muscle à remplacer, montré d'abord. */
-export function ExercisePicker({ title, onPick, onClose, exclude = [], near }: { title: string; onPick: (ex: Exercise) => void; onClose: () => void; exclude?: readonly string[]; near?: Muscle | null }) {
+export function ExercisePicker({ title, onPick, onClose, exclude = [], near, extra }: { extra?: ReactNode; title: string; onPick: (ex: Exercise) => void; onClose: () => void; exclude?: readonly string[]; near?: Muscle | null }) {
   const { data } = useStore();
   const rows = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -23,6 +23,7 @@ export function ExercisePicker({ title, onPick, onClose, exclude = [], near }: {
         <input ref={field} className="input" type="search" enterKeyHint="search" placeholder={t('Search')} aria-label={t('Search exercises')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && field.current?.blur()} />
       </div>
       <MuscleFilter {...filter} />
+      {extra}
       {/* faire défiler la liste range le clavier */}
       <div className="card flush divided results" ref={rows} onTouchMove={() => field.current?.blur()}>
         {list.length === 0 && <div className="empty">{t('No exercise found.')}</div>}

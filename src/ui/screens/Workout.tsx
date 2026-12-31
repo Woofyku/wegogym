@@ -4,7 +4,7 @@ import { setDefaultSetup } from '../../domain/exercise-editor';
 import { formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
-import { HOME_GYM, dialOf, gymById, gymOf, loadOf, sameEverywhere, usedWeights, viewFrom, type Gym } from '../../domain/gyms';
+import { HOME_GYM, dialOf, gymById, gymOf, hasAddOns, loadOf, sameEverywhere, usedWeights, viewFrom, type Gym } from '../../domain/gyms';
 import { upTo } from '../../domain/insights';
 import { compareSessions, lastHeavySets } from '../../domain/stats';
 import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
@@ -28,6 +28,7 @@ import {
   updateSet,
   type SetType,
 } from '../../domain/session-builder';
+import { clock, exerciseSeconds, logged, read, startSet, stopSet } from '../../domain/stopwatch';
 import type { Exercise, Session, SessionExercise, SetEntry } from '../../domain/types';
 import { CancelWorkout } from '../CancelWorkout';
 import { ExerciseImage, RepsWeight, Sheet } from '../components';
@@ -46,7 +47,6 @@ import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
 import { useReorder } from '../lib/reorder';
-import { addRest, clock, startRest, stopRest, useRest } from '../lib/rest';
 import { longDay, nowISO, todayISO } from '../lib/time';
 
 type Result = { ok: true; session: Session } | { ok: false; error: string };
@@ -118,7 +118,6 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
   const finish = async () => {
     const r = finishSession(session, nowISO());
     if (!r.ok) return toast(r.error, true);
-    stopRest();
     await commitSession(r.session); // une séance finie ouvre son récap (effet plus haut), une seule fois
     setSheet(null);
   };
@@ -161,7 +160,7 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
           {editing ? <button type="button" className="btn" onClick={leave}>{t('Done')}</button> : <button type="button" className="btn" onClick={() => setSheet('finish')}>{t('Finish')}</button>}
         </div>
         <div className="under">
-          {!editing && <RestBar />}
+          {!editing && data.settings.stopwatch && <Watch session={session} />}
           {editing && session.date && <button type="button" className="when" aria-label={t('Date: {0}. Change', longDay(session.date))} onClick={() => setSheet('date')}>{longDay(session.date)} <Icon name="pencil" size={16} /></button>}
           {!editing && session.startedAt === null && session.date && <span className="when">{longDay(session.date)}</span>}
         </div>
@@ -259,7 +258,7 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
               const done = doneCount(e);
               return (
                 <div key={i} className={`slab-row${done > 0 || i === index ? '' : ' pale'}`}>
-                  <button type="button" className="slab-main" aria-current={i === index || undefined} onClick={() => { goTo(i); setSheet(null); }}><span className="name">{x?.name}</span><span className="sub">{tn(done, '{0} set', '{0} sets')}</span></button>
+                  <button type="button" className="slab-main" aria-current={i === index || undefined} onClick={() => { goTo(i); setSheet(null); }}><span className="name">{x?.name}</span><span className="sub">{[tn(done, '{0} set', '{0} sets'), exerciseSeconds(e.sets)].filter((v) => v !== null).map((v) => (typeof v === 'number' ? clock(v) : v)).join(' · ')}</span></button>
                   <button type="button" className="slab-act" aria-label={t('Remove {0}', x?.name ?? t('exercise'))} onClick={() => void apply(removeExercise(session, i))}><Icon name="trash" size={18} /></button>
                 </div>
               );
@@ -337,15 +336,18 @@ function Sets({ editing, session, index, ex, se, history, apply, onRecord, next 
     row.current?.querySelector('.cur')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }, [at, sets.length]);
 
-  /** Valide une série : elle est enregistrée, le repos démarre si elle était vide, un record se fête. */
+  const timed = !editing && data.settings.stopwatch && session.startedAt !== null;
+  const running = timed && session.timer?.phase === 'set' && session.timer.exerciseId === ex.id;
+
+  /** Valide une série : elle est enregistrée avec sa durée, le repos part, un record se fête. */
   const save = async (i: number, patch: SetPatch): Promise<void> => {
     const wasBlank = isBlank(sets[i]!);
     const base = i < real ? { ok: true as const, session } : addTypedSet(session, index, 'work');
-    const r = base.ok ? updateSet(base.session, index, i, patch) : base;
+    const u = base.ok ? updateSet(base.session, index, i, patch) : base;
+    const r = u.ok && timed && wasBlank && !isBlank(u.session.exercises[index]!.sets[i]!) ? { ok: true as const, session: logged(u.session, index, i, nowISO()) } : u;
     if (!(await apply(r)) || !r.ok) return;
     setPicked(null);
-    if (editing) return; // ni repos ni fête sur une séance passée
-    if (wasBlank && !isBlank(r.session.exercises[index]!.sets[i]!) && data.settings.restSeconds !== null && session.startedAt !== null) startRest(data.settings.restSeconds);
+    if (editing) return; // pas de fête sur une séance passée
     const best = liveRecord(history, r.session, index, i);
     if (best) onRecord(best);
   };
@@ -388,6 +390,8 @@ function Sets({ editing, session, index, ex, se, history, apply, onRecord, next 
           used={usedWeights([...history, session], ex.id)}
           onSave={(patch) => void save(at, patch)}
           onDelete={isBlank(sets[at]!) ? null : () => remove(at)}
+          addOns={hasAddOns(ex, gym)}
+          watch={timed && isBlank(sets[at]!) ? { running, toggle: () => void apply({ ok: true, session: running ? stopSet(session, nowISO()) : startSet(session, index, nowISO()) }) } : null}
         />
       ) : (
         <div className="cta">
@@ -426,7 +430,7 @@ function startValues(sets: readonly SetEntry[], i: number, history: readonly Ses
 }
 
 /** Reps et poids de la série en cours, notés comme la machine se charge : pile, barre et disques, haltères ou poids libre. */
-function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; onSave: (p: SetPatch) => void; onDelete: (() => void) | null }) {
+function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; addOns: boolean; watch: { running: boolean; toggle: () => void } | null; onSave: (p: SetPatch) => void; onDelete: (() => void) | null }) {
   const { data, saveSettings, toast } = useStore();
   const load = loadOf(ex);
   const dial = dialOf(ex);
@@ -467,7 +471,7 @@ function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exerc
           <>
             <RepsWheel value={count} label={reps === '' ? '–' : reps} onChange={(n) => setReps(String(n))} onType={type('reps')} />
             {dial === 'stack' ? (
-              <StackWheel steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
+              <StackWheel addOns={addOns} steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'rack' ? (
               <RackWheel steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'dial' ? (
@@ -482,6 +486,7 @@ function SetEditor({ ex, set, name, start, used, onSave, onDelete }: { ex: Exerc
       </div>
       <div className="cta">
         {onDelete && <button type="button" className="btn big square" aria-label={t('Delete {0}', name)} onClick={onDelete}><Icon name="trash" /></button>}
+        {watch && <button type="button" className={`btn big square watch-btn${watch.running ? ' on' : ''}`} aria-label={watch.running ? t('Stop the set') : t('Start the set')} onClick={watch.toggle}><Icon name={watch.running ? 'stop' : 'play'} /></button>}
         <button type="button" className="btn primary big" onClick={submit}>{isBlank(set) ? t('Log|set') : t('Save')} {text}{kg === null || kg === 0 ? ` ${t('reps')}` : ''}</button>
       </div>
       {barSheet && <BarSheet bar={bar} onClose={() => setBarSheet(false)} onPick={(b) => { setBarSheet(false); void saveSettings({ bars: { ...data.settings.bars, [ex.equipment ?? 'barbell']: b } }); if (kg !== null) pickKg(Math.max(b, kg - bar + b)); }} />}
@@ -507,17 +512,25 @@ function useStableKeys(sets: readonly SetEntry[]): number[] {
   return m.keys;
 }
 
-/* --------------------------------------------------------------- repos */
+/* --------------------------------------------------------------- chronomètre */
 
-function RestBar() {
-  const rest = useRest();
-  if (!rest) return null;
-  const over = rest.left === 0;
+/** La série et son repos, à la seconde ; l'heure de départ est dans la séance, il reprend donc où il en est. */
+function Watch({ session }: { session: Session }) {
+  const [, tick] = useState(0);
+  const on = session.timer !== undefined;
+  useEffect(() => {
+    if (!on) return;
+    const every = setInterval(() => tick((n) => n + 1), 500);
+    return () => clearInterval(every);
+  }, [on]);
+  const r = read(session, nowISO());
+  if (!r) return null;
+  const cells: [Key, number | null][] = r.running
+    ? [['Set|timer', r.work], ['Exercise|timer', r.exercise]]
+    : [['Set|timer', r.work], ['Rest', r.rest], ['Set + rest', r.work === null ? null : r.work + r.rest!], ['Exercise|timer', r.exercise]];
   return (
-    <div className={`rest${over ? ' over' : ''}`} role="timer" aria-label={over ? t('Rest is over') : t('Rest')}>
-      <b>{over ? t('Go') : clock(rest.left)}</b>
-      {!over && <button type="button" onClick={() => addRest(15)} aria-label={t('Add 15 seconds')}>+15 s</button>}
-      <button type="button" onClick={stopRest} aria-label={over ? 'OK' : t('Skip')}><Icon name="close" size={18} /></button>
+    <div className={`watch${r.running ? ' on' : ''}`} role="timer" aria-label={t('Stopwatch')}>
+      {cells.map(([k, v]) => v !== null && <span key={k}><small>{t(k)}</small> <b>{clock(v)}</b></span>)}
     </div>
   );
 }

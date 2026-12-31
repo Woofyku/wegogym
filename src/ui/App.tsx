@@ -20,13 +20,14 @@ import { PlaylistEditor, Playlists } from './screens/Playlists';
 import { ImportScreen, Settings } from './screens/Settings';
 import { ProfileEdit, ProfileScreen } from './screens/Profile';
 import { RankScreen } from './screens/Rank';
+import { Lyfta } from './screens/Lyfta';
 import { Runs } from './screens/Runs';
 import { Shared } from './screens/Shared';
 import { Week } from './screens/Week';
 import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend', 'profile'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend', 'profile', 'lyfta'];
 
 export function App() {
   const { path } = useRoute();
@@ -69,6 +70,10 @@ export function App() {
     case 'year':
       screen = <Year year={b} />;
       nav = 'history';
+      break;
+    case 'lyfta':
+      screen = <Lyfta />;
+      nav = null;
       break;
     case 'runs':
       screen = <Runs />;

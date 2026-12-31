@@ -6,7 +6,7 @@ import type { RaceGoal } from '../domain/types';
 import { Plot } from './Chart';
 import { Sheet } from './components';
 import { Icon } from './icons';
-import { clock } from './lib/rest';
+import { clock } from '../domain/stopwatch';
 import { dayMonth, todayISO } from './lib/time';
 import { duration } from './Run';
 import { useStore } from './store';

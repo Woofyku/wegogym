@@ -1,4 +1,5 @@
 import { dec, t } from '../i18n';
+import { splitStack } from '../domain/weights';
 import type { ExerciseSeries } from '../domain/insights';
 import { dayMonth } from './lib/time';
 
@@ -21,6 +22,7 @@ export function PlateChart({ series, steps, goalKg }: { series: ExerciseSeries; 
   const plates = steps !== null && count > 0 && count <= 32;
   const tall = plates ? Math.min(9, Math.floor((TALL - 2 * (count - 1)) / count)) : 0;
   const stack = (n: number, from = n) => Array.from({ length: n }, (_, i) => <i key={i} className={n - i > from ? 'miss' : ''} style={{ height: tall }} />);
+  const cylinders = (kg: number) => Array.from({ length: (steps && splitStack(steps, kg)?.addOns) || 0 }, (_, i) => <i key={`c${i}`} className="cylinder" style={{ height: tall }} />);
   const block = (kg: number) => <i style={{ height: Math.max(4, (kg / top) * TALL) }} />;
   const marks = [0, Math.floor((points.length - 1) / 2), points.length - 1];
   const said = t('Weight per workout, from {0} to {1} kilograms', points[0]!.topWeight!, now) + (goal ? `. ${t('Goal')} ${dec(goal)} ${t('kg')}` : '');
@@ -29,7 +31,7 @@ export function PlateChart({ series, steps, goalKg }: { series: ExerciseSeries; 
       {points.map((p, i) => (
         <div key={p.sessionId} className={i === points.length - 1 ? 'now' : ''}>
           <b>{i === 0 || p.topWeight !== points[i - 1]!.topWeight ? dec(p.topWeight!) : ''}</b>
-          <span className="col">{plates ? stack(level(p.topWeight!)) : block(p.topWeight!)}</span>
+          <span className="col">{plates ? <>{cylinders(p.topWeight!)}{stack(level(p.topWeight!))}</> : block(p.topWeight!)}</span>
           <small>{marks.includes(i) && p.date ? dayMonth(p.date) : ''}</small>
         </div>
       ))}

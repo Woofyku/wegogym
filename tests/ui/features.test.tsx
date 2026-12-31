@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addSlot, newPlaylist } from '../../src/domain/playlist-editor';
 import { addDays, setTemplateDay } from '../../src/domain/planning';
@@ -12,7 +12,6 @@ import { applyLastLook, applyLook } from '../../src/ui/lib/settings';
 import { analyzeMeal, checkKey } from '../../src/data/claude';
 import { findProduct } from '../../src/data/openfoodfacts';
 import { shrinkPhoto } from '../../src/ui/lib/photo';
-import { stopRest } from '../../src/ui/lib/rest';
 import { toISODate, todayISO } from '../../src/ui/lib/time';
 import { mkSession, mkSet } from '../helpers/factories';
 import { JPEG } from '../helpers/images';
@@ -61,7 +60,6 @@ async function openWorkout(repo: Repo) {
   await screen.findByRole('heading', { name: 'Bench press' });
 }
 
-beforeEach(() => stopRest());
 afterEach(() => vi.restoreAllMocks());
 
 describe('la dernière fois, déjà réglée', () => {
@@ -152,34 +150,41 @@ describe('records et 1RM', () => {
   });
 });
 
-describe('chrono de repos', () => {
-  const doSet = () => log('8 × 60');
-  it('coupé par défaut', async () => {
-    await openWorkout(await setup());
-    await doSet();
+describe('chronomètre', () => {
+  it('lancé pour une série, il la mesure, puis compte le repos ; il tient d’un exo à l’autre et après fermeture', async () => {
+    const repo = await setup();
+    await openWorkout(repo);
+    expect(screen.queryByRole('timer')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Start the set' }));
+    const watch = await screen.findByRole('timer');
+    expect(watch).toHaveTextContent('Set 0:00Exercise 0:00');
+    // 42 secondes plus tard, l'appli a été fermée entre-temps
+    await waitFor(async () => expect((await repo.listSessions()).some((x) => x.timer?.phase === 'set')).toBe(true));
+    const active = (await repo.listSessions()).find((x) => x.timer)!;
+    cleanup();
+    await repo.saveSession({ ...active, timer: { ...active.timer!, since: new Date(Date.parse(active.timer!.since) - 42_000).toISOString() } });
+    mount(repo, `#/workout/${active.id}`);
+    expect(await screen.findByRole('timer')).toHaveTextContent(/Set 0:4[2-9]/);
+    await log('8 × 60');
+    await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent(/Set 0:4\dRest 0:0\dSet \+ rest 0:[45]\dExercise 0:[45]\d/));
+    expect((await repo.listSessions()).find((x) => x.id === active.id)!.exercises[0]!.sets[0]!.seconds).toBeGreaterThanOrEqual(42);
+    await goTo('Seated row');
+    expect(screen.getByRole('timer')).toHaveTextContent('Rest');
+  });
+  it('coupé dans les réglages : ni bouton ni chrono, rien de mesuré', async () => {
+    const repo = await setup();
+    mount(repo, '#/settings');
+    const group = await screen.findByRole('group', { name: 'Stopwatch' });
+    await user.click(within(group).getByRole('button', { name: 'Off' }));
+    await waitFor(async () => expect(await repo.getSetting('stopwatch', true)).toBe(false));
+    cleanup();
+    await openWorkout(repo);
+    expect(screen.queryByRole('button', { name: 'Start the set' })).toBeNull();
+    await log('8 × 60');
     await screen.findByRole('button', { name: 'Set 1: 8 × 60' });
     expect(screen.queryByRole('timer')).toBeNull();
+    expect((await repo.listSessions()).some((x) => x.timer)).toBe(false);
   });
-  it('réglé à 1:30 : démarre à la série validée, se prolonge, survit au changement d’exo et se coupe', async () => {
-    const repo = await setup();
-    const view = mount(repo, '#/settings');
-    await user.click(await screen.findByRole('button', { name: '1:30' }));
-    await waitFor(async () => expect(await repo.getSetting('restSeconds', null)).toBe(90));
-    view.unmount();
-    await openWorkout2(repo);
-    await doSet();
-    expect(await screen.findByRole('timer')).toHaveTextContent('1:30');
-    await user.click(screen.getByRole('button', { name: /add 15 seconds/i }));
-    expect(screen.getByRole('timer')).toHaveTextContent(/1:4[45]/);
-    await goTo('Seated row');
-    await user.click(within(screen.getByRole('timer')).getByRole('button', { name: 'Skip' }));
-    expect(screen.queryByRole('timer')).toBeNull();
-  });
-  const openWorkout2 = async (repo: Repo) => {
-    mount(repo, '#/');
-    await user.click(await screen.findByRole('button', { name: /start workout/i }));
-    await screen.findByRole('heading', { name: 'Bench press' });
-  };
 });
 
 describe('sauvegarde', () => {

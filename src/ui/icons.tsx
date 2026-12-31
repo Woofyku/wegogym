@@ -38,6 +38,7 @@ const PATHS: Record<string, ReactNode> = {
   globe: (<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" /></>),
   sun: (<><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7" /></>),
   again: (<><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" /><path d="M4 4v4.5h4.5" /></>),
+  stop: <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />,
   timer: (<><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4M9.5 3h5" /></>),
   body: (<><circle cx="12" cy="5" r="2.2" /><path d="M5 9.5h14M9.5 9.5v5L8 21M14.5 9.5v5L16 21M9.5 14.5h5" /></>),
   scale: (<><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" /><path d="M8 9.5a5 5 0 0 1 8 0l-2 2h-4z" /></>),

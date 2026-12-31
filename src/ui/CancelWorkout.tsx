@@ -1,7 +1,6 @@
 import { t, tn } from '../i18n';
 import type { Session } from '../domain/types';
 import { ConfirmSheet } from './components';
-import { stopRest } from './lib/rest';
 import { useStore } from './store';
 
 /** Annuler la séance en cours : on dit ce qui sera perdu, puis elle disparaît pour de bon. */
@@ -16,7 +15,6 @@ export function CancelWorkout({ session, onClose, onDone }: { session: Session; 
       keep={t('Keep going')}
       onClose={onClose}
       onConfirm={() => {
-        stopRest();
         onDone();
         void dropSession(session.id).then(() => toast(t('Workout cancelled')));
       }}

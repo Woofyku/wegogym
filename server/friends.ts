@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
+import { relayLyfta } from './lyfta.ts';
 import { openSite } from './site.ts';
 
 export const BODY_MAX = 128 * 1024;
@@ -24,6 +25,8 @@ export interface Options {
   /** Nombre de personnes au plus : le serveur est à toi, pas au monde entier. */
   peopleMax?: number;
   rateMax?: number;
+  /** Adresse de Lyfta ; une autre pour les tests. */
+  lyfta?: string;
   now?: () => number;
 }
 
@@ -154,9 +157,14 @@ export function createFriendsServer(options: Options): Server {
   async function handle(req: IncomingMessage): Promise<unknown> {
     const path = (req.url ?? '').split('?')[0];
     if (req.method === 'GET' && path === '/health') return { ok: true };
-    if (path !== '/v1/sync' && path !== '/v1/leave') throw new Refused(404, 'not found');
+    if (path !== '/v1/sync' && path !== '/v1/leave' && path !== '/v1/lyfta') throw new Refused(404, 'not found');
     if (req.method !== 'POST') throw new Refused(405, 'method');
     if (tooMany(addressOf(req))) throw new Refused(429, 'slow down');
+    if (path === '/v1/lyfta') {
+      const r = await relayLyfta(req.headers.authorization, await readBody(req), options.lyfta);
+      if (r.status !== 200) throw new Refused(r.status, r.body.error);
+      return r.body;
+    }
     const secret = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? '')?.[1];
     if (!secret) throw new Refused(401, 'secret');
     const me = keyOf(secret);

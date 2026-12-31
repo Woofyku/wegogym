@@ -12,6 +12,10 @@ export const STACK_STEPS: readonly number[] = [4.5, 9, 14, 18, 23, 27, 32, 36, 4
 /** Haltères de la salle : de 2 en 2 kg à partir de 10 kg, jusqu'à 50 kg (confirmé par l'utilisateur). */
 export const DUMBBELL_STEPS: readonly number[] = Array.from({ length: 21 }, (_, i) => 10 + 2 * i);
 
+/** Le petit cylindre qu'on pose sur la pile d'une poulie à Basic-Fit (le « + » des carnets) : une demi-plaque. */
+export const ADD_ON = 2.3;
+export const ADD_ONS_MAX = 2;
+
 const TOL = 0.05;
 const MAX_STEPS = 60;
 const MAX_KG = 1000;
@@ -46,6 +50,19 @@ export function nearestStep(steps: readonly number[], kg: number): number | null
   for (const w of steps) if (best === null || Math.abs(w - kg) < Math.abs(best - kg) - 1e-9) best = w;
   return best;
 }
+
+export interface Stacked { plate: number; addOns: number }
+
+/** Une charge en plaque et cylindres : 16,3 = 14 + un cylindre. null si aucune plaque n'y mène. */
+export function splitStack(steps: readonly number[], kg: number): Stacked | null {
+  for (let addOns = 0; addOns <= ADD_ONS_MAX; addOns++) {
+    const plate = steps.find((w) => Math.abs(w + addOns * ADD_ON - kg) <= TOL);
+    if (plate !== undefined) return { plate, addOns };
+  }
+  return null;
+}
+
+export const stackKg = (plate: number, addOns: number): number => r2(plate + addOns * ADD_ON);
 
 export type StepsResult = { ok: true; steps: number[] } | { ok: false; error: string };
 

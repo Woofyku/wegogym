@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STACK_STEPS, DUMBBELL_STEPS, defaultSteps, capSteps, nextStep, prevStep, nearestStep, onLadder, validateSteps, setWeightSteps } from '../../src/domain/weights';
+import { STACK_STEPS, DUMBBELL_STEPS, defaultSteps, capSteps, nextStep, prevStep, nearestStep, onLadder, validateSteps, setWeightSteps, splitStack, stackKg } from '../../src/domain/weights';
 import { mkExercise } from '../helpers/factories';
 
 describe('échelons de poids', () => {
@@ -10,6 +10,11 @@ describe('échelons de poids', () => {
   });
   it('les échelons sont strictement croissants', () => {
     for (const ladder of [STACK_STEPS, DUMBBELL_STEPS]) for (let i = 1; i < ladder.length; i++) expect(ladder[i]!).toBeGreaterThan(ladder[i - 1]!);
+  });
+  it('cylindres de 2,3 kg : une charge se lit en plaque + cylindres, et revient au même poids', () => {
+    for (const plate of STACK_STEPS) for (const addOns of [0, 1, 2]) expect(splitStack(STACK_STEPS, stackKg(plate, addOns))).toEqual({ plate, addOns });
+    expect(stackKg(14, 1)).toBe(16.3);
+    expect([splitStack(STACK_STEPS, 20), splitStack(STACK_STEPS, 14 + 3 * 2.3), splitStack([], 9)]).toEqual([null, null, null]);
   });
   it('haltères : de 2 en 2 kg', () => {
     expect(DUMBBELL_STEPS.slice(0, 3)).toEqual([10, 12, 14]);

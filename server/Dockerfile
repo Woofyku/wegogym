@@ -8,7 +8,7 @@ RUN npx vite build
 
 FROM node:24-alpine
 WORKDIR /app
-COPY server/friends.ts server/main.ts server/site.ts server/package.json ./
+COPY server/friends.ts server/lyfta.ts server/main.ts server/site.ts server/package.json ./
 COPY --from=app /src/dist ./site
 RUN mkdir /data && chown node:node /data
 USER node

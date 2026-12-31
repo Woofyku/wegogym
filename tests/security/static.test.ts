@@ -44,7 +44,7 @@ describe('analyse statique du code source', () => {
   it('aucun appel réseau applicatif (fetch) hors service worker et lecteur 3D', () => {
     for (const f of all) {
       // exceptions : les fichiers 3D livrés avec l'appli (voir les deux tests suivants) et les services vérifiés plus bas
-      if ([join('player', 'asset.ts'), join('badge', 'file.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts'), join('data', 'friends-server.ts')].includes(relative(SRC, f))) continue;
+      if ([join('player', 'asset.ts'), join('badge', 'file.ts'), join('data', 'openfoodfacts.ts'), join('data', 'drive.ts'), join('data', 'friends-server.ts'), join('data', 'lyfta-server.ts')].includes(relative(SRC, f))) continue;
       if (/sw\.(ts|js)$/.test(f)) continue;
       const code = readFileSync(f, 'utf8');
       expect(/\bfetch\s*\(/.test(code), `${relative(SRC, f)} appelle fetch()`).toBe(false);
@@ -74,7 +74,7 @@ describe('analyse statique du code source', () => {
       const urls = code.match(/https?:\/\/[^\s'"`)]+/g) ?? [];
       const allowed = urls.filter((u) => !/^https?:\/\/(www\.w3\.org|localhost)/.test(u));
       // les seules adresses de l'appli : Open Food Facts (scan), le lien pour créer sa clé, Google (sauvegarde Drive), le serveur d'amis
-      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'], [join('domain', 'cloud.ts')]: ['https://www.googleapis.com/auth/drive.appdata', 'https://accounts.google.com/o/oauth2/v2/auth'], [join('data', 'drive.ts')]: ['https://www.googleapis.com'], [join('data', 'friends-url.ts')]: ['https://gym.woofyku.wf'] };
+      const known: Record<string, string[]> = { [join('data', 'openfoodfacts.ts')]: ['https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode'], [join('ui', 'AiSettings.tsx')]: ['https://platform.claude.com/'], [join('domain', 'cloud.ts')]: ['https://www.googleapis.com/auth/drive.appdata', 'https://accounts.google.com/o/oauth2/v2/auth'], [join('data', 'drive.ts')]: ['https://www.googleapis.com'], [join('ui', 'screens', 'Lyfta.tsx')]: ['https://my.lyfta.app/community/api'], [join('data', 'friends-url.ts')]: ['https://gym.woofyku.wf'] };
       expect(allowed, relative(SRC, f)).toEqual(known[relative(SRC, f)] ?? []);
     }
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GYMS, GYMS_MAX, HOME_GYM, MACHINE_STEPS, addGym, editGym, goalAt, gymHere, loadOf, parseSteps, readGyms, removeGym, sameEverywhere, sessionsAt, stepsAt, usedWeights, viewFrom, withGoalAt, type Gym, type Gyms } from '../../src/domain/gyms';
+import { DEFAULT_GYMS, GYMS_MAX, HOME_GYM, MACHINE_STEPS, addGym, editGym, goalAt, gymHere, hasAddOns, loadOf, parseSteps, readGyms, removeGym, sameEverywhere, sessionsAt, stepsAt, usedWeights, viewFrom, withGoalAt, type Gym, type Gyms } from '../../src/domain/gyms';
 import { goalSteps } from '../../src/domain/goals';
 import { sessionRecap } from '../../src/domain/insights';
 import { LIBRARY } from '../../src/domain/library';
@@ -102,6 +102,13 @@ describe('poids proposés', () => {
   it('un poids déjà fait qui n’est pas dans l’échelle s’y ajoute', () => {
     expect(stepsAt(machine, basic, [66, 73, 79, 144])!.at(-1)).toBe(144);
     expect(stepsAt(curl, basic, [6, 8])!.slice(0, 3)).toEqual([6, 8, 10]);
+  });
+  it('les cylindres de 2,3 kg de Basic-Fit ne deviennent pas des plaques', () => {
+    expect(stepsAt(pulley, basic, [16.3, 18.6, 54.6])).toEqual([...STACK_STEPS]);
+    expect(stepsAt(machine, basic, [16.3])).toContain(16.3);
+    const seen = (g: typeof basic) => viewFrom(g, [pulley, machine, curl], []).exercises.map((e) => hasAddOns(e, g));
+    expect(seen(basic)).toEqual([true, false, false]);
+    expect(seen(onAir)).toEqual([false, false, false]);
   });
   it('On Air : on tape ; une salle avec ses poids : la même pile partout', () => {
     expect(stepsAt(pulley, onAir, [60])).toBeNull();

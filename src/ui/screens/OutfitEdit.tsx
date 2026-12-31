@@ -6,7 +6,7 @@ import { Mannequin } from '../Model3D';
 import { href } from '../router';
 import { useStore } from '../store';
 
-const HEAD = { horse: 'Horse', black: 'Black horse', white: 'White horse', golden: 'Golden horse', zebra: 'Zebra', unicorn: 'Unicorn', sealion: 'Sea lion', crowbar: 'Crowbar', human: 'Human' } as const satisfies Record<Outfit['head'], Key>;
+const HEAD = { horse: 'Horse', black: 'Black horse', white: 'White horse', golden: 'Golden horse', zebra: 'Zebra', unicorn: 'Unicorn', sealion: 'Sea lion', crowbar: 'Crowbar', chicken: 'Chicken', human: 'Human' } as const satisfies Record<Outfit['head'], Key>;
 const SKIN = { stone: 'Stone', light: 'Light|skin', tan: 'Tan', brown: 'Brown', dark: 'Dark|skin', gold: 'Gold', green: 'Green' } as const satisfies Record<SkinTone, Key>;
 const TOP = { none: 'None|wear', tank: 'Tank top', tee: 'T-shirt', long: 'Long sleeves' } as const satisfies Record<Outfit['top'], Key>;
 const BOTTOM = { none: 'None|wear', shorts: 'Shorts', joggers: 'Joggers' } as const satisfies Record<Outfit['bottom'], Key>;

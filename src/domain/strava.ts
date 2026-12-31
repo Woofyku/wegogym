@@ -18,8 +18,8 @@ export type ActivitiesResult = { ok: true; runs: ImportedRun[]; others: number }
 
 const MAX_ROWS = 50_000;
 
-/** CSV avec guillemets, virgules et retours à la ligne dans les champs. */
-export function parseCsv(text: string): string[][] {
+/** CSV avec guillemets, séparateurs et retours à la ligne dans les champs. */
+export function parseCsv(text: string, sep = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -32,7 +32,7 @@ export function parseCsv(text: string): string[][] {
       else if (src[i + 1] === '"') field += src[++i];
       else quoted = false;
     } else if (c === '"') quoted = true;
-    else if (c === ',') {
+    else if (c === sep) {
       row.push(field);
       field = '';
     } else if (c === '\n' || c === '\r') {

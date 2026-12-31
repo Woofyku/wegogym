@@ -4,7 +4,8 @@ import { muscleLabel, setPrefix } from '../../domain/format';
 import { compareWithPrevious, sessionRecap, weekDetail, weeklySeries } from '../../domain/insights';
 import { compareSessions, weekStartOf } from '../../domain/stats';
 import { addDays } from '../../domain/planning';
-import type { Session } from '../../domain/types';
+import { clock, exerciseSeconds } from '../../domain/stopwatch';
+import type { Session, SetEntry } from '../../domain/types';
 import { CloudReminder } from '../Cloud';
 import { WeekBars } from '../Chart';
 import { BackButton, ConfirmSheet, Empty, ExerciseImage, RepsWeight, Sheet, visibleNote } from '../components';
@@ -118,6 +119,9 @@ function WeekSheet({ weekStart, sessions, onClose }: { weekStart: string; sessio
   );
 }
 
+/** « 0:42 · repos 1:30 », ce que le chrono a mesuré. */
+const timesOf = (x: SetEntry): string => [x.seconds !== undefined && clock(x.seconds), x.rest !== undefined && t('rest {0}', clock(x.rest))].filter(Boolean).join(' · ');
+
 export function SessionDetail({ id }: { id: string }) {
   const { data, history, repo, reload, toast } = useStore();
   const s = data.sessions.find((x) => x.id === id);
@@ -173,8 +177,9 @@ export function SessionDetail({ id }: { id: string }) {
               {ex && <ExerciseImage ex={ex} />}
               <div className="grow">
                 <a href={href('exercises', e.exerciseId)}>{ex?.name}</a>{e.setup && <span className="sub"> {e.setup}</span>}
+                {exerciseSeconds(e.sets) !== null && <span className="sub took"><Icon name="timer" size={14} /> {clock(exerciseSeconds(e.sets)!)}</span>}
                 <div className="done-sets">
-                  {e.sets.map((x, k) => <span key={k}>{setPrefix(x) && <span className="sub">{setPrefix(x)} </span>}<RepsWeight s={x} />{visibleNote(x.note) && <span className="sub"> {visibleNote(x.note)}</span>}</span>)}
+                  {e.sets.map((x, k) => <span key={k}>{setPrefix(x) && <span className="sub">{setPrefix(x)} </span>}<RepsWeight s={x} />{visibleNote(x.note) && <span className="sub"> {visibleNote(x.note)}</span>}{timesOf(x) && <span className="sub times">{timesOf(x)}</span>}</span>)}
                 </div>
                 {e.nextTime && <span className="sub next-note"><Icon name="note" size={14} /> {e.nextTime}</span>}
               </div>

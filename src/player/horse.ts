@@ -1,14 +1,14 @@
-/** Les têtes du mannequin : cheval, otarie, pied-de-biche (modèles maison, sculptés par scripts/build-heads.mjs). */
+/** Les têtes du mannequin : cheval, otarie, pied-de-biche, poulet (modèles maison, sculptés par scripts/build-heads.mjs). */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SRGBColorSpace, Vector3 } from 'three';
 import type { Head } from '../domain/outfit';
 import type { Asset, Framing } from './asset';
 
 export const HORSE = 'horse-mask';
 /** Le modèle de chaque tête ; les robes de cheval ont toutes le même. */
-export const maskFile = (head: Head): string => (head === 'sealion' || head === 'crowbar' ? `${head}-mask` : HORSE);
+export const maskFile = (head: Head): string => (head === 'sealion' || head === 'crowbar' || head === 'chicken' ? `${head}-mask` : HORSE);
 
 /** Hauteur au-dessus de laquelle la tête humaine n'est pas dessinée : ces têtes-là ne la cachent pas toute. */
-export const beheaded = (head: Head): number | null => (head === 'crowbar' ? 1.53 : head === 'sealion' ? 1.58 : null);
+export const beheaded = (head: Head): number | null => (head === 'crowbar' ? 1.53 : head === 'sealion' || head === 'chicken' ? 1.58 : null);
 
 /** Poil mouillé de l'otarie, métal peint du pied-de-biche. */
 const FINISH: Partial<Record<Head, readonly [roughness: number, metalness: number]>> = { sealion: [0.34, 0], crowbar: [0.3, 0.25] };
@@ -101,9 +101,10 @@ const TIPS = [[0.1, 1.965, 0], [-0.1, 1.965, 0], [0, 1.56, 0.41], [0, 1.64, 0.41
 /** Corne de la licorne. */
 const HORN = [0, 2.02, 0.225] as const;
 
-/** Museau, moustaches et nuque de l'otarie ; haut du crochet et patte du pied-de-biche. */
+/** Museau, moustaches et nuque de l'otarie ; haut du crochet et patte du pied-de-biche ; crête, bec, épi et collerette du poulet. */
 const OTHER: Partial<Record<Head, readonly (readonly [number, number, number])[]>> = {
   sealion: [[0, 1.845, 0], [0.16, 1.66, 0.27], [-0.16, 1.66, 0.27], [0, 1.68, 0.32], [0, 1.6, -0.17]],
+  chicken: [[0, 1.965, 0.01], [0, 1.69, 0.24], [0, 1.76, -0.19], [0.142, 1.52, -0.03], [-0.142, 1.52, -0.03]],
   crowbar: [[0, 2.015, 0.07], [0.075, 1.785, 0.2], [-0.075, 1.785, 0.2], [0, 1.9, -0.065]],
 };
 

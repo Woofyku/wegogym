@@ -340,7 +340,6 @@ for (const scheme of ['light', 'dark'] as const) {
     test('playlist, séance, disques, record et chrono', async ({ page }) => {
       await importNotebooks(page);
       await look(page);
-      await page.getByRole('button', { name: '2:00' }).click();
       await page.goto('/#/playlists');
       await page.getByRole('link', { name: /pekdo/i }).first().click();
       await expect(page.getByRole('button', { name: 'Start this workout' })).toBeVisible();
@@ -365,7 +364,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await noViolation(page, 'clavier');
       await page.getByRole('button', { name: 'Log 5 × 200' }).click();
       await expect(page.getByText(/new best weight/i)).toBeVisible();
-      await expect(page.getByRole('timer')).toContainText(/2:00|1:5\d/);
+      await expect(page.getByRole('timer')).toContainText(/Rest 0:0\d/);
       await noViolation(page, 'record et chrono');
     });
   });

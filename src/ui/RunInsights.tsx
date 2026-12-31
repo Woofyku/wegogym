@@ -2,7 +2,7 @@ import { dec, t, tn } from '../i18n';
 import { useMemo } from 'react';
 import { legDays, legsEffect, pacingSummary, raceTimes } from '../domain/run-insights';
 import type { Run } from '../domain/types';
-import { clock } from './lib/rest';
+import { clock } from '../domain/stopwatch';
 import { dayMonth, todayISO } from './lib/time';
 import { duration } from './Run';
 import { useStore } from './store';

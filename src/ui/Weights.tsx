@@ -2,7 +2,7 @@ import { dec, t } from '../i18n';
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { formatWeight } from '../domain/format';
 import { BARS, PLATES, plateLoad } from '../domain/plates';
-import { nearestStep } from '../domain/weights';
+import { ADD_ON, ADD_ONS_MAX, nearestStep, splitStack, stackKg } from '../domain/weights';
 import { Sheet } from './components';
 import { Icon } from './icons';
 
@@ -88,15 +88,18 @@ export function RepsWheel({ value, label, onChange, onType }: { value: number; /
 /** Où se pose la plaque à `d` rangs de celle qu'on a choisie. */
 const plateAt = (d: number): number => (d === 0 ? -26 : d < 0 ? -26 + 31 * d : 29 + 31 * (d - 1));
 
-/** La pile de plaques : la goupille reste au milieu, la pile monte ou descend. */
-export function StackWheel({ steps, value, goal, onChange, onType }: { steps: readonly number[]; value: number | null; goal: number | null; onChange: (kg: number) => void; onType: () => void }) {
-  const near = nearestStep(steps, value ?? steps[0]!)!;
+/** La pile de plaques : la goupille reste au milieu, la pile monte ou descend. `addOns` : les cylindres de 2,3 kg qu'on pose dessus. */
+export function StackWheel({ steps, value, goal, addOns = false, onChange, onType }: { steps: readonly number[]; value: number | null; goal: number | null; addOns?: boolean; onChange: (kg: number) => void; onType: () => void }) {
+  const split = addOns && value !== null ? splitStack(steps, value) : null;
+  const near = split?.plate ?? nearestStep(steps, value ?? steps[0]!)!;
   const index = steps.indexOf(near);
-  const pick = (i: number): void => onChange(steps[i]!);
+  const on = split?.addOns ?? 0;
+  const pick = (i: number): void => onChange(stackKg(steps[i]!, on));
+  const put = (n: number) => (): void => { click(); onChange(stackKg(near, n)); };
   const { shift, dragging, handlers } = useDrag(index, steps.length, pick);
   const shown = value === null ? '–' : dec(value); // rien n'est choisi tant qu'on n'a pas touché
   return (
-    <div className={`wheel stack-wheel${dragging ? ' held' : ''}`} {...handlers}>
+    <div className={`wheel stack-wheel${addOns ? ' topped' : ''}${dragging ? ' held' : ''}`} {...handlers}>
       <div className="reel">
         {steps.map((kg, i) => {
           const d = i - index;
@@ -105,13 +108,22 @@ export function StackWheel({ steps, value, goal, onChange, onType }: { steps: re
           const cls = `slab${d > 0 ? ' pale' : ''}${goal !== null && Math.abs(kg - goal) < 0.05 ? ' goal' : ''}`;
           if (d !== 0) return <button key={kg} type="button" className={cls} style={style} tabIndex={-1} aria-hidden="true" onClick={() => { click(); pick(i); }}>{dec(kg)}</button>;
           return (
-            <div key={kg} className={`${cls} cur${value === null ? ' pale' : ''}`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
+            <div key={kg} className={`${cls} cur${value === null ? ' pale' : ''}`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={stackKg(steps.at(-1)!, addOns ? ADD_ONS_MAX : 0)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
               <b className={shown.length > 3 ? 'long' : ''}>{shown}</b><small>{t('kg')}</small>
             </div>
           );
         })}
       </div>
       {value !== null && <span className="pin" aria-hidden="true" />}
+      {addOns && (
+        <div className="add-ons">
+          {Array.from({ length: ADD_ONS_MAX }, (_, i) => (
+            <button key={i} type="button" className={i < on ? 'on' : ''} aria-pressed={i < on} aria-label={t('{0} kg cylinder, number {1}', ADD_ON, i + 1)} onClick={put(i < on ? on - 1 : on + 1)}>
+              <span>{i < on ? '' : '+'}{dec(ADD_ON)}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -51,6 +51,21 @@ export interface SetEntry {
   tags: SetTag[];
   /** Texte libre conservé (ex. "corde", "reverse curl", "sur le côté"). */
   note: string | null;
+  /** Durée de la série en secondes, si le chrono tournait. */
+  seconds?: number;
+  /** Repos jusqu'à la série suivante, en secondes. */
+  rest?: number;
+}
+
+/** Le chrono de la séance en cours : une série, ou le repos qui la suit. */
+export interface Timer {
+  phase: 'set' | 'rest';
+  exerciseId: string;
+  since: string;
+  /** Rang de la série notée à qui appartient ce repos. */
+  set?: number;
+  /** Durée de la série finie, tant qu'elle n'est pas notée. */
+  work?: number;
 }
 
 export type ParseStatus = 'ok' | 'review' | 'unparsed';
@@ -343,6 +358,8 @@ export interface Session {
   endedAt: string | null;
   /** Corrigée après coup : à sauvegarder de nouveau. */
   editedAt?: string;
+  /** Chrono en cours, retiré à la fin de la séance. */
+  timer?: Timer;
   /** Séance en cours : index de l'exo affiché, pour reprendre au même endroit. Retiré à la fin. */
   position?: number;
   /** Faite à plusieurs : les autres. Absent = seul. */
