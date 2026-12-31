@@ -32,9 +32,11 @@ test('poulie à Basic-Fit : les cylindres de 2,3 kg se posent sur la pile et sui
   await expect(cylinder(page, 1)).toHaveAttribute('aria-pressed', 'true');
   const box = (await cylinder(page, 1).boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  const logged = page.getByRole('button', { name: new RegExp(`^Set 1: .*${next}$`) });
   await page.getByRole('button', { name: new RegExp(`^Log .*${next}$`) }).click();
+  await expect(logged).toBeVisible(); // affichée une fois écrite dans la base
   await page.reload();
-  await expect(page.getByRole('button', { name: new RegExp(`^Set 1: .*${next}$`) })).toBeVisible();
+  await expect(logged).toBeVisible();
   await expect(cylinder(page, 1)).toHaveAttribute('aria-pressed', 'true');
 
   await page.locator('.progress button').first().click();

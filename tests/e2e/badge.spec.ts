@@ -60,7 +60,7 @@ test.describe('badge à faire tourner', () => {
     await badge.focus();
     const at = await angle();
     await page.keyboard.press('ArrowRight');
-    await expect.poll(async () => ((await angle()) - at + 360) % 360).toBe(15);
+    await expect.poll(async () => Math.abs(((await angle()) - at + 360) % 360 - 15)).toBeLessThanOrEqual(1); // deux angles arrondis
 
     const still = await angle();
     await swipe(page, { x: box.x + box.width / 2, y: box.y + box.height - 20 }, 0, -160, true);
