@@ -26,3 +26,14 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(Math.min(tile.width, tile.height)).toBeGreaterThanOrEqual(44);
   });
 }
+
+test('avec un autre accent, la première image de la liste garde sa tête', async ({ page }) => {
+  await importNotebooks(page);
+  const fit = () => page.locator('.tile-first .poster').evaluate((e) => getComputedStyle(e).objectFit);
+  await page.goto('/#/exercises');
+  expect(await fit()).toBe('cover'); // la photo de studio est déjà cadrée
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Blue', exact: true }).click();
+  await page.goto('/#/exercises');
+  await expect.poll(fit).toBe('contain');
+});

@@ -200,7 +200,7 @@ function StudioPoster({ ex, clip, lost }: { ex: Exercise; clip: string; lost: bo
   const [failed, setFailed] = useState(false);
   const same = isPlain(outfit) && muscleOver(palette, coverColors(outfit)) === ORANGE.muscle;
   if (!same && !lost) return null;
-  if (failed || !same) return <ExerciseImage ex={ex} className="poster" />;
+  if (failed || !same) return <ExerciseImage ex={ex} className="poster whole" />;
   return <img className="poster" src={studioImageUrl(clip)} alt="" decoding="async" onError={() => setFailed(true)} />;
 }
 

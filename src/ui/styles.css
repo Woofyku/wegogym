@@ -372,6 +372,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .tile-first { display: block; color: inherit; text-decoration: none; }
 .tile-first .pic { position: relative; display: block; height: 256px; border-radius: 20px; overflow: hidden; background: var(--thumb); }
 .tile-first .poster { position: absolute; left: 50%; top: 0; width: 100%; transform: translateX(-50%); height: 256px; object-fit: cover; border: 0; background: none; }
+/* la vignette habillée montre la figure entière : on ne lui coupe pas la tête */
+.tile-first .poster.whole { object-fit: contain; }
 .tile-first > b { display: block; margin-top: 8px; font-size: 20px; line-height: 24px; }
 
 /* -------- séance -------- */
