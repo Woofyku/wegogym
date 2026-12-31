@@ -2,6 +2,7 @@
  * Séances de Lyfta : lues par son API ou dans son fichier CSV, puis converties en séances de l'appli.
  * Les deux sources sont des entrées non fiables : tout est borné, une ligne illisible est ignorée, jamais d'exception.
  */
+import { isVariant } from './one-side';
 import { LIBRARY, findLibraryExercise, guessEquipment, guessMuscle } from './library';
 import { nameKey, slug } from './names';
 import { LONGEST } from './stopwatch';
@@ -238,7 +239,7 @@ const LIBRARY_BY_ID = new Map(LIBRARY.map((e) => [e.id, e]));
 export function matchNames(names: readonly string[], exercises: readonly Exercise[]): Map<string, string | null> {
   const known = new Map(exercises.map((e) => [e.id, e]));
   const exact = new Map(exercises.flatMap((e) => [...e.aliases, e.name].map((n) => [nameKey(n), e.id] as const)));
-  const all = exercises.flatMap((e) => [...new Set([e.name, ...e.aliases, ...(LIBRARY_BY_ID.get(e.libraryId ?? '')?.aliases ?? [])])].map((n) => ({ e, ...words(n) })));
+  const all = exercises.flatMap((e) => [...new Set([e.name, ...e.aliases, ...((isVariant(e.id) ? null : LIBRARY_BY_ID.get(e.libraryId ?? ''))?.aliases ?? [])])].map((n) => ({ e, ...words(n) })));
   const find = (name: string): string | null => {
     const plain = nameKey(name).replace(/ (fe)?male$/, '');
     const lib = findLibraryExercise(name)?.id ?? COMMON_ID.get(plain);

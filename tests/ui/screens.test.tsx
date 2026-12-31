@@ -48,7 +48,7 @@ describe('exercices', () => {
   it('le filtre ne propose que des muscles (pas de matériel)', async () => {
     mount(await seededRepo(), '#/exercises');
     const group = await screen.findByRole('group', { name: /filter by muscle/i });
-    const labels = within(group).getAllByRole('button').map((b) => b.textContent);
+    const labels = within(group).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(labels).toContain('Chest');
     expect(labels).not.toContain('Dumbbell');
     expect(labels).not.toContain('Cable');

@@ -166,7 +166,7 @@ describe('chronomètre', () => {
     mount(repo, `#/workout/${active.id}`);
     expect(await screen.findByRole('timer')).toHaveTextContent(/Set 0:4[2-9]/);
     await log('8 × 60');
-    await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent(/Set 0:4\dRest 0:0\dSet \+ rest 0:[45]\dExercise 0:[45]\d/));
+    await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent(/Set 0:4\dRest 0:0\dExercise 0:[45]\d/));
     expect((await repo.listSessions()).find((x) => x.id === active.id)!.exercises[0]!.sets[0]!.seconds).toBeGreaterThanOrEqual(42);
     await goTo('Seated row');
     expect(screen.getByRole('timer')).toHaveTextContent('Rest');

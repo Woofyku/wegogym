@@ -24,7 +24,9 @@ import { ExerciseRank } from '../Rank';
 import { StrengthCard } from '../Strength';
 import { useStore } from '../store';
 import { dayMonth, nowISO, todayISO } from '../lib/time';
+import { otherSide } from '../../domain/one-side';
 import { ExerciseForm } from './Exercises';
+import { sideLabel } from './Workout';
 
 /** Combien de séances sous la courbe, avant « Tout voir ». */
 const SHOWN = 3;
@@ -43,6 +45,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   const best = useMemo(() => topSets(history).get(id), [history, id]);
   if (!ex || !raw) return <div className="screen"><h1 className="page-title">{t('Exercise not found')}</h1><a className="btn primary" href={href('exercises')}>{t('Back to exercises')}</a></div>;
 
+  const side = otherSide(raw, data.exercises);
   const prog = goalProgress(ex, history);
   const max = bests(history.flatMap((s) => s.exercises.filter((e) => e.exerciseId === id).flatMap((e) => e.sets)));
   const description = exerciseDescription(ex);
@@ -78,6 +81,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         <div className="under-title">
           <span className="muted">{[...(exerciseModel(ex) && ex.imageId === null ? [] : [ex.muscle, ...ex.secondary].filter((m) => m !== null).map(muscleLabel)), equipmentLabel(ex.equipment)].join(' · ')}</span>
           <button type="button" className="setup-line" onClick={() => setSheet('setup')} aria-label={ex.defaultSetup ? t('Machine setup: {0}. Edit', ex.defaultSetup) : t('Setup')}><Icon name="sliders" size={18} />{ex.defaultSetup ?? t('Setup')}</button>
+          {side && <button type="button" className="setup-line" onClick={async () => { if (side.isNew) { await repo.upsertExercise(side.exercise); await reload(); } go('exercises', side.exercise.id); }}><Icon name="swap" size={18} />{sideLabel(side)}</button>}
         </div>
         <div className="figures3">
           {best && <div><span>{t('Best set')}</span><b><RepsWeight s={best} /></b></div>}

@@ -7,7 +7,7 @@ import { substitutes } from '../../domain/machine-taken';
 import { HOME_GYM, dialOf, gymById, gymOf, hasAddOns, loadOf, sameEverywhere, usedWeights, viewFrom, type Gym } from '../../domain/gyms';
 import { upTo } from '../../domain/insights';
 import { compareSessions, lastHeavySets } from '../../domain/stats';
-import { addAlternative, makeDefaultAlternative, setReference, slotReference } from '../../domain/playlist-editor';
+import { addAlternative, makeDefaultAlternative, promoteAlternative, setReference, slotReference } from '../../domain/playlist-editor';
 import {
   addExercise,
   addTypedSet,
@@ -46,6 +46,7 @@ import { LightWeekNote } from '../LightWeek';
 import { isLightWeek, lightTarget } from '../../domain/light-week';
 import { RecordBanner } from '../Record';
 import { ReferenceLine, ReferenceSheet } from '../Reference';
+import { otherSide, type OtherSide } from '../../domain/one-side';
 import { useReorder } from '../lib/reorder';
 import { longDay, nowISO, todayISO } from '../lib/time';
 
@@ -137,6 +138,9 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
   const ex = byId.get(se.exerciseId);
   const raw = data.exercises.find((e) => e.id === se.exerciseId);
   if (!ex || !raw) return <div className="screen no-nav"><p className="error">{t('Unknown exercise.')}</p></div>;
+
+  const side = otherSide(raw, data.exercises);
+  const flip = side && !session.exercises.some((e) => e.exerciseId === side.exercise.id) ? side : null;
 
   const here = lastHeavySets(history, ex.id, 3);
   const last = here ?? lastHeavySets(upTo(store.history, session).filter((s) => s.id !== session.id), ex.id, 3);
@@ -237,6 +241,10 @@ export function Workout({ id, editing = false }: { id: string; editing?: boolean
           title={t('Replace {0}', ex.name)}
           exclude={session.exercises.map((e) => e.exerciseId)}
           near={ex.muscle}
+          extra={flip && <button type="button" className="btn" onClick={async () => {
+            if (flip.isNew) { await repo.upsertExercise(flip.exercise); await reload(); }
+            if (await apply(correctExercise(session, index, flip.exercise.id, flip.exercise.defaultSetup))) setSheet(null);
+          }}><Icon name="swap" size={18} /> {sideLabel(flip)}</button>}
           onClose={() => setSheet(null)}
           onPick={async (e) => { if (await apply(correctExercise(session, index, e.id, byId.get(e.id)?.defaultSetup ?? null))) setSheet(null); }}
         />
@@ -297,6 +305,9 @@ function Progress({ steps, onPick, onMove }: { steps: { id: string; name: string
   );
 }
 
+/** Ce qu'on obtient en changeant de côté : « One arm », « Both legs »… */
+export const sideLabel = ({ one, limb }: Pick<OtherSide, 'one' | 'limb'>): string => (limb === 'arm' ? (one ? t('One arm') : t('Both arms')) : one ? t('One leg') : t('Both legs'));
+
 const gymName = (list: readonly Gym[], s: Session): string => list.find((g) => g.id === gymOf(s))?.name ?? t('Other gym');
 
 /* --------------------------------------------------------------- séries */
@@ -347,15 +358,22 @@ function Sets({ editing, session, index, ex, se, history, apply, onRecord, next 
     const r = u.ok && timed && wasBlank && !isBlank(u.session.exercises[index]!.sets[i]!) ? { ok: true as const, session: logged(u.session, index, i, nowISO()) } : u;
     if (!(await apply(r)) || !r.ok) return;
     setPicked(null);
+    if (editing && i >= real && real > 0) setMore(Math.max(0, more - 1)); // la série ajoutée est faite
     if (editing) return; // pas de fête sur une séance passée
     const best = liveRecord(history, r.session, index, i);
     if (best) onRecord(best);
   };
   const remove = (i: number): void => {
     setPicked(null);
-    if (i >= real) setMore(more - 1);
-    else void apply(removeSet(session, index, i));
+    if (i >= real) return setMore(more - 1);
+    if (!editing && more > 0 && planned(sets[i]!) && !isBlank(sets[i]!)) setMore(more - 1); // une série en plus ne revient pas, vide
+    void apply(removeSet(session, index, i));
   };
+  /** Quitter la série sans rien enregistrer : une série rouverte se referme, une série ajoutée s'en va. */
+  const leave = at < 0 ? null
+    : !isBlank(sets[at]!) ? () => setPicked(null)
+    : at >= real ? (more > 0 ? () => remove(at) : null)
+    : sets[at]!.note === null ? () => remove(at) : null;
   const add = (type: SetType): void => {
     setAdding(false);
     setPicked(null);
@@ -390,6 +408,7 @@ function Sets({ editing, session, index, ex, se, history, apply, onRecord, next 
           used={usedWeights([...history, session], ex.id)}
           onSave={(patch) => void save(at, patch)}
           onDelete={isBlank(sets[at]!) ? null : () => remove(at)}
+          onLeave={leave}
           addOns={hasAddOns(ex, gym)}
           watch={timed && isBlank(sets[at]!) ? { running, toggle: () => void apply({ ok: true, session: running ? stopSet(session, nowISO()) : startSet(session, index, nowISO()) }) } : null}
         />
@@ -430,7 +449,7 @@ function startValues(sets: readonly SetEntry[], i: number, history: readonly Ses
 }
 
 /** Reps et poids de la série en cours, notés comme la machine se charge : pile, barre et disques, haltères ou poids libre. */
-function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; addOns: boolean; watch: { running: boolean; toggle: () => void } | null; onSave: (p: SetPatch) => void; onDelete: (() => void) | null }) {
+function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete, onLeave }: { ex: Exercise; set: SetEntry; name: string; start: SetEntry | null; used: number[]; addOns: boolean; watch: { running: boolean; toggle: () => void } | null; onSave: (p: SetPatch) => void; onDelete: (() => void) | null; onLeave: (() => void) | null }) {
   const { data, saveSettings, toast } = useStore();
   const load = loadOf(ex);
   const dial = dialOf(ex);
@@ -460,7 +479,10 @@ function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete
     onSave({ ...r, weight: w === 0 ? null : w });
   };
   const pickKg = (n: number): void => setWeight(n > 0 ? dec(n) : '');
-  const type = (f: 'reps' | 'weight') => (): void => setTyping(f);
+  // ce qu'il y avait avant d'ouvrir le clavier : on y revient si on le referme sans valider
+  const before = useRef({ reps, weight });
+  const type = (f: 'reps' | 'weight') => (): void => { before.current = { reps, weight }; setTyping(f); };
+  const undo = typing ? () => { setReps(before.current.reps); setWeight(before.current.weight); setTyping(null); } : onLeave;
 
   return (
     <>
@@ -485,8 +507,9 @@ function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete
         )}
       </div>
       <div className="cta">
-        {onDelete && <button type="button" className="btn big square" aria-label={t('Delete {0}', name)} onClick={onDelete}><Icon name="trash" /></button>}
-        {watch && <button type="button" className={`btn big square watch-btn${watch.running ? ' on' : ''}`} aria-label={watch.running ? t('Stop the set') : t('Start the set')} onClick={watch.toggle}><Icon name={watch.running ? 'stop' : 'play'} /></button>}
+        {undo && <button type="button" className="btn big square" aria-label={t('Go back without saving')} onClick={undo}><Icon name="back" /></button>}
+        {onDelete && !typing && <button type="button" className="btn big square" aria-label={t('Delete {0}', name)} onClick={onDelete}><Icon name="trash" /></button>}
+        {watch && !typing && <button type="button" className={`btn big square watch-btn${watch.running ? ' on' : ''}`} aria-label={watch.running ? t('Stop the set') : t('Start the set')} onClick={watch.toggle}><Icon name={watch.running ? 'stop' : 'play'} /></button>}
         <button type="button" className="btn primary big" onClick={submit}>{isBlank(set) ? t('Log|set') : t('Save')} {text}{kg === null || kg === 0 ? ` ${t('reps')}` : ''}</button>
       </div>
       {barSheet && <BarSheet bar={bar} onClose={() => setBarSheet(false)} onPick={(b) => { setBarSheet(false); void saveSettings({ bars: { ...data.settings.bars, [ex.equipment ?? 'barbell']: b } }); if (kg !== null) pickKg(Math.max(b, kg - bar + b)); }} />}
@@ -527,7 +550,7 @@ function Watch({ session }: { session: Session }) {
   if (!r) return null;
   const cells: [Key, number | null][] = r.running
     ? [['Set|timer', r.work], ['Exercise|timer', r.exercise]]
-    : [['Set|timer', r.work], ['Rest', r.rest], ['Set + rest', r.work === null ? null : r.work + r.rest!], ['Exercise|timer', r.exercise]];
+    : [['Set|timer', r.work], ['Rest', r.rest], ['Exercise|timer', r.exercise]];
   return (
     <div className={`watch${r.running ? ' on' : ''}`} role="timer" aria-label={t('Stopwatch')}>
       {cells.map(([k, v]) => v !== null && <span key={k}><small>{t(k)}</small> <b>{clock(v)}</b></span>)}
@@ -599,7 +622,9 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
   const slot = playlist?.slots.find((s) => s.id === se.slotId);
   const cur = byId.get(se.exerciseId);
   const others = session.exercises.map((x) => x.exerciseId);
-  const options = se.options.filter((id) => !others.includes(id));
+  const side = cur ? otherSide(data.exercises.find((e) => e.id === cur.id)!, data.exercises) : null;
+  const flip = side && !others.includes(side.exercise.id) ? side : null;
+  const options = se.options.filter((id) => !others.includes(id) && id !== flip?.exercise.id);
   const same = useMemo(() => (cur ? substitutes(cur, data.exercises, history, [...others, ...se.options]) : []), [cur, data.exercises, history, se.options, others.join()]);
 
   const use = async (to: string) => {
@@ -611,6 +636,19 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
         await reload();
       }
     }
+    onClose();
+  };
+  /** Un seul côté, ou les deux : la variante entre au dictionnaire la première fois. */
+  const turn = async ({ exercise: to, isNew }: OtherSide) => {
+    if (isNew) await repo.upsertExercise(to);
+    if (await apply(replaceExercise(session, index, to.id, to.defaultSetup)) && asDefault && playlist && slot) {
+      const all = isNew ? [...data.exercises, to] : data.exercises;
+      const a = slot.exerciseIds.includes(to.id) ? { ok: true as const, playlist } : addAlternative(playlist, all, slot.id, to.id, nowISO());
+      const r = a.ok ? promoteAlternative(a.playlist, slot.id, to.id, nowISO()) : a;
+      if (r.ok) await repo.savePlaylist(r.playlist);
+      else toast(r.error, true);
+    }
+    await reload();
     onClose();
   };
   const addOption = async (e: Exercise) => {
@@ -660,7 +698,14 @@ function OrSheet({ session, index, onClose, apply }: { session: Session; index: 
           );
         })}
       </div>}
-      {options.length > 0 && playlist && se.slotId && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> {t('Make it the default')}</label>}
+      {flip && (
+        <div className="card flush"><div className="list-row">
+          <ExerciseImage ex={flip.exercise} />
+          <span className="meta"><span className="name">{sideLabel(flip)}</span><br /><span className="sub">{flip.exercise.name}</span></span>
+          <button type="button" className="btn sm primary" aria-label={t('Use {0}', flip.exercise.name)} onClick={() => void turn(flip)}>{t('Use')}</button>
+        </div></div>
+      )}
+      {(options.length > 0 || flip) && playlist && slot && <label className="check"><input type="checkbox" checked={asDefault} onChange={(e) => setAsDefault(e.target.checked)} /> {t('Make it the default')}</label>}
       {same.length > 0 && (
         <section aria-label={t('Same muscle')}>
           <h3 className="section-title">{t('Same muscle')}</h3>

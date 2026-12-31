@@ -54,7 +54,7 @@ test('chronomètre : une série, son repos, et leurs durées dans la séance fin
   await page.reload(); // l'appli fermée puis rouverte
   await expect(watch).toContainText(/Set 0:0[3-9]/);
   await page.getByRole('button', { name: 'Stop the set' }).click();
-  await expect(watch).toContainText('Set + rest');
+  await expect(watch).not.toContainText('+');
   await page.getByRole('button', { name: /^Log / }).click();
   await expect(watch).toContainText(/Rest 0:0[1-9]/);
   await noViolation(page, 'chrono au repos');

@@ -6,6 +6,7 @@
  * elles sont divisées par le poids moyen de sa table (170 lb pour les hommes, 140 lb pour les femmes).
  * Un haltère compte seul ; tractions et dips comptent le poids du corps en plus du lest.
  */
+import { isVariant } from './one-side';
 import { LIBRARY } from './library';
 import { compareSessions, estimate1RM } from './stats';
 import type { BodyEntry, Exercise, Session, SetEntry } from './types';
@@ -151,12 +152,15 @@ export interface Need {
 /** Les reps d'une série ordinaire : c'est elle qu'on vise, plus que la répétition unique. */
 const NEED_REPS = 8;
 
+/** Le barème de l'exo ; aucun pour une variante à un bras ou une jambe, qui se compare à deux. */
+const standard = (e: Pick<Exercise, 'id' | 'libraryId'>) => (isVariant(e.id) ? undefined : BY_ID.get(e.libraryId ?? e.id));
+
 /**
  * Ce qu'il faut soulever sur cet exo pour cette marche, à ce poids de corps : en une rep, et en série de 8 (arrondie au
  * poids qui existe dans la salle). null si l'exo n'a pas de barème, ou à la première marche : toute série notée la donne.
  */
 export function needFor(ex: Pick<Exercise, 'id' | 'libraryId' | 'bodyweight' | 'weightSteps'>, step: number, scale: Scale, bodyKg: number): { one: Need; set: Need } | null {
-  const st = BY_ID.get(ex.libraryId ?? ex.id);
+  const st = standard(ex);
   if (!st || step < 1 || !(bodyKg > 0)) return null;
   const max = ratioFor(Math.min(LAST_STEP, step), scale === 'men' ? st[1] : st[2]) * bodyKg;
   const own = ex.bodyweight ? bodyKg : 0;
@@ -225,7 +229,7 @@ function maxOf(s: SetEntry, bodyKg: number | null): number {
 export function rank({ sessions, exercises, body, scale }: RankInput): Rank | null {
   const weigh = weighing(body);
   if (!weigh) return null;
-  const graded = new Map(exercises.flatMap((e) => { const st = BY_ID.get(e.libraryId ?? e.id); return st ? [[e.id, { lifted: e.bodyweight, st }] as const] : []; }));
+  const graded = new Map(exercises.flatMap((e) => { const st = standard(e); return st ? [[e.id, { lifted: e.bodyweight, st }] as const] : []; }));
   const best = new Map<string, { ratio: number; max: number; set: SetEntry }>();
   for (const s of sessions) {
     let kg: number | null = null;

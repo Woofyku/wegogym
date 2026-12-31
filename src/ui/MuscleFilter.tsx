@@ -35,9 +35,38 @@ export function useExerciseSearch(all: readonly Exercise[], near?: Muscle | null
   return { q, setQ, list, recent, filter: { all, group, muscle, pickGroup, pickMuscle } };
 }
 
+/** Les dessins, dans l'ordre de la planche `body-parts.webp` (scripts/build-body-parts.py). */
+const PARTS = ['all', 'back', 'chest', 'shoulders', 'arms', 'legs', 'core', 'lats', 'upper_back', 'traps', 'lower_back', 'front_delts', 'side_delts', 'rear_delts', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves'] as const satisfies readonly ('all' | MuscleGroup | Muscle)[];
+type Part = (typeof PARTS)[number] | Muscle;
+
+/** Le corps à plat, le muscle à la couleur de l'appli. */
+function BodyPart({ part }: { part: Part }) {
+  const i = (PARTS as readonly string[]).indexOf(part);
+  const at = `${(i % 6) * 20}% ${Math.floor(i / 6) * (100 / 3)}%`;
+  return <span className="body-part" aria-hidden="true" style={{ backgroundPosition: at }}><i style={{ maskPosition: at, WebkitMaskPosition: at }} /></span>;
+}
+
 /** Les groupes, et sous celui qu'on choisit, ses muscles. */
-export function MuscleFilter({ all, group, muscle, pickGroup, pickMuscle }: ReturnType<typeof useExerciseSearch>['filter']) {
+export function MuscleFilter({ all, group, muscle, pickGroup, pickMuscle, pictures = false }: ReturnType<typeof useExerciseSearch>['filter'] & { /** Des silhouettes au lieu des noms. */ pictures?: boolean }) {
   const inside: readonly Muscle[] = group ? MUSCLE_GROUPS[group].filter((m) => all.some((e) => e.muscle === m)) : [];
+  if (pictures) {
+    const tile = (key: Part, name: string, on: boolean, pick: () => void) => (
+      <button key={key} type="button" className="body-tile" aria-label={name} aria-pressed={on} onClick={pick}><BodyPart part={key} /></button>
+    );
+    return (
+      <>
+        <div className="body-tiles" role="group" aria-label={t('Filter by muscle')}>
+          {tile('all', t('All'), group === null, () => pickGroup(null))}
+          {GROUPS.map((g) => tile(g, t(`${MUSCLE_GROUP_LABEL[g]}|muscle`), group === g, () => pickGroup(group === g ? null : g)))}
+        </div>
+        {inside.length > 1 && (
+          <div className="body-tiles small" role="group" aria-label={t(`${MUSCLE_GROUP_LABEL[group!]}|muscle`)}>
+            {inside.map((m) => tile(m, muscleLabel(m), muscle === m, () => pickMuscle(muscle === m ? null : m)))}
+          </div>
+        )}
+      </>
+    );
+  }
   return (
     <>
       <div className="chips scroll" role="group" aria-label={t('Filter by muscle')}>

@@ -28,7 +28,7 @@ export function Exercises() {
         </div>
         {searching && <div className="search"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} autoFocus placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
       </header>
-      <MuscleFilter {...filter} />
+      <MuscleFilter {...filter} pictures />
       {list.length === 0 && <Empty>{t('No exercise found.')}</Empty>}
       {first && (
         <a className="tile-first" href={href('exercises', first.id)}>
