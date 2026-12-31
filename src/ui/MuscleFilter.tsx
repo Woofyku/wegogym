@@ -4,17 +4,18 @@ import { searchExercises } from '../domain/exercise-search';
 import { muscleLabel } from '../domain/format';
 import { compareSessions, MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../domain/stats';
 import type { Exercise, Muscle } from '../domain/types';
+import { useKept } from './router';
 import { useStore } from './store';
 
 const GROUPS = Object.keys(MUSCLE_GROUPS) as MuscleGroup[];
 const groupOf = (m: Muscle | null | undefined): MuscleGroup | null => (m ? (GROUPS.find((g) => (MUSCLE_GROUPS[g] as readonly Muscle[]).includes(m)) ?? null) : null);
 
-/** Chercher un exo : par nom, par groupe, puis par muscle. `near` : on part du groupe de ce muscle, jusqu'à ce qu'on tape un nom. */
-export function useExerciseSearch(all: readonly Exercise[], near?: Muscle | null) {
+/** Chercher un exo : par nom, par groupe, puis par muscle. `near` : on part du groupe de ce muscle, jusqu'à ce qu'on tape un nom. `keep` : la recherche est retrouvée en revenant sur la page. */
+export function useExerciseSearch(all: readonly Exercise[], near?: Muscle | null, keep?: string) {
   const { local } = useStore();
-  const [q, setText] = useState('');
-  const [group, setGroup] = useState<MuscleGroup | null>(() => groupOf(near));
-  const [muscle, setMuscle] = useState<Muscle | null>(null);
+  const [q, setText] = useKept(keep && `${keep}-q`, '');
+  const [group, setGroup] = useKept<MuscleGroup | null>(keep && `${keep}-group`, () => groupOf(near));
+  const [muscle, setMuscle] = useKept<Muscle | null>(keep && `${keep}-muscle`, null);
   const [chosen, setChosen] = useState(false);
   // les exos déjà faits d'abord, du plus récent au plus ancien ; les autres gardent l'ordre des noms
   const recent = useMemo(() => {

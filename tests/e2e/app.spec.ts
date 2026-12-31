@@ -330,7 +330,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('écrans principaux', async ({ page }) => {
       await importNotebooks(page);
       await look(page);
-      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+      for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/muscles', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
         await page.goto(hash);
         await expect(page.locator('.top, .scene, .studio').first()).toBeVisible();
         await page.waitForTimeout(300);
@@ -447,7 +447,7 @@ test.describe('téléphone en français', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     const cream = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await cream()).toBe('rgb(243, 238, 227)');
-    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
+    for (const hash of ['/', '/#/exercises', '/#/exercises/lib-lat-pulldown', '/#/playlists', '/#/history', '/#/month', '/#/muscles', '/#/week', '/#/year', '/#/runs', '/#/home', '/#/body', '/#/meals', '/#/settings', '/#/import']) {
       await page.goto(hash);
       await expect(page.locator('.top, .scene, .studio').first()).toBeVisible();
       await page.waitForTimeout(300);

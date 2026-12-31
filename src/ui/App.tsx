@@ -7,6 +7,8 @@ import { useStore } from './store';
 import { Body } from './screens/Body';
 import { Meals } from './screens/Meals';
 import { Month } from './screens/Month';
+import { MonthStory } from './screens/MonthStory';
+import { PickMuscles } from './screens/PickMuscles';
 import { QuickStart } from './screens/QuickStart';
 import { ExerciseDetail } from './screens/ExerciseDetail';
 import { Exercises } from './screens/Exercises';
@@ -27,16 +29,12 @@ import { Week } from './screens/Week';
 import { Workout } from './screens/Workout';
 import { Year } from './screens/Year';
 
-const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend', 'profile', 'lyfta'];
+const SCREENS = ['playlists', 'exercises', 'history', 'workout', 'month', 'week', 'home', 'outfit', 'year', 'runs', 'shared', 'body', 'meals', 'start', 'muscles', 'settings', 'import', 'rank', 'friends', 'friend', 'profile', 'lyfta'];
 
 export function App() {
   const { path } = useRoute();
   const { language, theme, palette } = useStore().data.settings;
   const [a, b] = path;
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [path.join('/')]);
-
   useEffect(paintStatusBar, [theme, palette]);
 
   let screen;
@@ -60,8 +58,8 @@ export function App() {
       nav = null;
       break;
     case 'month':
-      screen = <Month month={b} />;
-      nav = 'history';
+      screen = b && path[2] === 'story' ? <MonthStory key={b} month={b} /> : <Month month={b} />;
+      nav = path[2] === 'story' ? null : 'history';
       break;
     case 'week':
       screen = <Week start={b} />;
@@ -113,6 +111,10 @@ export function App() {
       break;
     case 'friend':
       screen = <FriendLink payload={b ?? ''} />;
+      nav = null;
+      break;
+    case 'muscles':
+      screen = <PickMuscles />;
       nav = null;
       break;
     case 'start':

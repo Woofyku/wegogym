@@ -390,7 +390,7 @@ function Sets({ editing, session, index, ex, se, history, apply, onRecord, next 
           const done = !isBlank(s);
           const text = [p.reps, p.weight].filter(Boolean).join(' × ');
           return (
-            <button key={keys[i] ?? `p${i - real}`} type="button" disabled={i > real && i !== at} aria-pressed={i === at} aria-label={done ? `${names[i]!.name}: ${text}` : names[i]!.name} className={`set-chip${i === at ? ' cur' : done ? ' done' : ''}`} onClick={() => setPicked(keys[i] ?? null)}>
+            <button key={i} type="button" disabled={i > real && i !== at} aria-pressed={i === at} aria-label={done ? `${names[i]!.name}: ${text}` : names[i]!.name} className={`set-chip${i === at ? ' cur' : done ? ' done' : ''}`} onClick={() => setPicked(keys[i] ?? null)}>
               {done ? <>{names[i]!.mark && <small>{names[i]!.mark}</small>}{text}</> : names[i]!.name}
             </button>
           );

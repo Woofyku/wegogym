@@ -4,6 +4,7 @@ import { formatWeight } from '../domain/format';
 import { BARS, PLATES, plateLoad } from '../domain/plates';
 import { ADD_ON, ADD_ONS_MAX, nearestStep, splitStack, stackKg } from '../domain/weights';
 import { Sheet } from './components';
+import { Digits } from './Digits';
 import { Icon } from './icons';
 import { MAX_REPS, repsMode, toRepsMode, turnReps, type Reps } from './lib/inputs';
 
@@ -93,7 +94,7 @@ export function RepsWheel({ value: r, onChange, onType }: { value: Reps; onChang
         onFocus={() => setEnd(side)}
         onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(n ?? 0, MAX_REPS + 1, (v) => onChange(turnReps(r, side, v)))(e))}
         onClick={() => { if (taken.current) onType(); taken.current = true; }}
-      >{n ?? '–'}</b>
+      ><Digits text={`${n ?? '–'}`} name={side} /></b>
     );
   };
   const digits = `${r.reps ?? '–'}${r.repsMax ?? ''}`.length;
@@ -145,7 +146,7 @@ export function StackWheel({ steps, value, goal, addOns = false, onChange, onTyp
           if (d !== 0) return <button key={kg} type="button" className={cls} style={style} tabIndex={-1} aria-hidden="true" onClick={() => { click(); pick(i); }}>{dec(kg)}</button>;
           return (
             <div key={kg} className={`${cls} cur${value === null ? ' pale' : ''}`} style={style} role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={stackKg(steps.at(-1)!, addOns ? ADD_ONS_MAX : 0)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
-              <b className={shown.length > 3 ? 'long' : ''}>{shown}</b><small>{t('kg')}</small>
+              <b className={shown.length > 3 ? 'long' : ''}><Digits text={shown} name="kg" /></b><small>{t('kg')}</small>
             </div>
           );
         })}
@@ -175,7 +176,7 @@ function useNotched({ steps, value, onChange, onType }: Notched) {
   const shown = value === null ? '–' : dec(value); // rien n'est choisi tant qu'on n'a pas touché
   const total = (
     <div className="total-kg" role="spinbutton" tabIndex={0} aria-label={t('Weight in kilograms')} aria-valuenow={value ?? 0} aria-valuetext={shown} aria-valuemin={value === null ? 0 : steps[0]} aria-valuemax={steps.at(-1)} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value === null ? -1 : index, steps.length, pick)(e))} onClick={onType}>
-      <b className={shown.length > 3 ? 'long' : ''}>{shown}</b><small>{t('kg')}</small>
+      <b className={shown.length > 3 ? 'long' : ''}><Digits text={shown} name="kg" /></b><small>{t('kg')}</small>
     </div>
   );
   const around = steps.map((kg, i) => ({ kg, i, d: i - index })).filter((s) => Math.abs(s.d) <= 4);
@@ -243,7 +244,7 @@ export function FreeWeight({ value, plates, used, goal, empty, onChange, onType 
   return (
     <div className="free-weight">
       <button type="button" className="typed" onClick={onType} aria-label={value === null ? t('Type the weight') : t('Weight: {0} kilograms. Type another', value)}>
-        {value === null ? <span className="none">{empty}</span> : <><b className={dec(value).length > 4 ? 'long' : ''}>{dec(value)}</b><small>{t('kg')}</small></>}
+        {value === null ? <span className="none">{empty}</span> : <><b className={dec(value).length > 4 ? 'long' : ''}><Digits text={dec(value)} name="kg" /></b><small>{t('kg')}</small></>}
       </button>
       {used.length > 0 && <div className="used">{used.map((kg) => <button key={kg} type="button" className={plates ? 'slab pale' : 'kilo'} onClick={() => { click(); onChange(kg); }} aria-label={t('{0} kilograms', kg)}>{dec(kg)}</button>)}</div>}
       {goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)} {t('kg')}</span>}
@@ -272,7 +273,7 @@ export function BarLoader({ total, bar, sled, goal, onChange, onType, onBar }: {
       <div className="tray" role="group" aria-label={t('Add on each side')}>
         {PLATES.map((p) => <button key={p} type="button" onClick={() => add(p)} aria-label={t('Add {0} kg on each side', p)}><b>{dec(p)}</b></button>)}
       </div>
-      <button type="button" className="total-kg" onClick={onType} aria-label={total === null ? t('Type the weight') : t('Total: {0} kilograms. Type another', kg)}><b className={dec(kg).length > 3 ? 'long' : ''}>{total === null ? '–' : dec(kg)}</b><small>{t('kg')}</small>{goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)}</span>}</button>
+      <button type="button" className="total-kg" onClick={onType} aria-label={total === null ? t('Type the weight') : t('Total: {0} kilograms. Type another', kg)}><b className={dec(kg).length > 3 ? 'long' : ''}><Digits text={total === null ? '–' : dec(kg)} name="kg" /></b><small>{t('kg')}</small>{goal !== null && <span className="goal-note"><Icon name="target" size={16} />{formatWeight(goal)}</span>}</button>
     </div>
   );
 }

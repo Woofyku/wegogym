@@ -14,8 +14,8 @@ import { useStore } from '../store';
 
 export function Exercises() {
   const { data } = useStore();
-  const { q, setQ, list, recent, filter } = useExerciseSearch(data.exercises);
-  const [searching, setSearching] = useState(false);
+  const { q, setQ, list, recent, filter } = useExerciseSearch(data.exercises, null, 'exercises');
+  const [searching, setSearching] = useState(q !== '');
   const [creating, setCreating] = useState(false);
   const first = !q.trim() && list[0] && recent.has(list[0].id) && list[0].imageId === null && exerciseModel(list[0]) ? list[0] : null;
   return (

@@ -1,58 +1,42 @@
 import { dec, t, tn } from '../../i18n';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { daysIn, muscleHeat } from '../../domain/body-heat';
 import { muscleLabel } from '../../domain/format';
-import { activeMonths, isMonthKey, monthOf, monthReview, shiftMonth } from '../../domain/month';
+import { activeMonths, isMonthKey, monthOf, monthReview } from '../../domain/month';
 import { BackButton, Empty } from '../components';
+import { FlatBody } from '../FlatBody';
 import { Icon } from '../icons';
-import { href } from '../router';
+import { href, swap } from '../router';
 import { useStore } from '../store';
-import { download } from '../lib/backup-file';
-import { monthImage } from '../lib/month-image';
-import { monthName, signed, todayISO } from '../lib/time';
+import { useShareMonth } from '../lib/share-month';
+import { monthName, monthShort, signed, todayISO } from '../lib/time';
 
 export function Month({ month }: { month: string | undefined }) {
-  const { data, history, toast } = useStore();
-  const now = monthOf(todayISO());
+  const { data, history } = useStore();
+  const today = todayISO();
+  const now = monthOf(today);
   const months = useMemo(() => activeMonths(history, data.runs).filter((m) => m <= now), [history, data.runs, now]);
   const key = month && isMonthKey(month) && month <= now ? month : (months[0] ?? now);
   const r = useMemo(() => monthReview({ month: key, sessions: history, exercises: data.exercises, playlists: data.playlists, runs: data.runs, body: data.body }), [key, history, data]);
-  const [busy, setBusy] = useState(false);
   const nameOf = (id: string): string => data.exercises.find((e) => e.id === id)?.name ?? '';
-  const first = months.at(-1) ?? now;
-
-  const share = async () => {
-    setBusy(true);
-    try {
-      const blob = await monthImage(r, nameOf, data.settings.palette);
-      if (!blob) return toast(t('This phone cannot create the image.'), true);
-      const file = new File([blob], `wegogym-${key}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] }).catch((e: unknown) => {
-          // fermer la feuille de partage n'est pas une erreur
-          if (!(e instanceof DOMException && e.name === 'AbortError')) download(blob, file.name);
-        });
-      } else {
-        download(blob, file.name);
-        toast(t('Image downloaded'));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { share, busy } = useShareMonth(r);
+  // tous les mois où il s'est passé quelque chose, et celui qu'on regarde
+  const strip = [...new Set([...months, key])].sort();
+  const row = useRef<HTMLElement>(null);
+  useEffect(() => { row.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [key]);
+  const said = r.muscles.map((m) => `${muscleLabel(m.muscle)}, ${m.sets} ${t('sets')}`).join('. ');
 
   return (
     <div className="screen">
       <header className="top">
         <div className="topbar">
           <BackButton to={href('history')} />
+          {r.sessions > 0 && <button type="button" className="icon-btn" disabled={busy} aria-label={t('Share this month')} onClick={() => void share()}><Icon name="share" /></button>}
         </div>
-        <div className="row between">
-          <h1 className="page-title">{monthName(key)}</h1>
-          <span className="row" style={{ gap: 8 }}>
-            {key > first && <a className="icon-btn" href={href('month', shiftMonth(key, -1))} aria-label={t('Previous month')}><Icon name="back" /></a>}
-            {key < now && <a className="icon-btn" href={href('month', shiftMonth(key, 1))} aria-label={t('Next month')}><Icon name="chevron" /></a>}
-          </span>
-        </div>
+        <h1 className="page-title">{monthName(key)}</h1>
+        <nav className="chips scroll months" aria-label={t('Months')} ref={row}>
+          {strip.map((m) => <a key={m} className={`chip${m === key ? ' on' : ''}`} href={href('month', m)} aria-current={m === key ? 'page' : undefined} aria-label={monthName(m)} onClick={(e) => { e.preventDefault(); swap('month', m); }}>{monthShort(m)}</a>)}
+        </nav>
         <div className="stat3" style={{ textAlign: 'left' }} aria-label={t('Totals')} role="group">
           <div><b>{r.sessions}</b><span>{r.sessions === 1 ? t('workout') : t('workouts')}{r.vsPrevious && ` (${signed(r.vsPrevious.sessions)})`}</span></div>
           <div><b>{r.sets}</b><span>{t('sets')}</span></div>
@@ -64,7 +48,8 @@ export function Month({ month }: { month: string | undefined }) {
         <Empty>{t('No workout this month.')}</Empty>
       ) : (
         <>
-          <button type="button" className="btn primary big" disabled={busy} onClick={() => void share()}><Icon name="share" size={20} /> {t('Share this month')}</button>
+          {r.muscles.length > 0 && <section className="month-body" aria-label={t('Muscles')}><FlatBody heat={muscleHeat(r.muscles, daysIn(key, today))} label={said} /></section>}
+          <a className="btn primary big" href={href('month', key, 'story')}><Icon name="play" size={18} /> {t('Play this month')}</a>
           {r.progress.length > 0 && (
             <section className="card stack" aria-label={t('Progress')}>
               <h2 className="sep-title">{t('Heavier than ever')}</h2>

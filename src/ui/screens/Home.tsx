@@ -165,7 +165,7 @@ export function Home() {
             <div className="hero-links">
               {active && <button type="button" onClick={() => setSheet('cancel')}>{t('Cancel workout')}</button>}
               {list && list.slots.length > 1 && <button type="button" onClick={() => setSheet('short')}>{t('Short workout')}</button>}
-              {list && data.playlists.length > 1 && <button type="button" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>}
+              {list && <button type="button" onClick={() => setSheet('start')}>{t('Choose another workout')}</button>}
             </div>
           )}
         </section>
@@ -188,9 +188,9 @@ export function Home() {
         </a>
       )}
       {review && (
-        <a className="card row between" href={href('month', lastMonth)} style={{ textDecoration: 'none', color: 'inherit' }}>
+        <a className="card row between" href={href('month', lastMonth, 'story')} style={{ textDecoration: 'none', color: 'inherit' }}>
           <span><span className="eyebrow">{t('Month in review')}</span><br /><b>{monthName(lastMonth)}</b></span>
-          <Icon name="chevron" />
+          <Icon name="play" />
         </a>
       )}
 
@@ -208,6 +208,7 @@ export function Home() {
       {sheet === 'start' && (
         <Sheet title={t('Start a workout')} onClose={() => setSheet(null)}>
           <div className="stack">
+            <a className="opt" href={href('muscles')}><Icon name="body" size={18} /> {t('Pick my muscles')}</a>
             {data.playlists.map((p) => (
               <button key={p.id} type="button" className="opt" onClick={() => { setSheet(null); void start(p.id); }}>
                 {p.color ? <Plate color={p.color} /> : <Icon name="play" size={16} />} {p.name} <span className="muted small" style={{ marginLeft: 'auto' }}>{p.slots.length} {t('exercises')}</span>

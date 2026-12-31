@@ -104,7 +104,7 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
 test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await importNotebooks(page);
-  const screens = ['', 'playlists', 'exercises', 'exercises/lib-bench-press', 'history', 'month', 'week', 'year', 'runs', 'home', 'outfit', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend/casse', 'profile', 'profile/edit'];
+  const screens = ['', 'playlists', 'exercises', 'exercises/lib-bench-press', 'history', 'month', 'muscles', 'week', 'year', 'runs', 'home', 'outfit', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend/casse', 'profile', 'profile/edit'];
   for (const s of screens) {
     await page.goto(`/#/${s}`);
     await expect(page.locator('.screen, .session').first()).toBeVisible();

@@ -252,18 +252,104 @@ describe('poids du corps', () => {
 
 describe('bilan du mois', () => {
   it('totaux, muscles, muscles oubliés et navigation', async () => {
-    mount(await setup(3), '#/month/2026-03');
+    const repo = await setup(3);
+    await repo.saveSession({ ...mkSession('ses-feb', '2026-02-10', [BENCH], { playlistId: 'pl-1', startedAt: '2026-02-10T10:00:00.000Z', endedAt: '2026-02-10T11:00:00.000Z' }) });
+    mount(repo, '#/month/2026-03');
     expect(await screen.findByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Totals' })).toHaveTextContent('3workouts6sets2.7 tvolume');
+    expect(screen.getByRole('group', { name: 'Totals' })).toHaveTextContent('3workouts (+2)6sets2.7 tvolume (+176%)');
     expect(screen.getByRole('region', { name: 'Not trained this month' })).toHaveTextContent(/upper back|lats/i);
-    expect(screen.queryByRole('link', { name: 'Previous month' })).toBeNull();
-    await user.click(screen.getByRole('link', { name: 'Next month' }));
-    expect(await screen.findByRole('heading', { name: 'April 2026' })).toBeInTheDocument();
-    expect(screen.getByText(/no workout this month/i)).toBeInTheDocument();
+    // les mois où il s'est passé quelque chose, et eux seuls
+    const months = screen.getByRole('navigation', { name: 'Months' });
+    expect(within(months).getAllByRole('link').map((a) => a.textContent)).toEqual(['Feb', 'Mar']);
+    expect(within(months).getByRole('link', { name: 'March 2026' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('img', { name: /Chest, 6 sets/ })).toBeInTheDocument();
+    await user.click(within(months).getByRole('link', { name: 'February 2026' }));
+    expect(await screen.findByRole('heading', { name: 'February 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Totals' })).toHaveTextContent('1workout2sets');
+  });
+  it('mois sans rien : pas d’histoire à regarder ni d’image à partager', async () => {
+    mount(await setup(1), '#/month/2026-04');
+    expect(await screen.findByText(/no workout this month/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Play this month' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share this month' })).toBeNull();
   });
   it('adresse bricolée : retombe sur le dernier mois actif', async () => {
     mount(await setup(1), '#/month/%3Cscript%3E');
     expect(await screen.findByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
+  });
+});
+
+describe('mois en story', () => {
+  it('avance, revient, se ferme sur le mois', async () => {
+    mount(await setup(3), '#/month/2026-03');
+    await user.click(await screen.findByRole('link', { name: 'Play this month' }));
+    const story = await screen.findByRole('region', { name: 'March 2026 in review' });
+    expect(story).toHaveTextContent(/workouts in March/);
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(story).toHaveTextContent(/setsMostly chest/);
+    await user.keyboard('{ArrowLeft}');
+    expect(story).toHaveTextContent(/workouts in March/);
+    for (let i = 0; i < 12 && screen.queryByRole('button', { name: 'Next page' }); i++) await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(story).toHaveTextContent('3 workouts6 sets2.7 tonnes');
+    expect(within(story).getByRole('button', { name: 'Share this month' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    expect(story).toHaveTextContent(/workouts in March/);
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
+  });
+  it.each(['#/month/2026-07/story', '#/month/%3Cscript%3E/story'])('%s : rien à raconter, retour à la page du mois', async (hash) => {
+    mount(await setup(1), hash);
+    await waitFor(() => expect(window.location.hash).not.toMatch(/story/));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/2026/);
+  });
+});
+
+describe('choisir ses muscles', () => {
+  const zone = (name: string) => screen.findByRole('button', { name });
+  it('deux muscles : les exos connus, une séance sans playlist', async () => {
+    const repo = await setup(2);
+    mount(repo, '#/muscles');
+    expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+    await user.click(await zone('Chest'));
+    await user.click(await zone('Back'));
+    expect(await screen.findByRole('heading', { name: 'Back / Chest' })).toBeInTheDocument();
+    expect(await zone('Chest')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Bench press' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Seated row' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Seated row' }));
+    expect(screen.queryByRole('link', { name: 'Seated row' })).toBeNull();
+    const before = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));
+    await user.click(screen.getByRole('button', { name: 'Another exercise instead of Bench press' }));
+    const after = screen.getAllByRole('link').map((a) => a.getAttribute('aria-label'));
+    expect(after).toHaveLength(before.length);
+    expect(after).not.toContain('Bench press');
+    await user.click(screen.getByRole('button', { name: /^Start/ }));
+    await waitFor(async () => {
+      const s = (await repo.listSessions()).find((x) => x.startedAt && !x.endedAt);
+      expect(s).toMatchObject({ playlistId: null, title: 'Back / Chest' });
+      expect(s!.exercises).toHaveLength(after.filter(Boolean).length - 1); // sans le bouton de retour
+    });
+    expect((await repo.listPlaylists()).map((p) => p.id)).toEqual(['pl-1']);
+  });
+  it('gardée en playlist, puis plus aucun muscle : la liste se vide', async () => {
+    const repo = await setup(1);
+    mount(repo, '#/muscles');
+    await user.click(await zone('Triceps'));
+    await user.click(screen.getByRole('button', { name: 'Save as playlist' }));
+    await waitFor(async () => expect((await repo.listPlaylists()).map((p) => p.name).sort()).toEqual(['Push', 'Triceps']));
+    cleanup();
+    mount(repo, '#/muscles');
+    await user.click(await zone('Triceps'));
+    await user.click(await zone('Triceps'));
+    expect(screen.queryByRole('button', { name: /^Start/ })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Pick my muscles' })).toBeInTheDocument();
+  });
+  it('accessible depuis « Choose another workout », même avec une seule playlist', async () => {
+    mount(await setup(1));
+    await user.click(await screen.findByRole('button', { name: 'Choose another workout' }));
+    await user.click(await screen.findByRole('link', { name: 'Pick my muscles' }));
+    expect(await screen.findByRole('heading', { name: 'Pick my muscles' })).toBeInTheDocument();
   });
 });
 

@@ -62,6 +62,7 @@ export function Playlists() {
   return (
     <div className="screen">
       <header className="top"><div className="topbar"><h1 className="page-title" style={{ textAlign: 'left' }}>{t('Playlists')}</h1><button type="button" className="btn primary sm" onClick={() => { setColor(null); setName(''); }}><Icon name="plus" size={16} /> {t('New|playlist')}</button></div></header>
+      <a className="btn big" href={href('muscles')}><Icon name="body" size={20} /> {t('Pick my muscles')}</a>
       {data.playlists.length === 0 && <Empty>{t('No playlist yet. Create one, or')} <a className="link" href={href('import')}>{t('import your notebooks')}</a>.</Empty>}
       <div className="lines">
         {data.playlists.map((p) => (
