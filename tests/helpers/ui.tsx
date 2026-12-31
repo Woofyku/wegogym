@@ -32,7 +32,7 @@ export function mount(repo: Repo, hash = '') {
 
 /** Tape reps et poids au clavier de la séance, sans valider. */
 export async function typeSet(user: UserEvent, reps: string, kg?: string): Promise<void> {
-  if (!screen.queryByRole('textbox', { name: 'Reps' })) await user.click(await screen.findByRole('spinbutton', { name: 'Reps' }));
+  if (!screen.queryByRole('textbox', { name: 'Reps' })) await user.click((await screen.findAllByRole('spinbutton', { name: /^Reps/ })).at(-1)!);
   const fill = async (name: string, text: string) => {
     const field = await screen.findByRole('textbox', { name });
     await user.clear(field);

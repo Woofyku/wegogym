@@ -1,7 +1,7 @@
 import { dec, t, tn, type Key } from '../../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setDefaultSetup } from '../../domain/exercise-editor';
-import { formatSetParts, setPrefix } from '../../domain/format';
+import { formatReps, formatSetParts, setPrefix } from '../../domain/format';
 import { liveRecord, sameAsLast, type LiveRecord } from '../../domain/live';
 import { substitutes } from '../../domain/machine-taken';
 import { HOME_GYM, dialOf, gymById, gymOf, hasAddOns, loadOf, sameEverywhere, usedWeights, viewFrom, type Gym } from '../../domain/gyms';
@@ -470,7 +470,6 @@ function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete
   const r = parseRepsInput(reps);
   const w = parseWeightInput(weight);
   const kg = w ?? null;
-  const count = r?.reps ?? 0;
   const text = [reps, kg !== null && kg > 0 ? dec(kg) : ''].filter(Boolean).join(' × ');
   const submit = (): void => {
     if (r === null) return toast(t('Reps: a number such as 12 or 8-10.'), true);
@@ -491,7 +490,7 @@ function SetEditor({ ex, set, name, start, used, addOns, watch, onSave, onDelete
           <Keypad reps={reps} weight={weight} field={typing} onReps={setReps} onWeight={setWeight} onField={setTyping} onDone={submit} />
         ) : (
           <>
-            <RepsWheel value={count} label={reps === '' ? '–' : reps} onChange={(n) => setReps(String(n))} onType={type('reps')} />
+            <RepsWheel value={r ?? { reps: null, repsMax: null, approx: false }} onChange={(v) => setReps(formatReps(v.reps, v.repsMax, v.approx))} onType={type('reps')} />
             {dial === 'stack' ? (
               <StackWheel addOns={addOns} steps={steps!} value={kg} goal={goal} onChange={pickKg} onType={type('weight')} />
             ) : dial === 'rack' ? (

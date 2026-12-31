@@ -5,6 +5,7 @@ import { BARS, PLATES, plateLoad } from '../domain/plates';
 import { ADD_ON, ADD_ONS_MAX, nearestStep, splitStack, stackKg } from '../domain/weights';
 import { Sheet } from './components';
 import { Icon } from './icons';
+import { MAX_REPS, repsMode, toRepsMode, turnReps, type Reps } from './lib/inputs';
 
 /** Un cran de roulette, en pixels sous le doigt. */
 const NOTCH = 40;
@@ -35,7 +36,10 @@ function useDrag(index: number, count: number, onIndex: (i: number) => void, axi
         if (!d || d.id !== e.pointerId) return;
         const dy = d.y - e[axis];
         if (!d.moved && Math.abs(dy) < 8) return;
-        if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+        if (!d.moved) {
+          d.from = d.at = index; // le doigt a pu prendre l'autre bout d'une fourchette en se posant
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
         d.moved = true;
         d.trail = [...d.trail.slice(-5), [e.timeStamp, e[axis]]];
         d.at = set(d.from + Math.round(dy / NOTCH));
@@ -67,19 +71,51 @@ const arrows = (index: number, count: number, onIndex: (i: number) => void) => (
   onIndex(Math.min(count - 1, Math.max(0, to)));
 };
 
-const MAX_REPS = 100;
+const MODES = { exact: 'Exact reps', about: 'About this many reps', range: 'Range of reps' } as const;
 
-/** Les reps : le nombre au milieu, ses voisins au-dessus et en dessous. Toucher le grand nombre ouvre le clavier. */
-export function RepsWheel({ value, label, onChange, onType }: { value: number; /** Texte à montrer à la place du nombre (« 8-10 »). */ label: string; onChange: (n: number) => void; onType: () => void }) {
-  const { shift, dragging, handlers } = useDrag(value, MAX_REPS + 1, onChange);
+/**
+ * Les reps : le nombre au milieu, ses voisins au-dessus et en dessous, et trois touches pour « 10 », « ~10 » ou « 10–12 ».
+ * Dans une fourchette, la roue tourne le bout souligné ; toucher l'autre bout le prend. Toucher le nombre ouvre le clavier.
+ */
+export function RepsWheel({ value: r, onChange, onType }: { value: Reps; onChange: (r: Reps) => void; onType: () => void }) {
+  const [end, setEnd] = useState<'from' | 'to'>('to');
+  const taken = useRef(true); // le doigt s'est-il posé sur le bout déjà pris ?
+  const mode = repsMode(r);
+  const range = mode === 'range';
+  const value = (range && end === 'to' ? r.repsMax : r.reps) ?? 0;
+  const turn = (n: number): void => onChange(turnReps(r, end, n));
+  const { shift, dragging, handlers } = useDrag(value, MAX_REPS + 1, turn);
+  const spin = (n: number | null, name: string, side: 'from' | 'to') => {
+    const cur = !range || side === end;
+    return (
+      <b role="spinbutton" tabIndex={0} className={range && cur ? 'cur' : undefined} aria-label={name} aria-valuenow={n ?? 0} aria-valuemin={0} aria-valuemax={MAX_REPS} aria-valuetext={`${mode === 'about' ? '~' : ''}${n ?? '–'}`}
+        onPointerDown={() => { taken.current = cur; setEnd(side); }}
+        onFocus={() => setEnd(side)}
+        onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(n ?? 0, MAX_REPS + 1, (v) => onChange(turnReps(r, side, v)))(e))}
+        onClick={() => { if (taken.current) onType(); taken.current = true; }}
+      >{n ?? '–'}</b>
+    );
+  };
+  const digits = `${r.reps ?? '–'}${r.repsMax ?? ''}`.length;
   return (
-    <div className={`wheel reps-wheel${dragging ? ' held' : ''}`} {...handlers}>
-      <div className="reel" style={{ transform: `translateY(${-shift}px)` }}>
-        <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => onChange(Math.max(0, value - 1))}>{value > 0 ? value - 1 : ''}</button>
-        <div className="big" role="spinbutton" tabIndex={0} aria-label={t('Reps')} aria-valuenow={value} aria-valuemin={0} aria-valuemax={MAX_REPS} aria-valuetext={label} onKeyDown={(e) => (e.key === 'Enter' ? onType() : arrows(value, MAX_REPS + 1, onChange)(e))} onClick={onType}>
-          <b className={label.length > 4 ? 'longer' : label.length > 2 ? 'long' : ''}>{label}</b><small>{t('reps')}</small>
+    <div className="reps-side">
+      <div className={`wheel reps-wheel ${mode}${range ? ` ${end}` : ''}${digits > (range ? 4 : 2) ? ' long' : ''}${dragging ? ' held' : ''}`} {...handlers}>
+        <div className="reel" style={{ transform: `translateY(${-shift}px)` }}>
+          <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => turn(value - 1)}>{value > 0 ? value - 1 : ''}</button>
+          <div className="big">
+            {r.approx && <span aria-hidden="true">~</span>}
+            {spin(r.reps, range ? t('Reps, from') : t('Reps'), range ? 'from' : 'to')}
+            {range && <><span aria-hidden="true">–</span>{spin(r.repsMax, t('Reps, to'), 'to')}</>}
+          </div>
+          <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => turn(value + 1)}>{value < MAX_REPS ? value + 1 : ''}</button>
         </div>
-        <button type="button" className="beside" tabIndex={-1} aria-hidden="true" onClick={() => onChange(Math.min(MAX_REPS, value + 1))}>{value < MAX_REPS ? value + 1 : ''}</button>
+      </div>
+      <div className="reps-mode" role="group" aria-label={t('How to count reps')}>
+        {(['exact', 'about', 'range'] as const).map((m) => (
+          <button key={m} type="button" aria-label={t(MODES[m])} aria-pressed={mode === m} onClick={() => { click(); setEnd('to'); onChange(toRepsMode(r, m)); }}>
+            <span>{m === 'exact' ? r.reps ?? 10 : m === 'about' ? '~' : '–'}</span>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -262,10 +298,10 @@ export function Keypad({ reps, weight, field, onReps, onWeight, onField, onDone 
   const set = field === 'reps' ? onReps : onWeight;
   const point = field === 'reps' ? '-' : ',';
   const press = (k: string): void => {
-    const base = fresh.current ? '' : value;
+    const base = !fresh.current ? value : value.startsWith('~') ? '~' : ''; // « environ » reste, le nombre se retape
     fresh.current = false;
     const next = k === 'erase' ? value.slice(0, -1) : base + k;
-    if (next.length <= 6 && !(k === point && (base === '' || base.includes(point)))) set(next);
+    if (next.length <= 6 && !(k === point && (!/\d$/.test(base) || base.includes(point)))) set(next);
   };
   const box = (name: 'reps' | 'weight', text: string, on: (s: string) => void, label: string, unit: string, ref: RefObject<HTMLInputElement | null>) => (
     <label className={`key-field${field === name ? ' on' : ''}`}>

@@ -49,7 +49,7 @@ export async function noViolation(page: Page, where: string) {
 
 /** Tape reps et poids de la série en cours, dans la langue de l'appli. */
 export async function typeSet(page: Page, reps: string, kg?: string, kgLabel = 'Weight in kilograms') {
-  if ((await page.getByRole('textbox', { name: 'Reps', exact: true }).count()) === 0) await page.getByRole('spinbutton', { name: 'Reps', exact: true }).click();
+  if ((await page.getByRole('textbox', { name: 'Reps', exact: true }).count()) === 0) await page.getByRole('spinbutton', { name: /^Reps/ }).last().click();
   await page.getByRole('textbox', { name: 'Reps', exact: true }).fill(reps);
   if (kg !== undefined) await page.getByRole('textbox', { name: kgLabel, exact: true }).fill(kg);
 }

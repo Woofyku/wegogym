@@ -76,6 +76,40 @@ describe('revenir en arrière sans valider', () => {
   });
 });
 
+describe('reps : exactes, environ, fourchette', () => {
+  const spin = (name: string) => screen.getByRole('spinbutton', { name });
+  it('« ~ » puis « – » : ce qui est montré est ce qui est noté', async () => {
+    const { user, get, click } = await setup();
+    expect(screen.getByRole('button', { name: 'Exact reps' })).toHaveAttribute('aria-pressed', 'true');
+    await click('About this many reps');
+    await click('Log ~10 × 50');
+    await waitFor(async () => expect((await get()).exercises[0]!.sets[0]).toMatchObject({ reps: 10, repsMax: null, approx: true }));
+    await screen.findByRole('button', { name: 'Log 8 × 50' });
+    await click('Range of reps');
+    spin('Reps, to').focus();
+    await user.keyboard('{ArrowUp}');
+    spin('Reps, from').focus();
+    await user.keyboard('{ArrowDown}');
+    await click('Log 7-11 × 50');
+    await waitFor(async () => expect((await get()).exercises[0]!.sets[1]).toMatchObject({ reps: 7, repsMax: 11, approx: false }));
+    expect(chips()).toEqual(['Set 1: ~10 × 50', 'Set 2: 7-11 × 50']);
+  });
+  it('toucher l’autre bout le prend ; toucher le bout souligné ouvre le clavier, qui garde le « ~ »', async () => {
+    const { user, click } = await setup();
+    await click('Range of reps');
+    await user.click(spin('Reps, from'));
+    expect(spin('Reps, from')).toHaveClass('cur');
+    expect(screen.queryByRole('textbox', { name: 'Reps' })).toBeNull();
+    await user.click(spin('Reps, from'));
+    expect(await screen.findByRole('textbox', { name: 'Reps' })).toHaveValue('10-12');
+    await click(BACK);
+    await click('About this many reps');
+    await user.click(spin('Reps'));
+    await click('9');
+    expect(await screen.findByRole('button', { name: 'Log ~9 × 50' })).toBeInTheDocument();
+  });
+});
+
 describe('un bras à la fois', () => {
   it('l’exo d’un seul bras de la bibliothèque prend la place, et on revient aux deux', async () => {
     const { get, click } = await setup();
