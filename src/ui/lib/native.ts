@@ -11,8 +11,8 @@ const COLORS = { bg: '--bg', card: '--card', ink: '--ink', soft: '--soft', line:
 let port: MessagePort | null = null;
 let last: string | null = null;
 
-/** Chrome donne cette origine aux messages d'une appli dont le lien avec le site est vérifié. Aucune page web ne peut la prendre. */
-const fromApp = (origin: string): boolean => origin.startsWith('android-app://') && origin.endsWith(`/${ANDROID_APP}`);
+/** Chrome donne cette origine aux messages d'une appli dont le lien avec ce site est vérifié : aucune page web ne peut la prendre. Les Chrome récents n'y mettent plus le nom de l'appli. */
+const fromApp = (origin: string): boolean => [`android-app://${location.host}`, `android-app://${location.host}/${ANDROID_APP}`].includes(origin);
 
 const send = () => { if (last) port?.postMessage(last); };
 

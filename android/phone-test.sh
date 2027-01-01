@@ -60,6 +60,8 @@ timeout 60 adb shell am start -W -n "$APP/.MainActivity"
 see "Start a workout|This week"
 if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
 shot accueil
+echo "ce que Chrome ajoute autour de la page :"; screen | tr '>' '\n' | grep 'com.android.chrome:id' | grep -oE '(text|content-desc)="[^"]+"|resource-id="[^"]+"' | sort | uniq -c | head -20
+adb shell dumpsys notification --noredact | grep -E "pkg=com.android.chrome|android.(title|text)=" | head -8 || true
 # ce que la page reçoit : lu par les outils de développement de Chrome, sur une deuxième ouverture
 adb forward tcp:9222 localabstract:chrome_devtools_remote
 page() { node android/page.mjs "$@" || true; }
