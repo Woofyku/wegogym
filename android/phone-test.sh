@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SITE=https://gym.woofyku.wf
 APP=wf.woofyku.wegogym
+trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
 IMAGE="system-images;android-36;google_apis;x86_64"
 TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 
@@ -14,14 +15,22 @@ for i in $(seq 1 50); do
   sleep 30
 done
 
-(yes || true) | "$TOOLS/sdkmanager" --licenses >/dev/null || true
+export ANDROID_AVD_HOME="$PWD/avd" # le même dossier pour l'outil qui crée le téléphone et celui qui le lance
+mkdir -p "$ANDROID_AVD_HOME"
+(yes 2>/dev/null || true) | "$TOOLS/sdkmanager" --licenses >/dev/null || true
 "$TOOLS/sdkmanager" --install "$IMAGE" emulator platform-tools | grep -v '%' || true
 echo no | "$TOOLS/avdmanager" create avd -f -n phone -k "$IMAGE" -d pixel_6
 PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
-adb wait-for-device
-timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-adb root >/dev/null; sleep 3; adb wait-for-device
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -accel on > emulator.log 2>&1 &
+phone=$!
+for i in $(seq 1 100); do
+  kill -0 "$phone" 2>/dev/null || { echo "le téléphone simulé s'est arrêté"; tail -40 emulator.log; exit 1; }
+  [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+  [ "$i" = 100 ] && { echo "le téléphone simulé ne démarre pas"; tail -40 emulator.log; exit 1; }
+  sleep 3
+done
+echo "démarré"
+timeout 30 adb root; sleep 3; timeout 60 adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
@@ -32,15 +41,15 @@ shot() { # petite image dans le journal : base64 -d > x.png
   convert "$1.png" -resize 360x "$1-s.jpg"
   echo "IMAGE $1 $(base64 -w0 "$1-s.jpg")"
 }
-screen() { adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
+screen() { timeout 20 adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
 see() { # attend un texte à l'écran
   for _ in $(seq 1 30); do screen | grep -qiE "$1" && return 0; sleep 2; done
   echo "jamais vu : $1"; screen | grep -oE 'text="[^"]+"' | head -40; shot echec; adb logcat -d | grep -iE "cr_Origin|cr_PostMessage|$APP|TWA|AndroidRuntime" | tail -60; exit 1
 }
 state() { adb shell cat "/data/data/$APP/shared_prefs/widgets.xml" 2>/dev/null || true; }
 
-adb install -r public/wegogym.apk
-adb shell am start -W -n "$APP/.MainActivity"
+timeout 120 adb install -r public/wegogym.apk
+timeout 60 adb shell am start -W -n "$APP/.MainActivity"
 see "Next workout|Prochaine"
 if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
 shot accueil
@@ -48,7 +57,7 @@ for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
 state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb logcat -d | grep -iE "cr_|$APP" | tail -80; exit 1; }
 state | sed 's/&quot;/"/g'
 
-adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
+timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
 see "Breakfast|Petit"
 shot repas
 [ "$(adb shell dumpsys appwidget | grep -oE "$APP/\.(Next|Food|Week)Widget" | sort -u | wc -l)" = 3 ]
