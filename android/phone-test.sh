@@ -63,9 +63,13 @@ shot accueil
 # ce que la page reçoit : lu par les outils de développement de Chrome, sur une deuxième ouverture
 adb forward tcp:9222 localabstract:chrome_devtools_remote
 page() { node android/page.mjs "$1" || true; }
-page 'window.seen=[];addEventListener("message",e=>seen.push([e.origin,String(e.data).slice(0,80),e.ports.length]));[location.href,document.referrer,navigator.userAgent].join(" ")'
+page '[location.href,document.referrer,navigator.userAgent].join(" ")'
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
-state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"; sleep 12; page 'JSON.stringify([location.href, window.seen])'; logs; exit 1; }
+state | grep -q 'food' || {
+  echo "les widgets n'ont rien reçu"
+  page 'JSON.stringify(window.seen)' 'window.seen=[];addEventListener("message",e=>seen.push([e.origin,String(e.data).slice(0,80),e.ports.length,String(e.source)]),true)'
+  state; logs; exit 1
+}
 state | sed 's/&quot;/"/g'
 sleep 10
 asked=$(adb logcat -d | grep -c 'WeGoGym.*channel asked')
