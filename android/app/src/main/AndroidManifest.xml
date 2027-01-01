@@ -51,6 +51,11 @@
       </intent-filter>
     </activity>
 
+    <!-- La bibliothèque l'active à chaque lancement : sans cette déclaration, l'appli se ferme aussitôt -->
+    <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+      <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://gym.woofyku.wf/" />
+    </activity>
+
     <!-- Chrome s'y accroche tant que l'appli est ouverte : c'est ce qui garde le lien avec les widgets -->
     <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" tools:ignore="ExportedService" />
 

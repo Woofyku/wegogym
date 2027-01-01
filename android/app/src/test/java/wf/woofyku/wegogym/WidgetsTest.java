@@ -6,6 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -14,6 +15,10 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.TextView;
+
+import androidx.browser.customtabs.PostMessageService;
+
+import com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -143,6 +148,13 @@ public class WidgetsTest {
     Intent i = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
     assertEquals("https://gym.woofyku.wf/#/start", i.getDataString());
     assertEquals(MainActivity.class.getName(), i.getComponent().getClassName());
+  }
+
+  @Test
+  public void whatTheLibraryNeedsIsDeclared() throws Exception {
+    // un oubli ici ferme l'appli dès son ouverture
+    context.getPackageManager().getActivityInfo(new ComponentName(context, ManageDataLauncherActivity.class), 0);
+    context.getPackageManager().getServiceInfo(new ComponentName(context, PostMessageService.class), 0);
   }
 
   @Test

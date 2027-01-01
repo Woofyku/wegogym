@@ -42,7 +42,7 @@ shot() { # petite image dans le journal : base64 -d > x.png
 }
 logs() { # le journal du téléphone, réduit à l'appli et à Chrome
   adb logcat -d -b crash | tail -60
-  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -v "GoogleApi" | tail -150 | cut -c1-400
+  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -vE "GoogleApi|WifiLast|ImsRes|Wallpaper|AWNetwork|Variations|SystemServerTiming|freez" | tail -150 | cut -c1-400
   adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head
 }
 screen() { timeout 20 adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
