@@ -32,6 +32,7 @@ done
 echo "démarré"
 timeout 30 adb root; sleep 3; timeout 60 adb wait-for-device
 adb shell settings put global window_animation_scale 0
+adb shell settings put secure immersive_mode_confirmations confirmed # le message d'Android au premier plein écran
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell dumpsys package com.android.chrome | grep -m1 versionName
@@ -42,7 +43,7 @@ shot() { # petite image dans le journal : base64 -d > x.png
 }
 logs() { # le journal du téléphone, réduit à l'appli et à Chrome
   adb logcat -d -b crash | tail -60
-  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -vE "GoogleApi|WifiLast|ImsRes|Wallpaper|AWNetwork|Variations|SystemServerTiming|freez" | tail -150 | cut -c1-400
+  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -vE "GoogleApi|WifiLast|ImsRes|Wallpaper|AWNetwork|Variations|SystemServerTiming|freez|cr_media|SandboxedProcess|WebView|cr_LibraryLoader|cr_Caching" | tail -150 | cut -c1-400
   adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head
 }
 screen() { timeout 20 adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
@@ -54,7 +55,7 @@ state() { adb shell cat "/data/data/$APP/shared_prefs/widgets.xml" 2>/dev/null |
 
 timeout 120 adb install -r public/wegogym.apk
 timeout 60 adb shell am start -W -n "$APP/.MainActivity"
-see "Next workout|Prochaine"
+see "Start a workout|This week"
 if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
 shot accueil
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
