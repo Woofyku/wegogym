@@ -62,7 +62,7 @@ if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse 
 shot accueil
 # ce que la page reçoit : lu par les outils de développement de Chrome, sur une deuxième ouverture
 adb forward tcp:9222 localabstract:chrome_devtools_remote
-page() { node android/page.mjs "$1" || true; }
+page() { node android/page.mjs "$@" || true; }
 page '[location.href,document.referrer,navigator.userAgent].join(" ")'
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
 state | grep -q 'food' || {
