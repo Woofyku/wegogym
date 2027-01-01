@@ -16,7 +16,7 @@ Documentation : [`docs/SPEC.md`](docs/SPEC.md) (spécification), [`docs/TESTING.
 
 Modèles 3D : [TalktoFit 3D exercises](https://github.com/cihataykas/talktofit-3d-exercises), © 2026 Mustafa Cihat Aykaş, licence MIT ([notice](public/models/LICENSE.txt)). Machines des exos ajoutés ensuite : [gym3d](https://github.com/devteamdrew/gym3d), © 2026 devteamdrew, licence MIT ([notice](public/models/gym3d-LICENSE.txt)). Descriptions : free-exercise-db (domaine public). Police : [Instrument Sans](https://github.com/Instrument/instrument-sans), licence OFL.
 
-Repas : l'analyse des photos est coupée tant qu'on n'a pas mis sa propre clé Claude dans les réglages (elle reste sur le téléphone, hors sauvegarde). Scan des produits : données [Open Food Facts](https://world.openfoodfacts.org/) (ODbL, photos CC BY-SA). Lecture des codes-barres : [ZXing](https://github.com/zxing-js/library), Apache 2.0.
+Repas : l'analyse des photos est coupée tant qu'on n'a pas mis sa propre clé Claude dans les réglages (elle reste sur le téléphone, hors sauvegarde). Scan des produits : données [Open Food Facts](https://world.openfoodfacts.org/) (ODbL, photos CC BY-SA). Table d'aliments : food nutrition data from [TempoLife](https://tempolife.app), CC BY 4.0 (valeurs USDA, domaine public), choix, noms et portions adaptés. Lecture des codes-barres : [ZXing](https://github.com/zxing-js/library), Apache 2.0.
 
 Google Drive : sauvegarde facultative, directement du téléphone vers un dossier privé du Drive de l'utilisateur, sans serveur. L'appli ne voit rien d'autre dans le Drive. Déconnecter l'appli depuis le compte Google efface ce dossier.
 

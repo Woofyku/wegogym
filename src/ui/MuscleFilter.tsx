@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import { searchExercises } from '../domain/exercise-search';
 import { muscleLabel } from '../domain/format';
+import { Icon } from './icons';
 import { compareSessions, MUSCLE_GROUP_LABEL, MUSCLE_GROUPS, type MuscleGroup } from '../domain/stats';
 import type { Exercise, Muscle } from '../domain/types';
 import { useKept } from './router';
@@ -16,7 +17,10 @@ export function useExerciseSearch(all: readonly Exercise[], near?: Muscle | null
   const [q, setText] = useKept(keep && `${keep}-q`, '');
   const [group, setGroup] = useKept<MuscleGroup | null>(keep && `${keep}-group`, () => groupOf(near));
   const [muscle, setMuscle] = useKept<Muscle | null>(keep && `${keep}-muscle`, null);
+  const [starred, setStarred] = useKept(keep && `${keep}-star`, false);
   const [chosen, setChosen] = useState(false);
+  const stars = useMemo(() => all.filter((e) => e.favorite).length, [all]);
+  const only = starred && stars > 0;
   // les exos déjà faits d'abord, du plus récent au plus ancien ; les autres gardent l'ordre des noms
   const recent = useMemo(() => {
     const at = new Map<string, number>();
@@ -24,16 +28,17 @@ export function useExerciseSearch(all: readonly Exercise[], near?: Muscle | null
     return at;
   }, [local]);
   const list = useMemo(() => {
-    const kept = all.filter((e) => (muscle ? e.muscle === muscle : !group || groupOf(e.muscle) === group));
+    const kept = all.filter((e) => (!only || e.favorite) && (muscle ? e.muscle === muscle : !group || groupOf(e.muscle) === group));
     return q.trim() ? searchExercises(kept, q) : kept.sort((a, b) => (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0));
-  }, [all, q, group, muscle, recent]);
+  }, [all, q, group, muscle, only, recent]);
   const setQ = (text: string): void => {
     setText(text);
     if (!chosen && text.trim()) setGroup(null); // le nom tapé peut être celui d'un autre muscle
   };
   const pickGroup = (g: MuscleGroup | null): void => { setChosen(true); setGroup(g); setMuscle(null); };
   const pickMuscle = (m: Muscle | null): void => { setChosen(true); setMuscle(m); };
-  return { q, setQ, list, recent, filter: { all, group, muscle, pickGroup, pickMuscle } };
+  const pickStars = (): void => { setChosen(true); if (!only && !keep) setGroup(null); setStarred(!only); };
+  return { q, setQ, list, filter: { all, group, muscle, stars, only, pickGroup, pickMuscle, pickStars } };
 }
 
 /** Les dessins, dans l'ordre de la planche `body-parts.webp` (scripts/build-body-parts.py). */
@@ -48,8 +53,9 @@ function BodyPart({ part }: { part: Part }) {
 }
 
 /** Les groupes, et sous celui qu'on choisit, ses muscles. */
-export function MuscleFilter({ all, group, muscle, pickGroup, pickMuscle, pictures = false }: ReturnType<typeof useExerciseSearch>['filter'] & { /** Des silhouettes au lieu des noms. */ pictures?: boolean }) {
+export function MuscleFilter({ all, group, muscle, stars, only, pickGroup, pickMuscle, pickStars, pictures = false }: ReturnType<typeof useExerciseSearch>['filter'] & { /** Des silhouettes au lieu des noms. */ pictures?: boolean }) {
   const inside: readonly Muscle[] = group ? MUSCLE_GROUPS[group].filter((m) => all.some((e) => e.muscle === m)) : [];
+  const star = stars > 0 && <button type="button" className={`chip ${only ? 'on' : 'outline'}`} aria-pressed={only} onClick={pickStars}><Icon name={only ? 'starred' : 'star'} size={16} /> {t('Favourites')} · {stars}</button>;
   if (pictures) {
     const tile = (key: Part, name: string, on: boolean, pick: () => void) => (
       <button key={key} type="button" className="body-tile" aria-label={name} aria-pressed={on} onClick={pick}><BodyPart part={key} /></button>
@@ -65,6 +71,7 @@ export function MuscleFilter({ all, group, muscle, pickGroup, pickMuscle, pictur
             {inside.map((m) => tile(m, muscleLabel(m), muscle === m, () => pickMuscle(muscle === m ? null : m)))}
           </div>
         )}
+        {star && <div className="chips">{star}</div>}
       </>
     );
   }
@@ -72,6 +79,7 @@ export function MuscleFilter({ all, group, muscle, pickGroup, pickMuscle, pictur
     <>
       <div className="chips scroll" role="group" aria-label={t('Filter by muscle')}>
         <button type="button" className={`chip${group === null ? ' on' : ''}`} aria-pressed={group === null} onClick={() => pickGroup(null)}>{t('All')}</button>
+        {star}
         {GROUPS.map((g) => <button key={g} type="button" className={`chip${group === g ? ' on' : ''}`} aria-pressed={group === g} onClick={() => pickGroup(group === g ? null : g)}>{t(`${MUSCLE_GROUP_LABEL[g]}|muscle`)}</button>)}
       </div>
       {inside.length > 1 && (

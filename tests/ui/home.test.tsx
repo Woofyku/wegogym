@@ -148,7 +148,7 @@ describe('accueil à la main', () => {
     const view = mount(repo);
     await user.click(await screen.findByRole('link', { name: /edit my home screen/i }));
     await user.click(await screen.findByRole('checkbox', { name: 'Stuck exercises' }));
-    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Move Meals up' }));
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Move Meals up' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Move Meals up' })).toBeDisabled());
     view.unmount();
     mount(repo);
@@ -169,7 +169,7 @@ describe('accueil à la main', () => {
     const up = await screen.findByRole('button', { name: 'Move Meals up' });
     fireEvent.click(up);
     fireEvent.click(up);
-    await waitFor(() => expect(screen.getAllByRole('checkbox').map((x) => x.textContent).indexOf('Meals')).toBe(1));
+    await waitFor(() => expect(screen.getAllByRole('checkbox').map((x) => x.textContent).indexOf('Meals')).toBe(2));
   });
   it('base occupée : le changement ne s’affiche qu’une fois enregistré, jamais avant', async () => {
     const repo = await setup(0);
@@ -179,9 +179,9 @@ describe('accueil à la main', () => {
     mount(repo, '#/home');
     await user.click(await screen.findByRole('button', { name: 'Move Meals up' }));
     const rows = () => screen.getAllByRole('checkbox').map((x) => x.textContent);
-    expect(rows().indexOf('Meals')).toBe(3);
+    expect(rows().indexOf('Meals')).toBe(4);
     write();
-    await waitFor(() => expect(rows().indexOf('Meals')).toBe(2));
+    await waitFor(() => expect(rows().indexOf('Meals')).toBe(3));
     expect(await repo.getSetting<{ order: string[] }>('home', { order: [] })).toMatchObject({ order: expect.arrayContaining(['meals']) });
   });
 });

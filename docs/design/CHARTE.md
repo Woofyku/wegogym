@@ -55,12 +55,12 @@ Règles :
 - **Une séance = un exo par écran** : la figure en gros plan, le nom, « Dernière », les séries en pastilles (faite = encre, en cours = accent, à venir = contour), puis reps et poids, et un seul bouton à l'encre qui dit ce qu'il note (« Valider 8 × 38 »).
 - **La salle** : un petit nom avec un repère, à droite de « Dernière » pendant la séance et au-dessus des exos d'une playlist. Jamais un bandeau, jamais sur l'accueil.
 - Note, réglage, remplacer : icônes au bord de la figure, sans texte.
-- **Accueil** : le haut en crème foncé : jour, nombre d'exos, nom de la séance, figure en mouvement, un bouton. Ni poids ni salle. En dessous, **chaque section a sa forme** : semaine en disques, badges en rang, repas en photos, course en barres, poids en courbe, dernière séance sur une carte noire avec sa figure.
+- **Accueil** : la date et les semaines d'affilée, puis le haut en crème foncé : nom de la séance, ses muscles à plat à gauche, la figure en mouvement à droite, un bouton. Ni poids ni salle. Une fois la séance faite, « Done for today » avec une coche sauge. En dessous, **chaque section a sa forme** : semaine en sept disques avec trois chiffres et un anneau, régularité en cases sur douze semaines, badges en rang, course en barres, poids en courbe, dernière séance sur une carte noire avec sa figure.
 - **Fiche d'exercice** : la figure, trois chiffres (meilleure série, 1RM estimé, objectif), le graphique, les séances. Le reste est dans des feuilles.
-- **Liste d'exercices** : figures sur deux colonnes, sans poids ni séries. Filtre par **muscle uniquement**.
+- **Liste d'exercices** : une ligne par exo (figure, nom, matériel et muscle, étoile), sans poids ni séries. Recherche toujours visible. Filtres : **muscle et favoris**.
 - Playlists : la couleur est un disque vu de face, à côté du nom ; un `OR` est une ligne grise sous l'exo, avec ses séries de référence (`6 × 38`) ; une ligne tenue se soulève et se déplace.
 - **Graphiques** : barres couleur sable, celle qu'on lit en accent, un nombre écrit dessus ; courbes à l'encre, dernier point en accent.
-- Repas : photos carrées arrondies sur deux colonnes, heure puis nom ; quatre cases à cocher en grands boutons.
+- Repas : un seul anneau par écran, pour les calories ; les nutriments en chiffres et barres fines, sans couleur à eux. Une ligne par aliment, calories à droite. Photos d'un repas ou d'un produit scanné, jamais d'image d'illustration.
 - Chiffres tabulaires ; zones tactiles ≥ 40 px ; feuilles basculantes (coins du haut arrondis, poignée) pour tout ce qui se règle.
 - Figures 3D : mannequin en plâtre, machines en gris chaud, muscles qui travaillent dans l'accent, **masque de cheval**, seule touche d'humour de l'appli. Immobiles si le téléphone réduit les animations.
 - **Badges** : un par groupe de muscles (pecs, dos, épaules, bras, jambes). Seul endroit où l'or, l'argent et les gemmes sont permis. Le disque et le socle sont en fonte noire. Le personnage est **posé sur un socle fixé au disque**, en volume, et tient dans l'anneau : rien ne le traverse, rien ne flotte (`scripts/badges/badge.py`).

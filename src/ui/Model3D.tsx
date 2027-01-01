@@ -188,12 +188,6 @@ export function Studio({ ex, labels = false, children }: { ex: Exercise; labels?
   );
 }
 
-/** Le zoom sans animation (liste des exos). */
-export function StudioStill({ ex }: { ex: Exercise }) {
-  const model = exerciseModel(ex);
-  return model ? <StudioPoster ex={ex} clip={model.clip} lost /> : <ExerciseImage ex={ex} className="poster" />;
-}
-
 /** L'image du zoom. Dans une autre tenue ou un autre accent, elle ne ressemblerait pas à la figure : on attend la 3D, ou la vignette habillée si elle ne vient pas. */
 function StudioPoster({ ex, clip, lost }: { ex: Exercise; clip: string; lost: boolean }) {
   const { outfit, palette } = useStore().data.settings;

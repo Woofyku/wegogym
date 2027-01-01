@@ -30,11 +30,11 @@ test.describe('sauvegarde envoyée, bilan, accueil à la main', () => {
     await page.goto('/#/home');
     const rows = page.locator('.home-row');
     await expect(rows.first()).toContainText('This week');
-    const from = (await rows.nth(3).boundingBox())!;
+    const from = (await rows.nth(4).boundingBox())!;
     const to = (await rows.nth(0).boundingBox())!;
     await page.mouse.move(from.x + 180, from.y + from.height / 2);
     await page.mouse.down();
-    await expect(rows.nth(3)).toHaveClass(/held/);
+    await expect(rows.nth(4)).toHaveClass(/held/);
     await page.mouse.move(from.x + 180, to.y + 4, { steps: 8 });
     await page.mouse.up();
     await expect(rows.first()).toContainText('Meals');
@@ -108,9 +108,9 @@ test.describe('figure de l’en-tête', () => {
     const check = async () => {
       const [figure, button] = [await box('.hero .figure'), await box('.hero .btn.primary')];
       expect(figure.y + figure.height).toBeLessThanOrEqual(button.y); // le bouton ne coupe pas les jambes
-      // toute la largeur, et assez haute : la caméra recule jusqu'à montrer la figure entière
-      expect(figure.width).toBe(page.viewportSize()!.width);
-      expect(figure.height).toBeGreaterThan(200);
+      // à côté des muscles de la séance, jusqu'au bord : la caméra recule jusqu'à montrer la figure entière
+      expect(figure.x + figure.width).toBe(page.viewportSize()!.width);
+      expect(Math.min(figure.width, figure.height)).toBeGreaterThan(190);
     };
     await check();
     expect(await moves(page)).toBe(true);
@@ -288,8 +288,8 @@ test('la salle se change dans la playlist, pas sur l’accueil ni dans les fiche
   const gym = page.getByRole('button', { name: /^Gym: / });
   await expect(gym).toHaveCount(0);
   await page.goto('/#/exercises');
-  await expect(page.locator('.tile').first()).toBeVisible();
-  await expect(page.locator('.tiles')).not.toContainText(/\d+ ?×/);
+  await expect(page.locator('.ex-list li').first()).toBeVisible();
+  await expect(page.locator('.ex-list')).not.toContainText(/\d+ ?×/);
   await page.goto('/#/exercises/lib-lat-pulldown');
   await expect(page.locator('.gym-here')).toHaveText('Basic-Fit');
   await expect(gym).toHaveCount(0);

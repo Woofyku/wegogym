@@ -1,12 +1,13 @@
-import { dec, t } from '../i18n';
+import { dec, t, tn } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { bodyStat } from '../domain/body';
 import { dayNumber } from '../domain/chart';
+import { consistency, weekStreak } from '../domain/consistency';
 import type { HomeSummary } from '../domain/insights';
 import { weeklyKm } from '../domain/runs';
 import { ExerciseImage } from './components';
 import { Icon, type IconName } from './icons';
-import { dayMonth, todayISO } from './lib/time';
+import { dayMonth, dayOfMonth, monthOnly, todayISO, weekdayInitials, weekdayName } from './lib/time';
 import { LiveModel } from './Model3D';
 import { PlateOf } from './PlaylistTag';
 import { RaceGoalRow } from './RaceGoal';
@@ -74,20 +75,55 @@ export function HomeBody() {
   );
 }
 
-export interface WeekDisc { key: string; name: string; day: string; /** Le jour du mois, écrit sur le disque. */ num: number; state: 'done' | 'today' | 'upcoming' | 'missed' }
+export interface WeekDay { date: string; state: 'done' | 'today' | 'upcoming' | 'missed' | 'free'; /** Ce qui est prévu ou fait ce jour-là. */ names: string }
 
-/** La semaine en disques vus de face : noir quand c'est fait, l'accent aujourd'hui, en pointillés ce qui vient. */
-export function WeekBar({ discs }: { discs: readonly WeekDisc[] }) {
+/** La semaine, un disque par jour : coché quand c'est fait, cerclé quand une séance est prévue. */
+export function WeekStrip({ days, today }: { days: readonly WeekDay[]; today: string }) {
+  const initials = weekdayInitials();
   return (
-    <ul className="week-bar">
-      {discs.map((d) => (
-        <li key={d.key} className={d.state}>
-          <i role="img" aria-label={t(`${d.state}|day`)}><span>{d.num}</span></i>
-          <b>{d.name}</b>
-          <span>{d.day}</span>
+    <ul className="week-strip">
+      {days.map((d, i) => (
+        <li key={d.date} className={`${d.state}${d.date === today ? ' now' : ''}`}>
+          <span aria-hidden="true">{initials[i]}</span>
+          <i role="img" aria-label={[weekdayName(d.date), d.state === 'free' ? t('Rest') : t(`${d.state}|day`), d.names].filter(Boolean).join(', ')}>{d.state === 'done' ? <Icon name="check" size={18} stroke={3} /> : dayOfMonth(d.date)}</i>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Régularité : douze semaines, une case par jour, plus vive quand la séance est plus longue. */
+export function HomeConsistency({ done, target }: { done: number; target: number | null }) {
+  const { data, history } = useStore();
+  const today = todayISO();
+  const { weeks, active } = useMemo(() => consistency(history, data.runs, today), [history, data.runs, today]);
+  const streak = useMemo(() => weekStreak(history, data.runs, today), [history, data.runs, today]);
+  const initials = weekdayInitials();
+  return (
+    <section className="home-week" aria-label={t('Consistency')}>
+      <h2 className="section-title"><span><a href={href('year')}>{t('Consistency')}<Icon name="chevron" size={16} /></a></span></h2>
+      <div className="card">
+        <div className="heat" role="img" aria-label={t('{0} active days in {1} weeks', active, weeks.length)}>
+          <span className="names">{initials.map((l, i) => <i key={i}>{l}</i>)}</span>
+          {weeks.map((w, i) => {
+            const first = w.days.find((d) => d.date.endsWith('-01'));
+            const month = first ?? (i === 0 ? w.days[0]! : null);
+            // le premier mois laisse la place au suivant s'il le touche
+            const crowded = i === 0 && !first && weeks.slice(1, 3).some((x) => x.days.some((d) => d.date.endsWith('-01')));
+            return (
+              <span key={w.start}>
+                {w.days.map((d) => <i key={d.date} className={`${d.level === null ? 'later' : `l${d.level}`}${d.date === today ? ' now' : ''}`} />)}
+                <small>{month && !crowded && monthOnly(month.date)}</small>
+              </span>
+            );
+          })}
+        </div>
+        <div className="row between heat-foot">
+          <span><Icon name="flame" size={18} />{tn(streak, '{0} week in a row', '{0} weeks in a row')}</span>
+          {target !== null && <span className="muted">{t('{0} of {1} this week', done, target)}</span>}
+        </div>
+      </div>
+    </section>
   );
 }
 

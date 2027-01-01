@@ -1,24 +1,19 @@
 import { lang, t } from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { findProduct, productPhoto } from '../data/openfoodfacts';
-import { mealImage } from '../domain/meals';
+import { myPick, productRef, type FoodPick } from '../domain/foods';
 import { cleanBarcode } from '../domain/product';
-import type { MealTag, Product } from '../domain/types';
 import { Sheet } from './components';
 import { Icon } from './icons';
 import { useStore } from './store';
 import { barcodeReader } from './lib/barcode';
 import { shrinkPhoto } from './lib/photo';
 
-export interface Scanned {
-  product: Product;
-  tags: MealTag[];
-  photo: Uint8Array | null;
-}
+export type Scanned = FoodPick & { photo?: Uint8Array | null };
 
-/** Vise un code-barres, ou tape le numéro ; `onLabel` : produit inconnu, on photographie l'étiquette. */
-export function ScanSheet({ onClose, onFound, onLabel }: { onClose: () => void; onFound: (s: Scanned) => void; onLabel: () => void }) {
-  const { data, repo } = useStore();
+/** Vise un code-barres, ou tape le numéro ; `onLabel` : produit inconnu, on photographie l'étiquette ; `onCreate` : on la recopie. */
+export function ScanSheet({ onClose, onFound, onLabel, onCreate }: { onClose: () => void; onFound: (s: Scanned) => void; onLabel?: () => void; onCreate: () => void }) {
+  const { data } = useStore();
   const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState<'wait' | 'on' | 'off'>('wait');
   const [number, setNumber] = useState('');
@@ -32,19 +27,16 @@ export function ScanSheet({ onClose, onFound, onLabel }: { onClose: () => void; 
   const search = async (code: string) => {
     setState('search');
     // déjà scanné : pas besoin de réseau
-    const known = data.meals.find((m) => m.product?.barcode === code);
-    if (known) {
-      const id = mealImage(known, data.meals);
-      const image = id ? await repo.getImage(id) : null;
-      if (live.current) onFound({ product: known.product!, tags: known.tags, photo: image?.data ?? null });
-      return;
-    }
+    const known = data.foods.find((f) => f.id === productRef(code));
+    if (known) return onFound(myPick(known, lang()));
     const r = await findProduct(code, lang());
     if (!live.current) return;
     if (!r.ok) return setState(r.why);
     const blob = r.found.imageUrl ? await productPhoto(r.found.imageUrl) : null;
     const photo = blob ? await shrinkPhoto(blob).catch(() => null) : null;
-    if (live.current) onFound({ product: r.found.product, tags: r.found.tags, photo });
+    const { product, tags, per100, serving } = r.found;
+    const kind = tags.includes('drink') ? ('drink' as const) : tags.includes('veg') ? ('veg' as const) : undefined;
+    if (live.current) onFound({ ref: productRef(code), name: product.name, brand: product.brand, grams: serving ?? 100, per100, ...(kind && { kind }), ...(product.nova === 4 && { processed: true }), favorite: false, imageId: null, product, photo });
   };
   const latest = useRef(search);
   latest.current = search;
@@ -105,7 +97,8 @@ export function ScanSheet({ onClose, onFound, onLabel }: { onClose: () => void; 
       {state === 'unknown' && (
         <>
           <p style={{ margin: 0 }} role="alert">{t('This product is not in Open Food Facts.')}</p>
-          <button type="button" className="btn primary big" onClick={onLabel}><Icon name="camera" size={20} /> {t('Photograph the label')}</button>
+          <button type="button" className="btn primary big" onClick={onCreate}><Icon name="pencil" size={18} /> {t('Create a food')}</button>
+          {onLabel && <button type="button" className="btn big" onClick={onLabel}><Icon name="camera" size={20} /> {t('Photograph the label')}</button>}
         </>
       )}
       {(state === 'offline' || state === 'unknown') && <button type="button" className="btn big" onClick={() => { setCamera('wait'); setState('aim'); }}>{t('Scan again')}</button>}

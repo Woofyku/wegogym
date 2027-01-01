@@ -19,9 +19,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 async function fakeServices(page: Page) {
   const asked: { url: string; body: string | null; headers: Record<string, string> }[] = [];
   const answer = {
-    is_food: true, short_name: 'Poulet, riz, brocolis', foods: [{ name: 'poulet', is_fruit_or_vegetable: false }, { name: 'brocolis', is_fruit_or_vegetable: true }],
+    is_food: true, short_name: 'Poulet, riz, brocolis', foods: [{ name: 'poulet', is_fruit_or_vegetable: false, grams: 150, per_100g: { kcal: 165, protein: 31, carbs: 0, fat: 4 } }, { name: 'brocolis', is_fruit_or_vegetable: true, grams: 100, per_100g: { kcal: 35, protein: 2, carbs: 7, fat: 0 } }],
     contains: { protein: true, vegetables: true, carbs: true, drink: false }, protein_sources: ['meat'], cooking: ['grilled'], size: 'normal', origin: 'home',
-    question: { text: 'Is there a sauce?', answers: [{ label: 'Cream', adds: { name: 'cream sauce', is_fruit_or_vegetable: false } }, { label: 'No', adds: null }] },
+    question: { text: 'Is there a sauce?', answers: [{ label: 'Cream', adds: { name: 'cream sauce', is_fruit_or_vegetable: false, grams: 30, per_100g: null } }, { label: 'No', adds: null }] },
   };
   await page.route(/api\.anthropic\.com|openfoodfacts\.org/, async (route) => {
     const r = route.request();
@@ -29,7 +29,7 @@ async function fakeServices(page: Page) {
     asked.push({ url: r.url(), body: r.postData(), headers: r.headers() });
     if (r.url().includes('/v1/models/')) return route.fulfill({ json: { id: 'claude-sonnet-5-6', type: 'model' }, headers: CORS });
     if (r.url().includes('/v1/messages')) return route.fulfill({ headers: CORS, json: { id: 'msg', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify(answer) }] } });
-    return route.fulfill({ headers: CORS, json: { product: { product_name: 'Skyr nature', brands: 'Siggi', nutriscore_grade: 'a', nova_group: 3, categories_tags: ['en:skyrs'], ingredients_text: 'Milk' } } });
+    return route.fulfill({ headers: CORS, json: { product: { product_name: 'Skyr nature', brands: 'Siggi', nutriscore_grade: 'a', nova_group: 3, categories_tags: ['en:skyrs'], ingredients_text: 'Milk', serving_quantity: 150, nutriments: { 'energy-kcal_100g': 62, proteins_100g: 10, carbohydrates_100g: 4, fat_100g: 0.2 } } } });
   });
   return asked;
 }
@@ -57,7 +57,7 @@ test.describe('analyse, scan et compléments', () => {
     await expect(sheet).toHaveCount(0); // enregistré : la feuille se ferme
     await page.reload();
     await page.goto('/#/meals');
-    await expect(page.getByRole('button', { name: /edit the .* meal, poulet, brocolis, cream sauce/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /edit the .* meal, poulet, brocolis, cream sauce.*283 kcal/i })).toBeVisible(); // 150 g de poulet et 100 g de brocolis
     await expect(page.getByText('Different fruits and vegetables')).toBeVisible();
     await noViolation(page, 'journal avec détails');
 
@@ -88,11 +88,13 @@ test.describe('scan avec la caméra', () => {
     const asked = await fakeServices(page);
     await page.goto('/#/meals');
     await page.getByRole('button', { name: 'Scan' }).click();
-    const sheet = page.getByRole('dialog', { name: 'New meal' });
-    await expect(sheet.getByRole('region', { name: 'Skyr nature' })).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Skyr nature' });
+    await expect(sheet.getByLabel('Grams', { exact: true })).toHaveValue('150');
     await noViolation(page, 'produit scanné');
-    await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('button', { name: /edit the .* meal, Skyr nature, Protein/i })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Snack' }).click();
+    await sheet.getByRole('button', { name: 'Add to snack' }).click();
+    await expect(page.getByRole('region', { name: 'Snack' })).toContainText('93 kcal');
+    await expect(page.getByRole('button', { name: 'Edit Skyr nature, 150 g, 93 kcal' })).toBeVisible();
     expect(asked).toHaveLength(1);
     expect(asked[0]!.url).toContain(`/api/v2/product/${CODE}.json`);
     expect(net.errors).toEqual([]);

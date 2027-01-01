@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import type { Card, Profile } from '../../src/domain/friends';
-import type { Meal } from '../../src/domain/types';
+import { toggleFavorite } from '../../src/domain/exercise-editor';
+import type { Meal, MyFood } from '../../src/domain/types';
 import Dexie from 'dexie';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { WegogymDB } from '../../src/data/db';
@@ -506,7 +507,7 @@ describe('amis, profil, séances à plusieurs', () => {
   it('la sauvegarde reste lisible si la photo n’est plus là ou n’y tient pas', async () => {
     const mine = await repo.saveProfile(me, JPEG);
     const { json } = await repo.exportAll(10);
-    expect(JSON.parse(json)).toMatchObject({ version: 17, media: [], profile: me });
+    expect(JSON.parse(json)).toMatchObject({ version: 18, media: [], profile: me });
     expect(JSON.parse(json).profile).not.toHaveProperty('photoId');
     await db.media.delete(mine.photoId!);
     expect(await createRepo(new WegogymDB(freshDbName())).importBackup(await repo.exportBackup(), 'replace')).toMatchObject({ ok: true });
@@ -617,7 +618,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(17);
+    expect(raw.version).toBe(18);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');
@@ -783,5 +784,67 @@ describe('détail des repas, produits et compléments', () => {
     const repo = createRepo(new WegogymDB(name));
     expect(await repo.listMeals()).toEqual([{ ...plain, detail: null, product: null }]);
     expect((await repo.importBackup(await repo.exportBackup(), 'merge')).ok).toBe(true);
+  });
+});
+
+describe('aliments, calories et favoris', () => {
+  const SKYR: MyFood = { id: 'p-3017620422003', name: 'Skyr', per100: { kcal: 62, protein: 10, carbs: 4, fat: 0.2 }, grams: 150, favorite: true, product: { barcode: '3017620422003', name: 'Skyr', brand: 'Siggi', nutriScore: 'a', nova: 1, ingredients: null }, imageId: null };
+  const TARGET = { kcal: 2400, protein: 150, carbs: 280, fat: 70 };
+  const lunch: Meal = { id: 'm1', date: '2026-03-02', time: '12:30', tags: ['protein'], name: null, imageId: null, detail: null, product: null, portions: [{ ref: SKYR.id, name: 'Skyr', grams: 150, per100: SKYR.per100 }] };
+  const fresh = async () => { const db = new WegogymDB(freshDbName()); const repo = createRepo(db); await repo.ensureLibrary(); return { db, repo }; };
+
+  it('aller-retour complet : aliment et sa photo, objectif, portions, exo favori ; effacer efface tout', async () => {
+    const { db, repo } = await fresh();
+    await repo.saveFood(SKYR, JPEG);
+    await repo.saveTarget(TARGET);
+    await repo.saveMeal(lunch);
+    await repo.upsertExercise(toggleFavorite((await repo.listExercises()).find((e) => e.id === 'lib-bench-press')!));
+    const json = await repo.exportBackup();
+    await repo.wipeAll();
+    expect([await repo.listFoods(), await repo.getTarget(), await db.media.count()]).toEqual([[], null, 0]);
+    expect((await repo.importBackup(json, 'replace')).ok).toBe(true);
+    const [food] = await repo.listFoods();
+    expect(food).toMatchObject({ ...SKYR, imageId: expect.any(String) });
+    expect([...(await repo.getImage(food!.imageId!))!.data]).toEqual([...JPEG]);
+    expect([await repo.getTarget(), await repo.listMeals()]).toEqual([TARGET, [lunch]]);
+    expect((await repo.listExercises()).filter((e) => e.favorite).map((e) => e.id)).toEqual(['lib-bench-press']);
+  });
+  it('une sauvegarde d’avant les calories (v17) se restaure sans rien perdre', async () => {
+    const { repo } = await fresh();
+    const { portions: _, ...plain } = lunch;
+    await repo.saveMeal(plain);
+    const { foods: _f, target: _t, ...old } = JSON.parse(await repo.exportBackup());
+    expect((await repo.importBackup(JSON.stringify({ ...old, version: 17 }), 'replace')).ok).toBe(true);
+    expect([await repo.listMeals(), await repo.listFoods(), await repo.getTarget()]).toEqual([[plain], [], null]);
+  });
+  it.each([
+    ['calories négatives', { foods: [{ ...SKYR, per100: { ...SKYR.per100, kcal: -1 } }] }],
+    ['deux fois le même aliment', { foods: [SKYR, SKYR] }],
+    ['photo absente du fichier', { foods: [{ ...SKYR, imageId: 'nulle-part' }] }],
+    ['portion énorme', { meals: [{ ...lunch, portions: [{ ...lunch.portions![0], grams: 1e9 }] }] }],
+    ['objectif absurde', { target: { ...TARGET, kcal: 1e6 } }],
+  ])('sauvegarde piégée refusée, rien n’est touché : %s', async (_, bad) => {
+    const { repo } = await fresh();
+    await repo.saveFood(SKYR);
+    const raw = JSON.parse(await repo.exportBackup());
+    expect((await repo.importBackup(JSON.stringify({ ...raw, ...bad }), 'replace')).ok).toBe(false);
+    expect(await repo.listFoods()).toEqual([SKYR]);
+  });
+  it('un téléphone en base v8 garde ses repas', async () => {
+    const name = freshDbName();
+    const now = new WegogymDB(name);
+    await now.open();
+    const stores = Object.fromEntries(now.tables.filter((t) => t.name !== 'foods').map((t) => [t.name, [t.schema.primKey.src, ...t.schema.indexes.map((i) => i.src)].join(', ')]));
+    now.close();
+    await Dexie.delete(name);
+    const old = new Dexie(name);
+    old.version(8).stores(stores);
+    const { portions: _, ...plain } = lunch;
+    await old.table('meals').add(plain);
+    old.close();
+    const repo = createRepo(new WegogymDB(name));
+    expect(await repo.listMeals()).toEqual([plain]);
+    await repo.saveFood(SKYR);
+    expect(await repo.listFoods()).toEqual([SKYR]);
   });
 });

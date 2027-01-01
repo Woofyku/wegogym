@@ -1,7 +1,8 @@
-/** Journal des repas : une photo, quatre cases, pas de calories. Fonctions pures, jamais d'exception. */
+/** Journal des repas : une photo, quatre cases, et des aliments pesés si l'on veut (nutrition.ts). Fonctions pures, jamais d'exception. */
+import { cleanPortion, PORTIONS_MAX } from './nutrition';
 import { addDays } from './planning';
 import { isRealDate } from './runs';
-import type { Cooking, Food, Meal, MealDetail, MealOrigin, MealSize, MealTag, Product, ProteinSource, Session } from './types';
+import type { Cooking, Food, Meal, MealDetail, MealOrigin, MealSize, MealTag, Portion, Product, ProteinSource, Session } from './types';
 
 export const MEAL_TAGS: readonly MealTag[] = ['protein', 'veg', 'carbs', 'drink'];
 export const MEAL_TAG_LABEL = { protein: 'Protein', veg: 'Vegetables', carbs: 'Carbs', drink: 'Drink' } as const satisfies Record<MealTag, string>;
@@ -46,10 +47,11 @@ export function newMeal(id: string, i: MealInput): MealResult {
   const name = cleanLine(i.name ?? '', 1000) || null;
   const detail = cleanDetail(i.detail);
   const product = i.product ?? null;
+  const portions = (i.portions ?? []).slice(0, PORTIONS_MAX).flatMap((p) => cleanPortion(p) ?? []);
   if (name && name.length > MEAL_NAME_MAX) return { ok: false, error: `Name is too long (${MEAL_NAME_MAX} characters max).` };
   const tags = MEAL_TAGS.filter((x) => i.tags.includes(x));
-  if (!i.imageId && !name && tags.length === 0 && !product && !detail?.foods.length) return { ok: false, error: 'Add a photo or tick at least one box.' };
-  return { ok: true, meal: { id, date: i.date, time: i.time, tags, name, imageId: i.imageId, detail, product } };
+  if (!i.imageId && !name && tags.length === 0 && !product && !detail?.foods.length && portions.length === 0) return { ok: false, error: 'Add a photo or tick at least one box.' };
+  return { ok: true, meal: { id, date: i.date, time: i.time, tags, name, imageId: i.imageId, detail, product, ...(portions.length > 0 && { portions }) } };
 }
 
 const byTime = (a: Meal, b: Meal): number => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.id.localeCompare(b.id);
@@ -84,6 +86,7 @@ export interface UsualMeal {
   tags: MealTag[];
   detail: MealDetail | null;
   product: Product | null;
+  portions: Portion[];
   count: number;
 }
 
@@ -94,7 +97,7 @@ export function usualMeals(meals: readonly Meal[], limit = 8): UsualMeal[] {
     if (!m.name) continue;
     const u = seen.get(key(m.name));
     if (u) u.count++;
-    else seen.set(key(m.name), { name: m.name, tags: m.tags, detail: m.detail, product: m.product, count: 1 });
+    else seen.set(key(m.name), { name: m.name, tags: m.tags, detail: m.detail, product: m.product, portions: m.portions ?? [], count: 1 });
   }
   return [...seen.values()].sort((a, b) => b.count - a.count).slice(0, limit);
 }
@@ -125,12 +128,12 @@ const foodKey = (name: string): string =>
     .join(' ');
 
 export function mealFacts(meals: readonly Meal[]): MealFacts {
-  const processed = (m: Meal): boolean => m.detail?.origin === 'processed' || m.product?.nova === 4;
+  const processed = (m: Meal): boolean => m.detail?.origin === 'processed' || m.product?.nova === 4 || !!m.portions?.some((p) => p.processed);
   return {
     fish: meals.filter((m) => m.detail?.sources.includes('fish')).length,
     fried: meals.filter((m) => m.detail?.cooking.includes('fried')).length,
     processed: meals.filter(processed).length,
-    produce: new Set(meals.flatMap((m) => m.detail?.foods ?? []).filter((f) => f.produce).map((f) => foodKey(f.name))).size,
+    produce: new Set(meals.flatMap((m) => [...(m.detail?.foods ?? []).filter((f) => f.produce), ...(m.portions ?? []).filter((p) => p.kind === 'veg')]).map((f) => foodKey(f.name))).size,
   };
 }
 

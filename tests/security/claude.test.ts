@@ -5,7 +5,7 @@ import { findProduct, productPhoto } from '../../src/data/openfoodfacts';
 import { HTML, JPEG, b64 } from '../helpers/images';
 
 const KEY = `sk-ant-${'k'.repeat(30)}`;
-const GOOD = { is_food: true, short_name: 'Skyr', foods: [{ name: 'skyr', is_fruit_or_vegetable: false }], contains: { protein: true, vegetables: false, carbs: false, drink: false }, protein_sources: ['dairy'], cooking: [], size: 'light', origin: null, question: null };
+const GOOD = { is_food: true, short_name: 'Skyr', foods: [{ name: 'skyr', is_fruit_or_vegetable: false, grams: 150, per_100g: { kcal: 60, protein: 10, carbs: 4, fat: 0.2 } }], contains: { protein: true, vegetables: false, carbs: false, drink: false }, protein_sources: ['dairy'], cooking: [], size: 'light', origin: null, question: null };
 const message = (o: object) => ({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-sonnet-5-6', stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify(GOOD) }], ...o });
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'x-should-retry': 'false' } });
 const net = (r: () => Response | Promise<Response>) => {

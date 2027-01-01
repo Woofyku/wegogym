@@ -133,7 +133,6 @@ test.describe('parcours complet', () => {
   test('l’objectif se règle échelon par échelon : le poids choisi est toujours un palier du stack', async ({ page }) => {
     await importNotebooks(page);
     await page.goto('/#/exercises');
-    await page.getByRole('button', { name: 'Search exercises' }).click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('lat pulldown');
     await page.getByRole('link', { name: /lat pulldown/i }).first().click();
     await page.getByRole('button', { name: 'Set a goal' }).click();
@@ -310,7 +309,6 @@ test.describe('hors ligne', () => {
     await page.reload();
     await expect(page.getByText('Last workout')).toBeVisible();
     await page.goto('/#/exercises');
-    await page.getByRole('button', { name: 'Search exercises' }).click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('barbell curl');
     await expect(page.getByRole('link', { name: /barbell curl/i }).first()).toBeVisible();
     // les images embarquées sont aussi servies hors ligne
@@ -537,7 +535,7 @@ test.describe('journal des repas', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Delete all my data' }).click();
     await expect(page.getByRole('heading', { name: 'Ready when you are' })).toBeVisible(); // l'effacement ramène à l'accueil
     await page.goto('/#/meals');
-    await expect(page.getByText('No meal this week.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Week summary' })).toHaveCount(0);
     await page.goto('/#/settings');
     await page.getByLabel('Backup file').setInputFiles(saved);
     await page.getByRole('button', { name: 'Replace my data' }).click();
@@ -546,6 +544,42 @@ test.describe('journal des repas', () => {
     expect(net.external).toEqual([]);
     expect(net.errors).toEqual([]);
   });
+  for (const look of ['light', 'dark'] as const) {
+    test(`calories : objectif, aliment cherché en français, hors ligne, gardé après rechargement (${look === 'light' ? 'jour' : 'nuit'})`, async ({ page, context }) => {
+      await page.setViewportSize({ width: 360, height: 727 });
+      await page.emulateMedia({ colorScheme: look, reducedMotion: 'reduce' });
+      const net = watchNetwork(page);
+      await page.goto('/#/meals');
+      const fits = async (what: string) => expect(await page.evaluate(() => document.documentElement.scrollWidth), what).toBeLessThanOrEqual(360);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+      await page.reload();
+      await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await context.setOffline(true);
+      await page.getByRole('button', { name: 'Set a goal' }).click();
+      const goal = page.getByRole('dialog', { name: 'Daily goal' });
+      for (const [k, v] of [['Calories (kcal)', '2400'], ['Protein (g)', '150'], ['Carbs (g)', '280'], ['Fat (g)', '70']]) await goal.getByLabel(k!).fill(v!);
+      await noViolation(page, 'objectif');
+      await goal.getByRole('button', { name: 'Save' }).click();
+      await page.getByRole('button', { name: 'Add to dinner' }).click();
+      const picker = page.getByRole('dialog', { name: 'Add a food' });
+      await picker.getByRole('searchbox').fill('banane');
+      await noViolation(page, 'recherche');
+      await picker.getByRole('button', { name: /^Banana/ }).first().click();
+      const portion = page.getByRole('dialog', { name: 'Banana' });
+      await portion.getByLabel('Grams', { exact: true }).fill('200');
+      await noViolation(page, 'portion');
+      await fits('portion');
+      await portion.getByRole('button', { name: 'Add to dinner' }).click();
+      await expect(page.getByRole('img', { name: '2222 kcal left of 2400' })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole('region', { name: 'Dinner' })).toContainText('178 kcal');
+      await fits('repas');
+      await noViolation(page, 'repas');
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: 'Meals' })).toContainText('178');
+      expect([net.external, net.errors]).toEqual([[], []]);
+    });
+  }
   test('un fichier qui n’est pas une image est refusé', async ({ page }) => {
     await page.goto('/#/meals');
     await page.getByLabel('Gallery').setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<svg onload=alert(1)>') });

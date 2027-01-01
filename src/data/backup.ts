@@ -3,8 +3,9 @@
  * Un fichier de sauvegarde est une entrée NON FIABLE : tout est borné et typé.
  */
 import { z } from 'zod';
-import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type Plan, type Playlist, type PlaylistColor, type Run, type Session, type Shoe } from '../domain/types';
+import { ALL_SET_TAGS, type BodyEntry, type Exercise, type Intake, type Meal, type MealOrigin, type MealSize, type MyFood, type Plan, type Playlist, type PlaylistColor, type Run, type Session, type Shoe } from '../domain/types';
 import { COOKINGS, FOODS_MAX, FOOD_MAX, MEAL_NAME_MAX, MEAL_TAGS, ORIGINS, SIZES, SOURCES } from '../domain/meals';
+import { GRAMS_MAX, KCAL_100_MAX, PORTION_NAME_MAX, PORTIONS_MAX, TARGET_LIMITS, type DayTarget } from '../domain/nutrition';
 import { INGREDIENTS_MAX, PRODUCT_BRAND_MAX, PRODUCT_NAME_MAX, cleanBarcode } from '../domain/product';
 import { SHOES_MAX, SHOE_NAME_MAX } from '../domain/shoes';
 import { PLAYLIST_COLORS } from '../domain/playlist-editor';
@@ -19,12 +20,13 @@ import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
 /** v17 : durée des séries et repos. v16 : séances corrigées après coup. v15 : salles. v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 17 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const;
+export const BACKUP_VERSION = 18 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
 export const BACKUP_MAX_IMAGES = 2000;
+const FOODS_KEPT_MAX = 5000;
 
 // contrôle C0 (hors \t \n \r), DEL, et surcharges bidirectionnelles (usurpation d'affichage)
 // eslint-disable-next-line no-control-regex
@@ -98,6 +100,8 @@ export const ExerciseSchema = z
     /** Absents avant la v15. */
     load: z.enum(LOADS as [Load, ...Load[]]).optional(),
     gymGoals: z.record(id, z.number().finite().gt(0).max(1000)).refine((o) => Object.keys(o).length <= GYMS_MAX, 'too many gyms').optional(),
+    /** Absent avant la v18. */
+    favorite: z.literal(true).optional(),
   })
   .strict();
 
@@ -336,6 +340,22 @@ const ProductSchema = z
   })
   .strict();
 
+const Per100Schema = z
+  .object({ kcal: z.number().finite().min(0).max(KCAL_100_MAX), protein: z.number().finite().min(0).max(100), carbs: z.number().finite().min(0).max(100), fat: z.number().finite().min(0).max(100) })
+  .strict();
+const grams = z.number().finite().gt(0).max(GRAMS_MAX);
+
+const PortionSchema = z
+  .object({ ref: id.nullable(), name: text(PORTION_NAME_MAX, 1), grams, per100: Per100Schema.nullable(), kind: z.enum(['veg', 'drink']).optional(), processed: z.boolean().optional() })
+  .strict();
+
+export const FoodSchema = z
+  .object({ id, name: text(PORTION_NAME_MAX, 1), per100: Per100Schema.nullable(), grams, favorite: z.boolean(), kind: z.enum(['veg', 'drink']).optional(), product: ProductSchema.nullable(), imageId: id.nullable() })
+  .strict();
+
+const target = (k: keyof DayTarget) => z.number().int().min(TARGET_LIMITS[k][0]).max(TARGET_LIMITS[k][1]);
+export const TargetSchema = z.object({ kcal: target('kcal'), protein: target('protein'), carbs: target('carbs'), fat: target('fat') }).strict();
+
 export const IntakeSchema = z
   .object({ id, date: isoDate, creatine: z.boolean(), whey: z.boolean() })
   .strict()
@@ -352,6 +372,8 @@ export const MealSchema = z
     /** Absents avant la v7. */
     detail: MealDetailSchema.nullable().default(null),
     product: ProductSchema.nullable().default(null),
+    /** Absent avant la v18. */
+    portions: z.array(PortionSchema).min(1).max(PORTIONS_MAX).optional(),
   })
   .strict();
 
@@ -401,6 +423,9 @@ const BackupSchema = z
     profile: ProfileSchema.nullable().default(null),
     /** Absent avant la v15. */
     gyms: z.array(GymSchema).max(GYMS_MAX).default([]),
+    /** Absents avant la v18. */
+    foods: z.array(FoodSchema).max(FOODS_KEPT_MAX).default([]),
+    target: TargetSchema.nullable().default(null),
   })
   .strict();
 
@@ -421,6 +446,8 @@ export interface Backup {
   friends: Friend[];
   profile: Profile | null;
   gyms: Gym[];
+  foods: MyFood[];
+  target: DayTarget | null;
 }
 
 export interface BackupMedia {
@@ -430,7 +457,7 @@ export interface BackupMedia {
 }
 
 export function createBackup(
-  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[]; friends?: Friend[]; profile?: Profile | null; gyms?: Gym[] },
+  data: { exercises: Exercise[]; playlists: Playlist[]; sessions: Session[]; media?: BackupMedia[]; plan?: Plan; runs?: Run[]; body?: BodyEntry[]; meals?: Meal[]; intakes?: Intake[]; shoes?: Shoe[]; friends?: Friend[]; profile?: Profile | null; gyms?: Gym[]; foods?: MyFood[]; target?: DayTarget | null },
   now: Date = new Date(),
 ): Backup {
   return {
@@ -450,6 +477,8 @@ export function createBackup(
     friends: data.friends ?? [],
     profile: data.profile ?? null,
     gyms: data.gyms ?? [],
+    foods: data.foods ?? [],
+    target: data.target ?? null,
   };
 }
 
@@ -498,6 +527,7 @@ export function parseBackup(raw: string): ParseResult {
     ['friends', data.friends],
     ['images', data.media],
     ['gyms', data.gyms],
+    ['foods', data.foods],
   ] as const) {
     const d = dupes(list.map((x) => x.id));
     if (d) return { ok: false, error: `Duplicate id in ${label}: ${d}.` };
@@ -523,6 +553,10 @@ export function parseBackup(raw: string): ParseResult {
 
   for (const m of data.meals) {
     if (m.imageId !== null && !mediaIds.has(m.imageId)) return { ok: false, error: `Meal “${m.id}” references an unknown image: ${m.imageId}.` };
+  }
+
+  for (const f of data.foods) {
+    if (f.imageId !== null && !mediaIds.has(f.imageId)) return { ok: false, error: `Food “${f.id}” references an unknown image: ${f.imageId}.` };
   }
 
   const photo = data.profile?.photoId;

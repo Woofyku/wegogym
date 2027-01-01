@@ -19,6 +19,8 @@ describe('readProduct', () => {
       product: { barcode: CODE, name: 'Skyr nature', brand: 'Siggi’s', nutriScore: 'a', nova: 1, ingredients: 'Lait écrémé, ferments' },
       tags: ['protein', 'veg'],
       imageUrl: 'https://images.openfoodfacts.org/images/x.400.jpg',
+      per100: null,
+      serving: null,
     });
   });
   it('réponse pauvre ou bizarre : on garde ce qui est sûr', () => {
@@ -29,6 +31,16 @@ describe('readProduct', () => {
     expect([r.tags, r.imageUrl]).toEqual([[], null]);
   });
   it.each([[null], ['x'], [[]], [{}], [{ status: 0 }], [answer({})], [answer({ product_name: ' ' })], [{ product: [] }]])('sans produit : %j', (x) => expect(readProduct(x, CODE, 'fr')).toBeNull());
+  it('valeurs pour 100 g et portion ; les kJ servent si les kcal manquent', () => {
+    const n = (nutriments: object, more: object = {}) => readProduct(answer({ product_name: 'x', nutriments, ...more }), CODE, 'fr')!;
+    const grams = { proteins_100g: 10, carbohydrates_100g: 4, fat_100g: 0.2 };
+    expect(n({ 'energy-kcal_100g': 62, ...grams }, { serving_quantity: '150' })).toMatchObject({ per100: { kcal: 62, protein: 10, carbs: 4, fat: 0.2 }, serving: 150 });
+    expect(n({ energy_100g: 418.4, ...grams }).per100!.kcal).toBe(100);
+    // une valeur manquante ou impossible : pas de calories plutôt que de fausses
+    expect(n({ 'energy-kcal_100g': 62, proteins_100g: 10 }).per100).toBeNull();
+    expect(n({ 'energy-kcal_100g': 62, ...grams, fat_100g: 400 }).per100).toBeNull();
+    expect(n({ 'energy-kcal_100g': 62, ...grams }, { serving_quantity: -5 }).serving).toBeNull();
+  });
   it('photo : seulement le serveur d’images, en https', () => {
     for (const u of ['http://images.openfoodfacts.org/a.jpg', 'https://images.openfoodfacts.org.evil.fr/a.jpg', 'javascript:alert(1)']) expect(readProduct(answer({ product_name: 'x', image_front_url: u }), CODE, 'fr')!.imageUrl).toBeNull();
   });

@@ -27,13 +27,19 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('avec un autre accent, la première image de la liste garde sa tête', async ({ page }) => {
+test('une étoile met l’exo en favori ; le filtre ne montre plus que lui, même après rechargement', async ({ page }) => {
   await importNotebooks(page);
-  const fit = () => page.locator('.tile-first .poster').evaluate((e) => getComputedStyle(e).objectFit);
   await page.goto('/#/exercises');
-  expect(await fit()).toBe('cover'); // la photo de studio est déjà cadrée
-  await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Blue', exact: true }).click();
-  await page.goto('/#/exercises');
-  await expect.poll(fit).toBe('contain');
+  await expect(page.getByRole('button', { name: /^Favourites/ })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Search' }).fill('bench press');
+  await page.getByRole('button', { name: 'Favourite: Bench press', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Favourite: Bench press', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await page.getByRole('button', { name: 'Favourites · 1' }).click();
+  await expect(page.locator('.ex-list li')).toHaveCount(1);
+  await noViolation(page, 'favoris');
+  await page.locator('.ex-list li > a').click();
+  await page.getByRole('button', { name: 'Favourite: Bench press' }).click();
+  await page.goBack();
+  await expect(page.locator('.ex-list li').nth(20)).toBeAttached(); // plus aucun favori : toute la liste revient
 });

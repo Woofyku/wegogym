@@ -4,6 +4,7 @@ import {
   BACKUP_PHOTO_BUDGET,
   BodySchema,
   ExerciseSchema,
+  FoodSchema,
   FriendSchema,
   IntakeSchema,
   MealSchema,
@@ -13,11 +14,13 @@ import {
   RunSchema,
   ShoeSchema,
   SessionSchema,
+  TargetSchema,
   createBackup,
   parseBackup,
 } from './backup';
 import { FRIENDS_MAX, type Friend, type Profile } from '../domain/friends';
 import { mergeProfile } from '../domain/profile';
+import type { DayTarget } from '../domain/nutrition';
 import { LIBRARY } from '../domain/library';
 import { fromBase64, toBase64, validateImage } from '../domain/media';
 import { GYMS_MAX, readGyms, type Gyms } from '../domain/gyms';
@@ -25,7 +28,7 @@ import { exerciseHistory as computeHistory, personalRecords } from '../domain/st
 import { cleanData, type DataSet } from '../domain/import/cleanup';
 import type { ImportResult } from '../domain/import/importer';
 import { emptyPlan, sanitizePlan } from '../domain/planning';
-import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, PlaylistSlot, Run, Session, Shoe } from '../domain/types';
+import type { BodyEntry, Exercise, Intake, Meal, MyFood, Plan, Playlist, PlaylistSlot, Run, Session, Shoe } from '../domain/types';
 
 export interface ImportCounts {
   exercisesAdded: number;
@@ -75,7 +78,7 @@ function mergeInSlots(slots: PlaylistSlot[], fromId: string, toId: string): Play
 }
 
 export function createRepo(db: WegogymDB) {
-  const tables = [db.exercises, db.playlists, db.sessions, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends] as const;
+  const tables = [db.exercises, db.playlists, db.sessions, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.foods] as const;
 
   async function getPlan(): Promise<Plan> {
     const row = await db.meta.get('plan');
@@ -89,12 +92,17 @@ export function createRepo(db: WegogymDB) {
     return parsed?.success ? (parsed.data as Profile) : null;
   }
 
+  async function getTarget(): Promise<DayTarget | null> {
+    const parsed = TargetSchema.safeParse((await db.meta.get('target'))?.value);
+    return parsed.success ? parsed.data : null;
+  }
+
   /**
    * Tout dans un fichier. Au-delà de `photoBudget` caractères d'images, les photos de repas les plus anciennes
    * restent sur le téléphone : leur repas est sauvegardé sans elles, et `skippedPhotos` les compte.
    */
   async function exportAll(photoBudget: number = BACKUP_PHOTO_BUDGET): Promise<{ json: string; skippedPhotos: number }> {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, gyms] = await Promise.all([
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, gyms, foods, target] = await Promise.all([
       db.exercises.toArray(),
       db.playlists.toArray(),
       db.sessions.toArray(),
@@ -107,6 +115,8 @@ export function createRepo(db: WegogymDB) {
       db.friends.toArray(),
       getProfile(),
       getGyms(),
+      db.foods.toArray(),
+      getTarget(),
     ]);
     const media: { id: string; mime: MediaRow['mime']; data: string }[] = [];
     let used = 0;
@@ -122,16 +132,18 @@ export function createRepo(db: WegogymDB) {
     };
     const me = profile?.photoId && !(await add(profile.photoId)) ? { ...profile, photoId: undefined } : profile;
     const later = new Set([profile?.photoId, ...meals.map((m) => m.imageId)]);
-    for (const id of await db.media.toCollection().primaryKeys()) if (!later.has(id)) await add(id);
+    const packed = new Set<string>();
+    for (const id of await db.media.toCollection().primaryKeys()) if (!later.has(id) && (await add(id))) packed.add(id);
+    const kept = foods.map((f) => (f.imageId === null || packed.has(f.imageId) ? f : { ...f, imageId: null }));
     meals.sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
     let skippedPhotos = 0;
     const saved: Meal[] = [];
     for (const m of meals) {
-      const kept = m.imageId === null || (skippedPhotos === 0 && (await add(m.imageId)));
-      if (!kept) skippedPhotos++;
-      saved.push(kept ? m : { ...m, imageId: null });
+      const whole = m.imageId === null || (skippedPhotos === 0 && (await add(m.imageId)));
+      if (!whole) skippedPhotos++;
+      saved.push(whole ? m : { ...m, imageId: null });
     }
-    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile: me, gyms: gyms.list })), skippedPhotos };
+    return { json: JSON.stringify(createBackup({ exercises, playlists, sessions, media, plan, runs, body, meals: saved, intakes, shoes, friends, profile: me, gyms: gyms.list, foods: kept, target })), skippedPhotos };
   }
 
   /** La liste des salles et celle où l'on est : un réglage, mais la liste part avec la sauvegarde. */
@@ -417,6 +429,34 @@ export function createRepo(db: WegogymDB) {
       return (await db.meals.toArray()).sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time) || b.id.localeCompare(a.id));
     },
 
+    /* ---------- aliments ---------- */
+    /** `photo` : celle du produit, gardée une fois pour toutes avec l'aliment. */
+    async saveFood(f: MyFood, photo?: Uint8Array | null): Promise<MyFood> {
+      const check = photo ? validateImage(photo) : null;
+      const food = FoodSchema.parse(check?.ok ? { ...f, imageId: `im-${crypto.randomUUID()}` } : f) as MyFood;
+      await db.transaction('rw', db.foods, db.media, async () => {
+        const old = (await db.foods.get(food.id))?.imageId;
+        if (check?.ok) await db.media.add({ id: food.imageId!, mime: check.mime, data: photo!.slice(), createdAt: new Date().toISOString() });
+        await db.foods.put(food);
+        if (old && old !== food.imageId) await db.media.delete(old);
+      });
+      return food;
+    },
+    /** Les repas déjà notés gardent leurs portions. */
+    async deleteFood(id: string): Promise<void> {
+      await db.transaction('rw', db.foods, db.media, async () => {
+        const old = (await db.foods.get(id))?.imageId;
+        await db.foods.delete(id);
+        if (old) await db.media.delete(old);
+      });
+    },
+    listFoods: (): Promise<MyFood[]> => db.foods.toArray(),
+    getTarget,
+    async saveTarget(x: DayTarget | null): Promise<void> {
+      if (x === null) await db.meta.delete('target');
+      else await db.meta.put({ key: 'target', value: TargetSchema.parse(x) });
+    },
+
     /* ---------- compléments ---------- */
     async saveIntake(x: Intake): Promise<void> {
       const ok = IntakeSchema.parse(x);
@@ -477,7 +517,7 @@ export function createRepo(db: WegogymDB) {
     ): Promise<{ ok: true; counts: { exercises: number; playlists: number; sessions: number; runs: number } } | { ok: false; error: string }> {
       const parsed = parseBackup(raw);
       if (!parsed.ok) return parsed;
-      const { media, plan, runs, body, meals, intakes, shoes, friends, profile, gyms } = parsed.data;
+      const { media, plan, runs, body, meals, intakes, shoes, friends, profile, gyms, foods, target } = parsed.data;
       // une sauvegarde d'avant le nettoyage des carnets passe par la même mise à jour que l'appareil
       const { exercises, playlists, sessions } = parsed.data.version === 3 ? cleanData(parsed.data) : parsed.data;
       const rows: MediaRow[] = media.map((m) => ({
@@ -486,10 +526,10 @@ export function createRepo(db: WegogymDB) {
         data: fromBase64(m.data) as Uint8Array, // déjà validé par parseBackup
         createdAt: new Date().toISOString(),
       }));
-      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.meta], async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.foods, db.meta], async () => {
         const me = await getProfile();
         const myPhoto = me?.photoId ? await db.media.get(me.photoId) : undefined;
-        if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan')]);
+        if (mode === 'replace') await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.delete('plan'), db.meta.delete('target')]);
         await db.media.bulkPut(rows);
         await db.exercises.bulkPut(exercises);
         await db.playlists.bulkPut(playlists);
@@ -512,6 +552,11 @@ export function createRepo(db: WegogymDB) {
           await db.meta.put({ key: 'gyms', value: readGyms({ list, here: known.here }) });
         }
         await db.body.bulkPut(body);
+        // en fusion : un aliment déjà là garde sa photo si le fichier ne l'a pas
+        const myFoods = await db.foods.bulkGet(foods.map((f) => f.id));
+        await db.foods.bulkPut(foods.map((f, i) => (f.imageId === null && myFoods[i]?.imageId ? { ...f, imageId: myFoods[i]!.imageId } : f)));
+        await db.media.bulkDelete(foods.flatMap((f, i) => { const old = myFoods[i]?.imageId; return f.imageId && old && old !== f.imageId ? [old] : []; }));
+        if (target && (mode === 'replace' || !(await getTarget()))) await db.meta.put({ key: 'target', value: target });
         await db.intakes.bulkPut(intakes);
         // en fusion : la photo déjà sur le téléphone reste si le fichier ne l'a pas, et n'est pas laissée orpheline s'il en a une autre
         const mine = await db.meals.bulkGet(meals.map((m) => m.id));
@@ -528,7 +573,7 @@ export function createRepo(db: WegogymDB) {
     },
 
     async wipeAll(): Promise<void> {
-      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.meta], async () => {
+      await db.transaction('rw', [db.exercises, db.playlists, db.sessions, db.media, db.runs, db.body, db.meals, db.intakes, db.shoes, db.friends, db.foods, db.meta], async () => {
         await Promise.all([...tables.map((t) => t.clear()), db.media.clear(), db.meta.clear()]);
       });
     },

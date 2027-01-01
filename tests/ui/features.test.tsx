@@ -542,9 +542,9 @@ describe('journal des repas', () => {
     await repo.saveSession(mkSession('ses-x', day, [BENCH], { title: 'Push day', startedAt: `${day}T10:00:00.000Z`, endedAt: `${day}T11:00:00.000Z` }));
     await repo.saveBody({ id: `body-${day}`, date: day, weightKg: 78.5, parts: {} });
     mount(repo, '#/meals');
-    expect(await screen.findByText('No meal this week.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Next week' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Previous week' }));
+    await user.click(within(screen.getByRole('group', { name: 'Day' })).getAllByRole('button')[1]!); // lundi
     expect(await screen.findByRole('button', { name: /edit the 12:00 meal, Vegetables/i })).toBeInTheDocument();
     expect(screen.getByText('Push day')).toBeInTheDocument();
     expect(screen.getByText('78.5 kg')).toBeInTheDocument();
@@ -583,7 +583,8 @@ describe('analyse des photos par Claude', () => {
   const GUESS = {
     name: 'Poulet riz', tags: ['protein' as const, 'carbs' as const],
     detail: { foods: [{ name: 'poulet', produce: false }, { name: 'riz', produce: false }], sources: ['meat' as const], cooking: ['grilled' as const], size: 'normal' as const, origin: 'home' as const },
-    question: { text: 'Il y a une sauce ?', answers: [{ label: 'Crème', adds: { name: 'sauce', produce: false } }, { label: 'Non', adds: null }] },
+    portions: [{ ref: null, name: 'poulet', grams: 150, per100: { kcal: 165, protein: 31, carbs: 0, fat: 4 } }],
+    question: { text: 'Il y a une sauce ?', answers: [{ label: 'Crème', adds: { name: 'sauce', produce: false, portion: { ref: null, name: 'sauce', grams: 30, per100: { kcal: 200, protein: 2, carbs: 4, fat: 20 } } } }, { label: 'Non', adds: null }] },
   };
   const photo = () => new File([JPEG.slice()], 'p.jpg', { type: 'image/jpeg' });
   beforeEach(() => {
@@ -635,7 +636,7 @@ describe('analyse des photos par Claude', () => {
     await user.click(sheet.getByRole('button', { name: 'Remove riz' }));
     await user.click(sheet.getByRole('button', { name: 'Use the name Poulet riz' }));
     await user.click(sheet.getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ name: 'Poulet riz', tags: ['protein', 'carbs'], detail: { foods: [{ name: 'poulet' }, { name: 'sauce' }], sources: ['meat'], size: 'normal' } }]));
+    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ name: 'Poulet riz', tags: ['protein', 'carbs'], detail: { foods: [{ name: 'poulet' }, { name: 'sauce' }], sources: ['meat'], size: 'normal' }, portions: [{ name: 'poulet', grams: 150 }, { name: 'sauce', grams: 30 }] }]));
   });
 
   it('ce que j’ai coché pendant l’analyse n’est pas écrasé', async () => {
@@ -680,7 +681,7 @@ describe('scan d’un produit', () => {
   const product = { barcode: CODE, name: 'Skyr nature', brand: 'Siggi', nutriScore: 'a' as const, nova: 4 as const, ingredients: 'Lait' };
   it('numéro tapé, fiche, enregistré ; la deuxième fois sans réseau', async () => {
     const repo = await setup();
-    vi.mocked(findProduct).mockReset().mockResolvedValue({ ok: true, found: { product, tags: ['protein'], imageUrl: null } });
+    vi.mocked(findProduct).mockReset().mockResolvedValue({ ok: true, found: { product, tags: ['protein'], imageUrl: null, per100: { kcal: 62, protein: 10, carbs: 4, fat: 0.2 }, serving: 150 } });
     mount(repo, '#/meals');
     const scan = async (code: string) => {
       await user.click(await screen.findByRole('button', { name: 'Scan' }));
@@ -694,13 +695,16 @@ describe('scan d’un produit', () => {
     await user.clear(screen.getByLabelText('Barcode number'));
     await user.type(screen.getByLabelText('Barcode number'), CODE);
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    const sheet = within(await screen.findByRole('dialog', { name: 'New meal' }));
-    expect(sheet.getByRole('region', { name: 'Skyr nature' })).toHaveTextContent(/Nutri-Score A.*4\/4/);
-    await user.click(sheet.getByRole('button', { name: 'Save' }));
-    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ product, tags: ['protein'] }]));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Skyr nature' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Siggi.*Nutri-Score A.*4\/4/);
+    expect(sheet.getByLabelText('Grams')).toHaveValue('150');
+    await user.click(sheet.getByRole('button', { name: 'Lunch' }));
+    await user.click(sheet.getByRole('button', { name: 'Add to lunch' }));
+    await waitFor(async () => expect(await repo.listMeals()).toMatchObject([{ tags: ['protein'], portions: [{ ref: `p-${CODE}`, name: 'Skyr nature', grams: 150, processed: true }] }]));
+    expect(await repo.listFoods()).toMatchObject([{ id: `p-${CODE}`, product, grams: 150 }]);
     expect(await screen.findByText('Processed food')).toBeInTheDocument();
     await scan(CODE);
-    await screen.findByRole('dialog', { name: 'New meal' });
+    await screen.findByRole('dialog', { name: 'Skyr nature' });
     expect(findProduct).toHaveBeenCalledTimes(1);
   });
   it('produit inconnu : on propose l’étiquette', async () => {
@@ -711,6 +715,23 @@ describe('scan d’un produit', () => {
     await user.type(await screen.findByLabelText('Barcode number'), CODE);
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('button', { name: 'Photograph the label' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create a food' })).toBeInTheDocument();
+  });
+  it('produit connu sans valeurs : on les tape une fois, elles servent ensuite', async () => {
+    const repo = await setup();
+    vi.mocked(findProduct).mockReset().mockResolvedValue({ ok: true, found: { product, tags: [], imageUrl: null, per100: null, serving: null } });
+    mount(repo, '#/meals');
+    await user.click(await screen.findByRole('button', { name: 'Scan' }));
+    await user.type(await screen.findByLabelText('Barcode number'), CODE);
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Skyr nature' }));
+    await user.type(sheet.getByLabelText('Calories (kcal)'), '62');
+    await user.click(sheet.getByRole('button', { name: /^Add to/ }));
+    expect(await screen.findByText('Check the four values for 100 g.')).toBeInTheDocument();
+    for (const [k, v] of [['Protein', '10'], ['Carbs', '4'], ['Fat', '0,2']]) await user.type(sheet.getByLabelText(`${k} (g)`), v!);
+    await user.click(sheet.getByRole('button', { name: /^Add to/ }));
+    await waitFor(async () => expect(await repo.listFoods()).toMatchObject([{ per100: { kcal: 62, protein: 10, carbs: 4, fat: 0.2 } }]));
+    expect(await repo.listMeals()).toMatchObject([{ portions: [{ grams: 100, per100: { kcal: 62 } }] }]);
   });
 });
 

@@ -360,6 +360,9 @@ export interface HomeSummary {
   week: WeekProgress;
   sessionsThisWeek: number;
   volumeThisWeek: number;
+  setsThisWeek: number;
+  /** Exos dont un record est tombé cette semaine. */
+  recordsThisWeek: number;
   volumeLastWeek: number;
   volumeChangePct: number | null;
   lastSession: { id: string; title: string; date: string; recap: SessionRecap } | null;
@@ -422,6 +425,8 @@ export function homeSummary(input: HomeInput): HomeSummary {
     week,
     sessionsThisWeek: thisWeek.sessions,
     volumeThisWeek: thisWeek.volume,
+    setsThisWeek: thisWeek.sets,
+    recordsThisWeek: new Set(recentRecords.filter((r) => r.date >= weekStart).map((r) => r.exerciseId)).size,
     volumeLastWeek: lastWeek.volume,
     volumeChangePct,
     lastSession,

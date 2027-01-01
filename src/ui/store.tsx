@@ -8,10 +8,11 @@ import type { ImportInput } from '../domain/import/importer';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WegogymDB } from '../data/db';
 import { createRepo, type Repo } from '../data/repo';
+import type { DayTarget } from '../domain/nutrition';
 import { emptyPlan } from '../domain/planning';
 import type { Friend, Profile } from '../domain/friends';
 import { mergeLive, type LiveFriend } from '../domain/friends-live';
-import type { BodyEntry, Exercise, Intake, Meal, Plan, Playlist, Run, Session, Shoe } from '../domain/types';
+import type { BodyEntry, Exercise, Intake, Meal, MyFood, Plan, Playlist, Run, Session, Shoe } from '../domain/types';
 
 export interface AppData {
   exercises: Exercise[];
@@ -26,6 +27,10 @@ export interface AppData {
   /** Du plus récent au plus ancien ; les photos se lisent une par une avec `repo.getImage`. */
   meals: Meal[];
   intakes: Intake[];
+  /** Produits scannés, aliments créés et favoris. */
+  foods: MyFood[];
+  /** Objectif de la journée ; null = pas choisi. */
+  target: DayTarget | null;
   /** Cartes reçues des amis. */
   friends: Friend[];
   /** null tant que rien n'a été choisi ni partagé. */
@@ -97,10 +102,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
   const current = useRef<Settings | null>(null);
 
   const load = useCallback(async (): Promise<AppData> => {
-    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, settings] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), repo.listShoes(), repo.listFriends(), repo.getProfile(), loadSettings(repo)]);
+    const [exercises, playlists, sessions, plan, runs, body, meals, intakes, shoes, friends, profile, settings, foods, target] = await Promise.all([repo.listExercises(), repo.listPlaylists(), repo.listSessions(), repo.getPlan(), repo.listRuns(), repo.listBody(), repo.listMeals(), repo.listIntakes(), repo.listShoes(), repo.listFriends(), repo.getProfile(), loadSettings(repo), repo.listFoods(), repo.getTarget()]);
     current.current = settings;
     applyLook(settings);
-    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, shoes, friends, profile, settings };
+    return { exercises, playlists, sessions, plan: plan ?? emptyPlan(), runs, body, meals, intakes, shoes, friends, profile, settings, foods, target };
   }, [repo]);
 
   const reload = useCallback(async () => {

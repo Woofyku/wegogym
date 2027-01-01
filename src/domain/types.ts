@@ -186,6 +186,8 @@ export interface Exercise {
   load?: 'stack' | 'discs' | 'dumbbell' | 'free';
   /** Objectif dans les autres salles (une machine n'y a pas les mêmes plaques) ; `goalKg` vaut pour la première. */
   gymGoals?: Record<string, number>;
+  /** Mis en favori ; absent = non. */
+  favorite?: true;
 }
 
 /** Une course à pied (suivi à part de la musculation). */
@@ -403,6 +405,41 @@ export interface Product {
   ingredients: string | null;
 }
 
+/** Valeurs nutritionnelles pour 100 g (ou 100 ml) ; les nutriments en grammes. */
+export interface Per100 {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+/** Une quantité d'un aliment dans un repas. Elle garde ses valeurs : changer l'aliment ne réécrit pas le passé. */
+export interface Portion {
+  /** Aliment de la table, produit scanné (p-code) ou aliment créé (f-…) ; null = deviné sur une photo. */
+  ref: string | null;
+  name: string;
+  grams: number;
+  /** null = valeurs inconnues. */
+  per100: Per100 | null;
+  kind?: 'veg' | 'drink';
+  /** Ultra-transformé. */
+  processed?: boolean;
+}
+
+/** Un aliment à moi : produit scanné, aliment créé, ou aliment de la table mis en favori. */
+export interface MyFood {
+  id: string;
+  name: string;
+  per100: Per100 | null;
+  /** Portion habituelle, en grammes. */
+  grams: number;
+  favorite: boolean;
+  kind?: 'veg' | 'drink';
+  product: Product | null;
+  /** Photo du produit dans la table `media`. */
+  imageId: string | null;
+}
+
 /** Compléments pris dans la journée. */
 export interface Intake {
   /** intake-AAAA-MM-JJ : un seul par jour. */
@@ -412,7 +449,7 @@ export interface Intake {
   whey: boolean;
 }
 
-/** Un repas : une photo et/ou des cases cochées. Ni calories ni grammes. */
+/** Un repas : une photo, des cases cochées, des aliments pesés. Rien n'est obligatoire. */
 export interface Meal {
   id: string;
   /** YYYY-MM-DD. */
@@ -426,4 +463,6 @@ export interface Meal {
   imageId: string | null;
   detail: MealDetail | null;
   product: Product | null;
+  /** Aliments avec leur quantité ; absent = repas noté sans calories. */
+  portions?: Portion[];
 }

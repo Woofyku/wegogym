@@ -61,8 +61,8 @@ describe('repas habituels', () => {
   ];
   it('les repas nommés, du plus fréquent au moins fréquent, avec les cases de la dernière fois', () => {
     expect(usualMeals(list)).toEqual([
-      { name: 'skyr', tags: ['protein', 'carbs'], detail: null, product: null, count: 2 },
-      { name: 'Poke bowl', tags: ['veg'], detail: null, product: null, count: 1 },
+      { name: 'skyr', tags: ['protein', 'carbs'], detail: null, product: null, portions: [], count: 2 },
+      { name: 'Poke bowl', tags: ['veg'], detail: null, product: null, portions: [], count: 1 },
     ]);
     expect(usualMeals(list, 1)).toHaveLength(1);
   });

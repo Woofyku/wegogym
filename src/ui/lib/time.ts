@@ -58,6 +58,8 @@ const FULL = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   fr: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'],
 };
+/** « Nov » pour n'importe quel jour de novembre. */
+export const monthOnly = (date: string): string => mon(Number(date.slice(5, 7)));
 /** « Nov », « Jan 26 » : l'année au premier mois. */
 export const monthShort = (key: string): string => `${mon(Number(key.slice(5, 7)))}${key.endsWith('-01') ? ` ${key.slice(2, 4)}` : ''}`;
 /** « November 2026 » pour « 2026-11 » */

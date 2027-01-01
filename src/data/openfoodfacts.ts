@@ -1,7 +1,7 @@
 /** Seul endroit qui interroge Open Food Facts (base ouverte et gratuite). Seul le numéro du code-barres est envoyé. */
 import { PRODUCT_IMAGE_HOST, readProduct, type FoundProduct } from '../domain/product';
 
-const FIELDS = ['product_name', 'brands', 'nutriscore_grade', 'nova_group', 'categories_tags', 'image_front_url', 'ingredients_text'];
+const FIELDS = ['product_name', 'brands', 'nutriscore_grade', 'nova_group', 'categories_tags', 'image_front_url', 'ingredients_text', 'nutriments', 'serving_quantity'];
 const PHOTO_MAX = 5 * 1024 * 1024;
 
 const get = (url: string): Promise<Response> => fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12_000) });

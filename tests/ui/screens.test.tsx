@@ -35,7 +35,6 @@ describe('exercices', () => {
   it('la recherche ignore les « 3x12 », les accents et la casse', async () => {
     const user = userEvent.setup();
     mount(await seededRepo(), '#/exercises');
-    await user.click(await screen.findByRole('button', { name: 'Search exercises' }));
     const box = await screen.findByRole('searchbox', { name: 'Search' });
     await user.type(box, 'ARNOLD  press 3x12');
     const list = await screen.findAllByRole('link', { name: /arnold press/i });

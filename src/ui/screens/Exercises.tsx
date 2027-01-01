@@ -1,49 +1,50 @@
 import { t } from '../../i18n';
 import { useState } from 'react';
 import { EQUIPMENT_LABEL, equipmentLabel, muscleLabel, formatWeight } from '../../domain/format';
-import { ALL_MUSCLES } from '../../domain/stats';
+import { ALL_MUSCLES, MUSCLE_GROUP_LABEL } from '../../domain/stats';
 import { defaultSteps } from '../../domain/weights';
+import { toggleFavorite } from '../../domain/exercise-editor';
 import { slug } from '../../domain/names';
 import type { Equipment, Exercise, Muscle } from '../../domain/types';
-import { Empty, ExerciseImage, exerciseModel, Sheet } from '../components';
+import { Empty, ExerciseImage, Sheet } from '../components';
+import { Star } from '../Food';
 import { MuscleFilter, useExerciseSearch } from '../MuscleFilter';
-import { StudioStill } from '../Model3D';
 import { Icon } from '../icons';
 import { go, href } from '../router';
 import { useStore } from '../store';
 
 export function Exercises() {
-  const { data } = useStore();
-  const { q, setQ, list, recent, filter } = useExerciseSearch(data.exercises, null, 'exercises');
-  const [searching, setSearching] = useState(q !== '');
+  const { data, repo, reload } = useStore();
+  const { q, setQ, list, filter } = useExerciseSearch(data.exercises, null, 'exercises');
   const [creating, setCreating] = useState(false);
-  const first = !q.trim() && list[0] && recent.has(list[0].id) && list[0].imageId === null && exerciseModel(list[0]) ? list[0] : null;
+  const star = async (e: Exercise) => {
+    await repo.upsertExercise(toggleFavorite(e));
+    await reload();
+  };
+  const title = filter.muscle ? muscleLabel(filter.muscle) : filter.group ? t(`${MUSCLE_GROUP_LABEL[filter.group]}|muscle`) : filter.only ? t('Favourites') : t('All exercises');
   return (
     <div className="screen">
       <header className="top">
         <div className="topbar">
           <h1 className="page-title" style={{ textAlign: 'left' }}>{t('Exercises')}</h1>
           <button type="button" className="icon-btn" aria-label={t('New exercise')} onClick={() => setCreating(true)}><Icon name="plus" /></button>
-          <button type="button" className="icon-btn" aria-label={t('Search exercises')} aria-expanded={searching} onClick={() => { setSearching(!searching); setQ(''); }}><Icon name={searching ? 'close' : 'search'} /></button>
         </div>
-        {searching && <div className="search"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} autoFocus placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+        <div className="search"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} placeholder={t('Search')} aria-label={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </header>
       <MuscleFilter {...filter} pictures />
       {list.length === 0 && <Empty>{t('No exercise found.')}</Empty>}
-      {first && (
-        <a className="tile-first" href={href('exercises', first.id)}>
-          <span className="pic"><StudioStill ex={first} /></span>
-          <b>{first.name}</b>
-        </a>
-      )}
-      <div className="tiles">
-        {list.filter((e) => e !== first).map((e) => (
-          <a key={e.id} className="tile" href={href('exercises', e.id)}>
-            <span className="pic"><ExerciseImage ex={e} /></span>
-            <b>{e.name}</b>
-          </a>
+      {list.length > 0 && <h2 className="sub-title">{title} <span>{list.length}</span></h2>}
+      <ul className="ex-list">
+        {list.map((e) => (
+          <li key={e.id}>
+            <a href={href('exercises', e.id)}>
+              <span className="pic"><ExerciseImage ex={e} /></span>
+              <span className="grow"><b>{e.name}</b><span className="muted small">{[e.equipment && equipmentLabel(e.equipment), e.muscle && muscleLabel(e.muscle)].filter(Boolean).join(' · ')}</span></span>
+            </a>
+            <Star on={!!e.favorite} name={e.name} onToggle={() => void star(e)} />
+          </li>
         ))}
-      </div>
+      </ul>
       {creating && <ExerciseForm onClose={() => setCreating(false)} />}
     </div>
   );

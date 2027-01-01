@@ -23,7 +23,7 @@ test('la vignette grandit jusqu’à la fiche, et le retour retrouve la liste fi
   const net = watchNetwork(page);
   await importNotebooks(page);
   await page.goto('/#/exercises');
-  await expect(page.locator('a.tile').first()).toBeVisible();
+  await expect(page.locator('.ex-list li > a').first()).toBeVisible();
   await page.getByRole('button', { name: 'Legs', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 400));
   await page.evaluate(() => {
@@ -39,8 +39,8 @@ test('la vignette grandit jusqu’à la fiche, et le retour retrouve la liste fi
     watch();
   });
   const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen.splice(0));
-  const tile = page.locator('a.tile').nth(5);
-  const name = (await tile.innerText()).trim();
+  const tile = page.locator('.ex-list li > a').nth(5);
+  const name = await tile.locator('b').innerText();
   await tile.scrollIntoViewIfNeeded();
   const at = await page.evaluate(() => scrollY);
   expect(at).toBeGreaterThan(200);

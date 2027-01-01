@@ -53,7 +53,7 @@ describe('mon personnage', () => {
     const { container } = mount(repo, '#/outfit');
     expect(await screen.findByText('3D is not available on this device.')).toBeInTheDocument();
     window.location.hash = '#/exercises';
-    await screen.findByRole('button', { name: 'Search exercises' });
+    await screen.findByRole('searchbox', { name: 'Search' });
     expect(container.querySelector('img')!.getAttribute('src')).toMatch(/exercises\/.+\.webp$/);
     expect(container.querySelector('img')!.style.opacity).toBe('');
   });

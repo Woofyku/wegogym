@@ -1,6 +1,6 @@
 import { dec, t, tn } from '../../i18n';
 import { useMemo, useState } from 'react';
-import { setDefaultSetup } from '../../domain/exercise-editor';
+import { setDefaultSetup, toggleFavorite } from '../../domain/exercise-editor';
 import { exerciseDescription } from '../../domain/library-info';
 import { equipmentLabel, formatWeight, muscleLabel } from '../../domain/format';
 import { setGoal, goalProgress } from '../../domain/goals';
@@ -71,7 +71,10 @@ export function ExerciseDetail({ id }: { id: string }) {
       <Studio ex={ex} labels>
         <div className="over">
           <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => back(['exercises'])}><Icon name="back" /></button>
-          <button type="button" className="icon-btn" aria-label={t('Edit')} onClick={() => setSheet('edit')}><Icon name="pencil" size={20} /></button>
+          <span className="row">
+            <button type="button" className={`icon-btn star${raw.favorite ? ' on' : ''}`} aria-pressed={!!raw.favorite} aria-label={t('Favourite: {0}', ex.name)} onClick={async () => { await repo.upsertExercise(toggleFavorite(raw)); await reload(); }}><Icon name={raw.favorite ? 'starred' : 'star'} size={20} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Edit')} onClick={() => setSheet('edit')}><Icon name="pencil" size={20} /></button>
+          </span>
         </div>
         {ex.imageId === null && <div className="side"><a className="icon-btn" href={href('outfit')} aria-label={t('My character')}><Icon name="shirt" size={20} /></a></div>}
       </Studio>
