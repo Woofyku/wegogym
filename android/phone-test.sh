@@ -38,13 +38,17 @@ adb shell dumpsys package com.android.chrome | grep -m1 versionName
 
 shot() { # petite image dans le journal : base64 -d > x.png
   adb exec-out screencap -p > "$1.png"
-  convert "$1.png" -resize 360x "$1-s.jpg"
-  echo "IMAGE $1 $(base64 -w0 "$1-s.jpg")"
+  if ffmpeg -v error -y -i "$1.png" -vf scale=360:-1 -q:v 6 "$1-s.jpg" </dev/null; then echo "IMAGE $1 $(base64 -w0 "$1-s.jpg")"; fi
+}
+logs() { # le journal du téléphone, réduit à l'appli et à Chrome
+  adb logcat -d -b crash | tail -60
+  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -v "GoogleApi" | tail -150 | cut -c1-400
+  adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head
 }
 screen() { timeout 20 adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
 see() { # attend un texte à l'écran
   for _ in $(seq 1 30); do screen | grep -qiE "$1" && return 0; sleep 2; done
-  echo "jamais vu : $1"; screen | grep -oE 'text="[^"]+"' | head -40; shot echec; adb logcat -d | grep -iE "cr_Origin|cr_PostMessage|$APP|TWA|AndroidRuntime" | tail -60; exit 1
+  echo "jamais vu : $1"; screen | grep -oE 'text="[^"]+"' | head -40; logs; shot echec; exit 1
 }
 state() { adb shell cat "/data/data/$APP/shared_prefs/widgets.xml" 2>/dev/null || true; }
 
@@ -54,7 +58,7 @@ see "Next workout|Prochaine"
 if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
 shot accueil
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
-state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb logcat -d | grep -iE "cr_|$APP" | tail -80; exit 1; }
+state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; logs; exit 1; }
 state | sed 's/&quot;/"/g'
 
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
