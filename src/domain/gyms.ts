@@ -5,7 +5,7 @@
  * Fonctions pures.
  */
 import { slug } from './names';
-import { DUMBBELL_STEPS, STACK_STEPS, nearestStep, onLadder, splitStack, validateSteps } from './weights';
+import { DUMBBELL_STEPS, DUMBBELL_STEPS_AWAY, STACK_STEPS, nearestStep, onLadder, splitStack, validateSteps } from './weights';
 import type { Exercise, Session } from './types';
 
 /** `stack` : l'échelle de chaque machine, comme à Basic-Fit ; `free` : on tape le poids ; une liste : les mêmes plaques sur toutes les machines. */
@@ -148,8 +148,9 @@ export const hasAddOns = (ex: Pick<Exercise, 'id' | 'libraryId' | 'equipment' | 
 /** Les poids qu'on peut choisir pour cet exo dans cette salle ; null = poids libre. Un poids déjà noté qui n'est pas dans l'échelle s'y ajoute. */
 export function stepsAt(ex: Exercise, gym: Gym, used: readonly number[]): number[] | null {
   const load = loadOf(ex);
-  if (load === 'free' || load === 'discs' || gym.weights === 'free') return null;
-  const base = load === 'dumbbell' ? (ex.weightSteps ?? DUMBBELL_STEPS) : Array.isArray(gym.weights) ? gym.weights : (ex.weightSteps ?? ladderFor(ex, used));
+  // des haltères restent des haltères, même là où les machines se règlent en poids libre
+  if (load === 'free' || load === 'discs' || (gym.weights === 'free' && load !== 'dumbbell')) return null;
+  const base = load === 'dumbbell' ? (gym.id === HOME_GYM ? (ex.weightSteps ?? DUMBBELL_STEPS) : DUMBBELL_STEPS_AWAY) : Array.isArray(gym.weights) ? gym.weights : (ex.weightSteps ?? ladderFor(ex, used));
   const cylinders = load === 'stack' && ex.equipment === 'cable' && gym.weights === 'stack';
   const extra = used.filter((w) => w > 0 && !(cylinders && splitStack(base, w)) && Math.abs(w - nearestStep(base, w)!) > 1.2);
   return [...new Set([...base, ...extra])].sort((a, b) => a - b);

@@ -9,8 +9,11 @@ import type { Equipment, Exercise } from './types';
 /** Stack de poulie (plaques de 10 lb ≈ 4,5 kg), 4,5 → 91 kg : relevé sur les carnets (14, 18, 23, 27, 32, 36, 41, 45…). */
 export const STACK_STEPS: readonly number[] = [4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59, 64, 68, 73, 77, 82, 86, 91];
 
-/** Haltères de la salle : de 2 en 2 kg à partir de 10 kg, jusqu'à 50 kg (confirmé par l'utilisateur). */
-export const DUMBBELL_STEPS: readonly number[] = Array.from({ length: 21 }, (_, i) => 10 + 2 * i);
+const byTwo = (from: number, to: number): number[] => Array.from({ length: (to - from) / 2 + 1 }, (_, i) => from + 2 * i);
+/** Haltères de Basic-Fit : de 2 en 2 kg, de 10 à 50 kg (confirmé par l'utilisateur). */
+export const DUMBBELL_STEPS: readonly number[] = byTwo(10, 50);
+/** Ceux des autres salles montent à 60 kg (confirmé aussi). */
+export const DUMBBELL_STEPS_AWAY: readonly number[] = byTwo(10, 60);
 
 /** Le petit cylindre qu'on pose sur la pile d'une poulie à Basic-Fit (le « + » des carnets) : une demi-plaque. */
 export const ADD_ON = 2.3;

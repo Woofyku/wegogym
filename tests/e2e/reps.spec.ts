@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { importNotebooks, noViolation } from './helpers';
+import { importNotebooks, noViolation, typeSet } from './helpers';
 
 test.use({ viewport: { width: 360, height: 727 }, reducedMotion: 'reduce' });
 
@@ -13,6 +13,35 @@ async function drag(page: Page, on: Locator, px: number) {
   for (let i = 0; i < 6; i++) { await page.waitForTimeout(40); await page.mouse.move(x, y - px + (i % 2)); }
   await page.mouse.up();
 }
+
+test('~ et fourchettes : au milieu de leurs touches et loin du poids, même à trois chiffres', async ({ page }) => {
+  await importNotebooks(page);
+  await page.goto('/#/playlists');
+  await page.getByRole('link', { name: /PEKDO/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  for (const i of [0, 1, 4]) { // haltères, poulie, poids du corps
+    await page.locator('.progress button').nth(i).click();
+    for (const mode of ['Exact reps', 'About this many reps', 'Range of reps', '118', 'About this many reps', 'Range of reps']) {
+      const big = mode === '118' || (await page.locator('.set-chip.done').count()) > 0;
+      if (mode === '118') { // notée, puis rouverte
+        await page.getByRole('button', { name: 'Exact reps' }).click();
+        await typeSet(page, '118');
+        await page.locator('.cta .primary').click();
+        await page.locator('.set-chip.done', { hasText: '118' }).click();
+        await expect(page.locator('.reps-wheel')).toHaveClass(/ long/);
+      } else await page.getByRole('button', { name: mode }).click();
+      const m = await page.evaluate(() => {
+        const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        const [a, b, k] = [box('.reps-wheel .big > :first-child'), box('.reps-wheel .big > :last-child'), box('.reps-mode')];
+        return { off: (a.left + b.right) / 2 - (k.left + k.right) / 2, left: a.left, gap: box('.total-kg, .stack-wheel, .free-weight').left - b.right };
+      });
+      const what = `exo ${i + 1}, ${mode}${big ? ', 3 chiffres' : ''}`;
+      expect(Math.abs(m.off), `${what} : centré`).toBeLessThanOrEqual(2);
+      expect(m.gap, `${what} : loin du poids`).toBeGreaterThanOrEqual(14);
+      expect(m.left, `${what} : loin du bord`).toBeGreaterThanOrEqual(16);
+    }
+  }
+});
 
 for (const theme of ['Light', 'Night']) {
   test(`reps à la roue, ${theme} : ~10, puis une fourchette dont chaque bout se tourne au doigt`, async ({ page }) => {

@@ -43,6 +43,17 @@ test('la pile pour les poulies, le râtelier pour les haltères, le cadran pour 
   await expect(kg(page)).toHaveAttribute('aria-valuenow', '38');
   await noViolation(page, 'haltères');
 
+  // ailleurs qu'à Basic-Fit, le même râtelier monte à 60 kg
+  await page.getByRole('button', { name: 'Gym: Basic-Fit. Change' }).click();
+  await page.getByRole('menuitemradio', { name: /On Air/ }).click();
+  await expect(page.locator('.rack .dumbbell.cur')).toBeVisible();
+  await expect(kg(page)).toHaveAttribute('aria-valuemax', '60');
+  await kg(page).press('ArrowUp');
+  await expect(kg(page)).toHaveAttribute('aria-valuenow', '40');
+  await page.getByRole('button', { name: 'Gym: On Air. Change' }).click();
+  await page.getByRole('menuitemradio', { name: /Basic-Fit/ }).click();
+  await expect(page.locator('.rack .dumbbell.cur')).toBeVisible();
+
   await page.locator('.progress button').nth(1).click();
   await expect(page.locator('.title-row h1')).toHaveText('Lat pulldown');
   await expect(page.locator('.stack-wheel')).toBeVisible();

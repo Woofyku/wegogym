@@ -23,6 +23,8 @@ test('la séance tient dans l’écran, sans rien qui se chevauche', async ({ pa
         width: document.documentElement.scrollWidth,
         log: box('.board > .cta').bottom,
         reps: box('.reps-wheel .big > :last-child').right,
+        from: box('.reps-wheel .big > :first-child').left,
+        keys: box('.reps-mode'),
         weight: box('.total-kg, .stack-wheel, .free-weight').left,
         buttons: Math.max(...[...document.querySelectorAll('.studio .over button')].map((b) => b.getBoundingClientRect().bottom)),
         board: box('.board').top,
@@ -31,7 +33,8 @@ test('la séance tient dans l’écran, sans rien qui se chevauche', async ({ pa
     });
     expect(m.width, `${m.name} : largeur`).toBe(360);
     expect(m.log, `${m.name} : « Valider » sort de l'écran`).toBeLessThanOrEqual(727.5);
-    expect(m.reps, `${m.name} : les reps passent sous le poids`).toBeLessThanOrEqual(m.weight);
+    expect(m.weight - m.reps, `${m.name} : les reps collent au poids`).toBeGreaterThanOrEqual(14);
+    expect(Math.abs((m.from + m.reps) / 2 - (m.keys.left + m.keys.right) / 2), `${m.name} : les reps ne sont pas centrées`).toBeLessThanOrEqual(2);
     expect(m.over, `${m.name} : le bas des réglages passe sous « Valider »`).toBeGreaterThanOrEqual(-1);
     expect(m.buttons, `${m.name} : un bouton du haut est coupé`).toBeLessThanOrEqual(m.board);
   }

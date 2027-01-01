@@ -27,9 +27,8 @@ describe('accents', () => {
 
   it('les couleurs du code sont celles de la feuille de styles, jour, nuit et téléphone', () => {
     for (const [mode, m] of MODES) {
-      const times = m === 'light' ? 1 : 2;
-      for (const [k, v] of Object.entries(PAPER[m])) expect(css.split(`\n  --${k}: ${v};`).length + css.split(`\n    --${k}: ${v};`).length - 2, `${mode} ${k}`).toBe(times);
-      for (const k of TOKENS) expect(css.split(new RegExp(`\\n +--${k}: var\\(--${m[0]}-${k}, ${ORANGE[m][k]}\\);`)).length - 1, `${mode} ${k}`).toBe(times);
+      for (const [k, v] of Object.entries(PAPER[m])) expect(css.split(`\n  --${k}: ${v};`).length + css.split(`\n    --${k}: ${v};`).length - 2, `${mode} ${k}`).toBe(1);
+      for (const k of TOKENS) expect(css.split(new RegExp(`\\n +--${k}: var\\(--${m[0]}-${k}, ${ORANGE[m][k]}\\);`)).length - 1, `${mode} ${k}`).toBe(1);
     }
   });
 
@@ -48,7 +47,7 @@ describe('accents', () => {
     const bad = MODES.flatMap(([mode, m]) => {
       const p = PAPER[m];
       const on = (['bg', 'card', 'surface2', 'panel', 'panel2'] as const).flatMap((bg) => [[`ink/${bg}`, p.ink, p[bg]], [`soft/${bg}`, p.soft, p[bg]]]);
-      return [...on, ['on/btn', p.on, p.btn]].filter(([, a, b]) => contrast(a!, b!) < 4.5).map(([what]) => `${mode} ${what}`);
+      return [...on, ['on/btn', p.on, p.btn], ['onlift/lift', p.onlift, p.lift]].filter(([, a, b]) => contrast(a!, b!) < 4.5).map(([what]) => `${mode} ${what}`);
     });
     expect(bad).toEqual([]);
   });
@@ -60,8 +59,10 @@ describe('accents', () => {
 
   it('en cours, fait et à venir ne se confondent jamais', () => {
     for (const p of every) for (const [mode, m] of MODES) {
-      const { now } = lookOf(p)[m];
-      expect(gap(now, PAPER[m].btn), `${p} ${mode} fait`).toBeGreaterThan(0.12);
+      const { now, done } = lookOf(p)[m];
+      expect(contrast(done, PAPER[m].on), `${p} ${mode} texte sur fait`).toBeGreaterThan(4.5);
+      expect(gap(now, PAPER[m].lift), `${p} ${mode} soulevé`).toBeGreaterThan(0.12);
+      expect(gap(now, done), `${p} ${mode} fait`).toBeGreaterThan(0.12);
       expect(gap(now, PAPER[m].off), `${p} ${mode} à venir`).toBeGreaterThan(0.12);
       expect(gap(now, PAPER[m].bg), `${p} ${mode} fond`).toBeGreaterThan(0.12);
     }

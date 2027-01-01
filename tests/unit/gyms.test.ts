@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GYMS, GYMS_MAX, HOME_GYM, MACHINE_STEPS, addGym, editGym, goalAt, gymHere, hasAddOns, loadOf, parseSteps, readGyms, removeGym, sameEverywhere, sessionsAt, stepsAt, usedWeights, viewFrom, withGoalAt, type Gym, type Gyms } from '../../src/domain/gyms';
+import { DEFAULT_GYMS, GYMS_MAX, HOME_GYM, MACHINE_STEPS, addGym, dialOf, editGym, goalAt, gymHere, hasAddOns, loadOf, parseSteps, readGyms, removeGym, sameEverywhere, sessionsAt, stepsAt, usedWeights, viewFrom, withGoalAt, type Gym, type Gyms } from '../../src/domain/gyms';
 import { goalSteps } from '../../src/domain/goals';
 import { sessionRecap } from '../../src/domain/insights';
 import { LIBRARY } from '../../src/domain/library';
@@ -7,7 +7,7 @@ import { liveRecord, sameAsLast } from '../../src/domain/live';
 import { periodReview } from '../../src/domain/period';
 import { startSession } from '../../src/domain/session-builder';
 import { lastHeavySets } from '../../src/domain/stats';
-import { DUMBBELL_STEPS, STACK_STEPS } from '../../src/domain/weights';
+import { DUMBBELL_STEPS, DUMBBELL_STEPS_AWAY, STACK_STEPS } from '../../src/domain/weights';
 import { mkExercise, mkPlaylist, mkSession, mkSet } from '../helpers/factories';
 
 const gyms = (): Gyms => readGyms(null);
@@ -110,9 +110,18 @@ describe('poids proposés', () => {
     expect(seen(basic)).toEqual([true, false, false]);
     expect(seen(onAir)).toEqual([false, false, false]);
   });
+  it('haltères : jusqu’à 50 kg à Basic-Fit, de 2 en 2 jusqu’à 60 kg dans toutes les autres salles', () => {
+    const away = [onAir, { id: 'x', name: 'X', weights: [5, 10, 15] }, { id: 'y', name: 'Y', weights: 'stack' as const }];
+    for (const g of away) for (const weightSteps of [[...DUMBBELL_STEPS], null]) expect(stepsAt({ ...curl, weightSteps }, g, []), g.id).toEqual([...DUMBBELL_STEPS_AWAY]);
+    expect([DUMBBELL_STEPS_AWAY[0], DUMBBELL_STEPS_AWAY.at(-1), DUMBBELL_STEPS_AWAY.length]).toEqual([10, 60, 26]);
+    expect(viewFrom(onAir, [curl, machine, pulley], []).exercises.map(dialOf)).toEqual(['rack', 'typed', 'typed']);
+    expect(stepsAt(curl, onAir, [8, 12])!.slice(0, 3)).toEqual([8, 10, 12]); // un poids tapé reste à portée
+    // un objectif posé là-bas au-dessus de 50 kg reste atteignable à Basic-Fit : l'historique des haltères est commun
+    expect(viewFrom(basic, [{ ...curl, goalKg: 56 }], []).exercises[0]!.weightSteps!.slice(-2)).toEqual([50, 56]);
+  });
   it('On Air : on tape ; une salle avec ses poids : la même pile partout', () => {
     expect(stepsAt(pulley, onAir, [60])).toBeNull();
-    expect(stepsAt(curl, onAir, [])).toBeNull();
+    expect(stepsAt(machine, onAir, [60])).toBeNull();
     expect(stepsAt(pulley, { id: 'x', name: 'X', weights: [5, 10, 15] }, [])).toEqual([5, 10, 15]);
   });
 });

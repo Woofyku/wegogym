@@ -12,17 +12,20 @@ Du crème, de l'encre, un seul accent. Demandée par l'utilisateur avec sa palet
 
 | | Jour | Nuit |
 |---|---|---|
-| Fond | `#F3EEE3` | `#111111` |
-| Carte / filet | `#FBF8F1` / `#DDD5C4` | `#1D1B18` / `#2C2925` |
-| Surface 2 | `#E6DFD0` | `#2B2823` |
-| À venir | `#D3C9B5` | `#3B372F` |
-| Encre / encre douce | `#111111` / `#4F4A41` | `#F3EEE3` / `#B9B09E` |
-| **Haut de l'accueil et d'une playlist** | `#CDC2AC` | `#2F2B24` |
-| Accent, texte et traits | `#A3380C` | `#F08A5B` |
-| Accent, aplat (texte à l'encre dessus) | `#D9541E` | `#D9541E` |
+| Fond | `#F3EEE3` | `#0A0A0A` |
+| Carte / filet | `#FBF8F1` / `#DDD5C4` | `#171717` / `#262626` |
+| Surface 2 | `#E6DFD0` | `#202020` |
+| À venir | `#D3C9B5` | `#2E2E2E` |
+| Encre / encre douce | `#111111` / `#4F4A41` | `#F4F2EF` / `#A8A5A0` |
+| **Haut de l'accueil et d'une playlist** | `#CDC2AC` | `#171717` |
+| Accent, texte et traits | `#A3380C` | `#ECB592` |
+| Accent, aplat (texte à l'encre dessus) | `#D9541E` | `#DD9A72` |
+| Série ou exo fait | encre | vert sauge `#A3C592` (blanc si l'accent est vert, ocre ou turquoise) |
+| Plaques, disques et haltères soulevés | encre | `#4A4744` |
 
 - **Le haut de l'accueil est crème foncé**, jamais orange ni de la couleur choisie : l'utilisateur trouve l'aplat vif trop agressif. Un test le vérifie.
-- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. `src/ui/styles.css` fait référence (`data-theme` sur `<html>`).
+- **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. `src/ui/styles.css` fait référence ; la nuit tient dans un seul bloc, `[data-night]`, que `applyLook` pose aussi quand le téléphone passe en sombre.
+- **La nuit a ses propres formes** : noir profond et gris neutres, accent adouci, boutons et séries tout ronds, cartes à 22 px, et une **barre flottante** d'icônes avec un bouton rond au milieu qui démarre ou reprend la séance. Les figures 3D perdent un peu de saturation. Le jour n'en reprend rien.
 - Contrastes vérifiés par axe (WCAG AA) sur tous les écrans, **de jour et de nuit** (`tests/e2e`).
 - **Police** : Instrument Sans, embarquée ; les chiffres dans la même, serrée à 80 % (`src/ui/fonts.css`). Graisses 400 à 600. La taille fait la hiérarchie : le nom de la séance prend toute la largeur qu'il peut (`titleSize`).
 - **La signature : le disque vu de face.** Les jours de la semaine (la date dedans), les haltères du râtelier, la couleur d'une playlist, les accents dans les réglages.

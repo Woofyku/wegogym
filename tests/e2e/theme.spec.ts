@@ -100,3 +100,26 @@ test('la photo du profil est dans le classement entre amis', async ({ page }) =>
   expect(await photo.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(480);
   await noViolation(page, 'classement avec photo');
 });
+
+test('la nuit, la barre du bas flotte et son bouton rond démarre ou reprend la séance', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 727 });
+  await importNotebooks(page);
+  const go = page.getByRole('navigation').getByRole('link', { name: 'Start workout' });
+  await expect(go).toBeHidden(); // le jour garde ses quatre onglets
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Night', exact: true }).click();
+  await page.goto('/#/playlists');
+  await expect(go).toBeVisible();
+  // des icônes seules, mais chaque onglet garde son nom, et tout est assez grand pour le pouce
+  for (const name of ['Home', 'Playlists', 'Exercises', 'History', 'Start workout']) {
+    const at = (await page.getByRole('navigation').getByRole('link', { name, exact: true }).boundingBox())!;
+    expect(Math.min(at.width, at.height), name).toBeGreaterThanOrEqual(48);
+  }
+  await page.getByRole('link', { name: /PEKDO/ }).click();
+  await page.getByRole('button', { name: 'Start this workout' }).click();
+  await expect(page.locator('.title-row h1')).toHaveText('Incline dumbbell press');
+  await page.goto('/#/history');
+  await go.click();
+  await expect(page.locator('.title-row h1')).toHaveText('Incline dumbbell press');
+  await noViolation(page, 'séance de nuit');
+});

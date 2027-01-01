@@ -1,5 +1,5 @@
 import { t, type Key } from '../i18n';
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { formatSetParts } from '../domain/format';
 import type { Exercise, SetEntry } from '../domain/types';
 import { cover } from './lib/covered';
@@ -201,11 +201,14 @@ export function BottomNav({ current }: { current: string }) {
   return (
     <nav className="nav" aria-label={t('Main')}>
       <div className="nav-inner">
-        {TABS.map((tab) => (
-          <a key={tab.label} href={href(...tab.to)} aria-current={(tab.to[0] ?? '') === current ? 'page' : undefined}>
-            <Icon name={tab.icon} />
-            {t(tab.label)}
-          </a>
+        {TABS.map((tab, i) => (
+          <Fragment key={tab.label}>
+            {i === 2 && <a className="go" href={href('start')}><Icon name="play" />{t('Start workout')}</a>}
+            <a href={href(...tab.to)} aria-current={(tab.to[0] ?? '') === current ? 'page' : undefined}>
+              <Icon name={tab.icon} />
+              {t(tab.label)}
+            </a>
+          </Fragment>
         ))}
       </div>
     </nav>

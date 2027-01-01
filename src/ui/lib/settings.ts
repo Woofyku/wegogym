@@ -77,11 +77,25 @@ function paint(palette: Palette): void {
   }
 }
 
+const dusk = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+
+/** Fait-il nuit dans l'appli ? Choisi, ou suivi du téléphone ; la feuille de styles ne regarde que `data-night`. */
+function nightfall(): void {
+  const { dataset } = document.documentElement;
+  document.documentElement.toggleAttribute('data-night', dataset.theme === 'dark' || (dataset.theme === 'auto' && !!dusk?.matches));
+}
+// le téléphone passe au mode sombre pendant que l'appli est ouverte
+dusk?.addEventListener('change', () => {
+  nightfall();
+  paintStatusBar();
+});
+
 /** Langue et apparence valent pour toute la page : on les pose avant de dessiner l'écran. */
 export function applyLook({ language, theme, palette }: Pick<Settings, 'language' | 'theme' | 'palette'>): void {
   setLang(language);
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = theme;
+  nightfall();
   paint(palette);
   try {
     localStorage.setItem(HINT, `${language} ${theme} ${palette}`);

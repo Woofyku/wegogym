@@ -101,9 +101,12 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
   });
 });
 
-test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo', async ({ page }) => {
+for (const [theme, top] of [['Light', '#cdc2ac'], ['Night', '#171717']] as const) test(`aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await importNotebooks(page);
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: theme, exact: true }).click();
+  await expect(page.getByRole('button', { name: theme, exact: true })).toHaveAttribute('aria-pressed', 'true');
   const screens = ['', 'playlists', 'exercises', 'exercises/lib-bench-press', 'history', 'month', 'muscles', 'week', 'year', 'runs', 'home', 'outfit', 'body', 'meals', 'start', 'settings', 'import', 'rank', 'friends', 'friend/casse', 'profile', 'profile/edit'];
   for (const s of screens) {
     await page.goto(`/#/${s}`);
@@ -111,12 +114,12 @@ test('aucun écran ne finit sous la barre du bas, et le haut du téléphone suit
     await page.waitForTimeout(150);
     const hidden = await page.evaluate(() => {
       window.scrollTo(0, 1e6);
-      const end = document.querySelector('.nav')?.getBoundingClientRect().top ?? innerHeight;
+      const end = document.querySelector('.nav-inner')?.getBoundingClientRect().top ?? innerHeight;
       return [...document.querySelectorAll('.screen button, .screen a, .screen input, .screen p, .screen .card')]
         .filter((e) => !e.closest('.sticky-cta') && e.getBoundingClientRect().height > 1 && e.getBoundingClientRect().bottom > end + 0.5)
         .map((e) => e.textContent!.slice(0, 40));
     });
     expect(hidden, `bas de #/${s}`).toEqual([]);
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toBe('#cdc2ac');
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content'), `haut de #/${s}`).toBe(top);
   }
 });
