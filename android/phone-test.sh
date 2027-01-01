@@ -43,7 +43,9 @@ shot() { # petite image dans le journal : base64 -d > x.png
 }
 logs() { # le journal du téléphone, réduit à l'appli et à Chrome
   adb logcat -d -b crash | tail -60
-  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -vE "GoogleApi|WifiLast|ImsRes|Wallpaper|AWNetwork|Variations|SystemServerTiming|freez|cr_media|SandboxedProcess|WebView|cr_LibraryLoader|cr_Caching" | tail -150 | cut -c1-400
+  adb logcat -d | grep -E "WeGoGym|cr_CustomTabsConn|cr_Origin|cr_PostMess|cr_ClientMan|cr_ChromeOrigin" || true
+  adb logcat -d | grep -E "am_freeze|am_unfreeze|(freezing|unfroze).*wegogym|Kill.*wegogym" || true
+  adb logcat -d | grep -iE "ActivityTaskManager|ActivityManager.*(wegogym|chrome)|cr_|$APP|Twa|CustomTab|OriginVerif|FATAL" | grep -vE "GoogleApi|WifiLast|ImsRes|Wallpaper|AWNetwork|Variations|SystemServerTiming|freez|cr_media|SandboxedProcess|WebView|cr_LibraryLoader|cr_Caching" | tail -40 | cut -c1-400
   adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head
 }
 screen() { timeout 20 adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
@@ -58,8 +60,12 @@ timeout 60 adb shell am start -W -n "$APP/.MainActivity"
 see "Start a workout|This week"
 if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
 shot accueil
+# ce que la page reçoit : lu par les outils de développement de Chrome, sur une deuxième ouverture
+adb forward tcp:9222 localabstract:chrome_devtools_remote
+page() { node android/page.mjs "$1" || true; }
+page 'window.seen=[];addEventListener("message",e=>seen.push([e.origin,String(e.data).slice(0,80),e.ports.length]));[location.href,document.referrer,navigator.userAgent].join(" ")'
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
-state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; logs; exit 1; }
+state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"; sleep 12; page 'JSON.stringify([location.href, window.seen])'; logs; exit 1; }
 state | sed 's/&quot;/"/g'
 
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"

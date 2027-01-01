@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,8 @@ final class Link {
 
   static final Uri SITE = Uri.parse("https://gym.woofyku.wf");
   static final String HELLO = "wegogym:widgets";
+
+  private static final String TAG = "WeGoGym";
 
   private final Context app;
   @Nullable private Connection connection;
@@ -69,7 +72,7 @@ final class Link {
       CustomTabsSession session = client.newSession(talk, sessionId);
       if (session != null) {
         talk.session = session;
-        session.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, SITE, null);
+        Log.i(TAG, "session, link check asked: " + session.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, SITE, null));
       }
       Callback to = waiting;
       waiting = null;
@@ -94,7 +97,7 @@ final class Link {
     }
 
     private void open() {
-      if (trusted && loaded && session != null) session.requestPostMessageChannel(SITE, SITE, new Bundle());
+      if (trusted && loaded && session != null) Log.i(TAG, "channel asked: " + session.requestPostMessageChannel(SITE, SITE, new Bundle()));
     }
 
     @Override
@@ -102,12 +105,14 @@ final class Link {
       outer.onRelationshipValidationResult(relation, origin, result, extras);
       if (relation != CustomTabsService.RELATION_USE_AS_ORIGIN) return;
       trusted = result;
+      Log.i(TAG, "link checked: " + result);
       open();
     }
 
     @Override
     public void onNavigationEvent(int event, @Nullable Bundle extras) {
       outer.onNavigationEvent(event, extras);
+      Log.i(TAG, "navigation " + event);
       if (event != NAVIGATION_FINISHED) return;
       loaded = true;
       open(); // à chaque page chargée : une mise à jour du site recharge la page, et l'ancien port meurt avec elle
@@ -116,13 +121,15 @@ final class Link {
     @Override
     public void onMessageChannelReady(@Nullable Bundle extras) {
       outer.onMessageChannelReady(extras);
-      if (session != null) session.postMessage(HELLO, null);
+      if (session != null) Log.i(TAG, "channel ready, hello: " + session.postMessage(HELLO, null));
     }
 
     @Override
     public void onPostMessage(@NonNull String message, @Nullable Bundle extras) {
       outer.onPostMessage(message, extras);
-      if (Store.save(app, message)) Widgets.refresh(app);
+      boolean changed = Store.save(app, message);
+      Log.i(TAG, "state received: " + message.length() + ", new: " + changed);
+      if (changed) Widgets.refresh(app);
     }
 
     @Override
