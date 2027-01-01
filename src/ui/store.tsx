@@ -1,5 +1,6 @@
 import { t, tr } from '../i18n';
 import { importNotebooks } from '../domain/import/cleanup';
+import { dropHeld, holdSession, restoreHeld } from './lib/pending';
 import { protectStorage } from './lib/backup-file';
 import { applyLook, loadSettings, storeSettings, type Settings } from './lib/settings';
 import { gymById, gymHere, gymOf, viewFrom, type Gym, type LocalView } from '../domain/gyms';
@@ -119,6 +120,7 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
     (async () => {
       try {
         await repo.ensureLibrary();
+        await restoreHeld((s) => repo.saveSession(s));
         await repo.migrate();
         // premier lancement : import automatique des carnets embarqués (une seule fois)
         if (seed && seed.length > 0 && !(await repo.getSetting('seeded', false))) {
@@ -146,10 +148,11 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const commitSession = useCallback(
     async (s: Session) => {
+      const release = holdSession(s);
       setData((d) => (d ? { ...d, sessions: d.sessions.some((x) => x.id === s.id) ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [s, ...d.sessions] } : d));
       queue.current = queue.current.then(() => repo.saveSession(s)).catch((e: unknown) => {
         toast(e instanceof Error ? e.message : t('Could not save.'), true);
-      });
+      }).then(release);
       await queue.current;
     },
     [repo, toast],
@@ -157,6 +160,7 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const dropSession = useCallback(
     async (id: string) => {
+      dropHeld();
       queue.current = queue.current.then(() => repo.deleteSession(id)).catch(() => toast(t('Could not save.'), true));
       await reload();
     },

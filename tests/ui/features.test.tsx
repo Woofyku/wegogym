@@ -435,7 +435,7 @@ describe('langue et apparence', () => {
 
     await user.click(pick('Green'));
     await waitFor(() => expect(pick('Green')).toHaveAttribute('aria-pressed', 'true'));
-    expect([style.getPropertyValue('--l-now'), style.getPropertyValue('--d-ac')]).toEqual([lookOf('green').light.now, lookOf('green').dark.ac]);
+    expect([style.getPropertyValue('--l-now'), style.getPropertyValue('--d-play')]).toEqual([lookOf('green').light.now, lookOf('green').play]);
     expect(await repo.getSetting('accent', null)).toBe('green');
 
     // sa propre couleur part de celle qui est en place, puis se règle à la glissière

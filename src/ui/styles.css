@@ -26,7 +26,10 @@
   --now: var(--l-now, #d9541e);
   --rim: var(--l-rim, #8e330c);
   --tint: var(--l-tint, #f4dccb);
-  --done: var(--l-done, #111111);
+  --play: var(--now);
+  --done: #111111;
+  /* le fond d'une série faite */
+  --filled: var(--done);
   --danger: #b3264f;
   --c-violet: #7a5ea8;
   --c-blue: #3f76ae;
@@ -41,31 +44,34 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
-/* la nuit : noir profond, gris neutres, accent adouci. Posé par applyLook, aussi pour « comme le téléphone » */
+/* la nuit : noir et gris neutres. La couleur y est rare et veut dire une chose : `play` lance la séance et montre les muscles,
+   `done` est fait ; ce qu'on choisit est blanc. Posé par applyLook, aussi pour « comme le téléphone » */
 :root[data-night] {
   color-scheme: dark;
   --bg: #0a0a0a;
-  --card: #171717;
-  --surface2: #202020;
-  --line: #262626;
-  --edge: #6a6865;
-  --ink: #f4f2ef;
-  --soft: #a8a5a0;
-  --btn: #f4f2ef;
+  --card: #1c1c1c;
+  --surface2: #2b2b2b;
+  --line: #2a2a2a;
+  --edge: #6e6e6e;
+  --ink: #ffffff;
+  --soft: #a0a0a0;
+  --btn: #ffffff;
   --on: #0a0a0a;
-  --off: #2e2e2e;
-  --thumb: #171717;
-  --panel: #171717;
-  --panel2: #262626;
-  --lift: #4a4744;
-  --onlift: #f4f2ef;
-  --ac: var(--d-ac, #ecb592);
-  --now: var(--d-now, #dd9a72);
-  --rim: var(--d-rim, #8f5a3b);
-  --tint: var(--d-tint, #2b211b);
-  --done: var(--d-done, #a3c592);
-  --danger: #ff93b0;
-  --skin: #57534e;
+  --off: #353535;
+  --thumb: #1c1c1c;
+  --panel: #1a1a1a;
+  --panel2: #2b2b2b;
+  --lift: #484848;
+  --onlift: #ffffff;
+  --ac: #ffffff;
+  --now: #ffffff;
+  --rim: #a0a0a0;
+  --tint: #2b2b2b;
+  --play: var(--d-play, #d9a184);
+  --done: #8fa377;
+  --filled: #30372a;
+  --danger: #e3a3ae;
+  --skin: #555555;
 }
 .top { position: relative; display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
 /* une plaque : noire quand elle est faite ou soulevée, sable quand elle attend */
@@ -256,8 +262,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .swatches i { width: 30px; height: 30px; border-radius: 15px; box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.22); }
 .swatches [aria-pressed='true'] i { outline: 2.5px solid var(--ink); outline-offset: 3px; }
 .eyebrow.past { margin-top: -8px; text-align: center; }
-.home-last { position: relative; padding: 20px; border-radius: 20px; background: #111111; color: var(--ink); --ink: #f3eee3; --soft: #c9c0ae; --ac: var(--d-ac, #ecb592); --thumb: #2b2823; --line: #2c2925; }
-:root[data-night] .home-last { background: var(--card); --thumb: #262626; --line: #262626; }
+.home-last { position: relative; padding: 20px; border-radius: 20px; background: #111111; color: var(--ink); --ink: #f3eee3; --soft: #c9c0ae; --ac: var(--d-play, #d9a184); --thumb: #2b2823; --line: #2c2925; }
+:root[data-night] .home-last { --ink: #ffffff; --soft: #a0a0a0; --thumb: #262626; --line: #2b2b2b; }
 .home-last .info { display: flex; flex-direction: column; gap: 4px; min-height: 168px; padding-right: 172px; }
 .home-last .info b { font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; overflow-wrap: anywhere; }
 .home-last .now { margin-top: auto; font-weight: 600; font-size: 14px; }
@@ -295,7 +301,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .studio .under { position: absolute; left: 16px; bottom: 40px; display: flex; gap: 8px; pointer-events: none; }
 .studio .spring { flex: 1; }
 .studio .over > *, .studio .side > *, .studio .under > * { pointer-events: auto; }
-.icon-btn.marked::after { content: ''; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px var(--card); }
+.icon-btn.marked::after { content: ''; position: absolute; right: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--play); box-shadow: 0 0 0 2px var(--card); }
 .studio .when { padding: 6px 12px; border-radius: 10px; background: var(--card); font-size: 14px; font-weight: 500; }
 .studio button.when { position: relative; display: flex; align-items: center; gap: 8px; border: 0; color: var(--ink); }
 .studio button.when::after { content: ''; position: absolute; inset: -8px 0; }
@@ -303,7 +309,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .studio .tags { pointer-events: none; }
 .studio .tags line { stroke: var(--ink); stroke-width: 1.5; }
 .studio .tags circle { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
-.studio .tags .main circle { fill: var(--now); }
+.studio .tags .main circle { fill: var(--play); }
 .studio .tags > span { position: absolute; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--card); font-size: 15px; font-weight: 600; line-height: 32px; white-space: nowrap; }
 .studio .tags > .main { background: var(--now); color: #111111; }
 
@@ -333,7 +339,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 
 /* charge par séance, en plaques */
 .plate-chart { display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; }
-.plate-chart > div { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.plate-chart > div { flex: 1; min-width: 0; max-width: 64px; display: flex; flex-direction: column; text-align: center; }
 .plate-chart b { height: 22px; font-family: var(--num); font-size: 16px; line-height: 20px; white-space: nowrap; }
 .plate-chart .col { display: flex; flex-direction: column; gap: 2px; }
 .plate-chart i { flex: none; border-radius: 2px; background: color-mix(in oklab, var(--off), var(--edge) 18%); }
@@ -550,7 +556,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; }
 .cran b { position: absolute; left: 0; right: 0; top: 40px; font-weight: 600; font-size: 22px; line-height: 28px; text-align: center; }
 .cran.cur { color: var(--ink); }
 .cran.goal b { color: var(--ac); }
-.pawl { position: absolute; left: 50%; top: 0; width: 22px; height: 50px; margin-left: -11px; fill: var(--now); pointer-events: none; }
+.pawl { position: absolute; left: 50%; top: 0; width: 22px; height: 50px; margin-left: -11px; fill: var(--play); pointer-events: none; }
 .kilo { flex: 1; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); font-family: var(--num); font-weight: 600; font-size: 20px; }
 
 /* clavier */
@@ -733,12 +739,13 @@ a.opt { color: inherit; text-decoration: none; }
 .looks button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border: 1.5px solid transparent; border-radius: 14px; background: none; font-size: 13px; line-height: 16px; font-weight: 500; }
 .looks [aria-pressed='true'] { border-color: var(--ink); font-weight: 600; }
 .look { --look-rim: var(--day-rim, transparent); position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--day); }
-[data-night] .look { --look-rim: var(--night-rim, transparent); background: var(--night); }
+[data-night] .look { --look-rim: color-mix(in oklab, var(--night, transparent), transparent 55%); background: var(--night); }
+[data-night] .look::before { border-color: color-mix(in oklab, var(--look-rim), #000000 35%); }
 .look::before { content: ''; position: absolute; inset: 11%; border-radius: 50%; border: 2px solid var(--look-rim); }
 .look::after { content: ''; position: absolute; inset: 37%; border-radius: 50%; background: var(--card); }
 .hue { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 4px 0; border-radius: 14px; }
-.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--now); border: 4px solid var(--card); box-shadow: 0 0 0 1px var(--edge); }
-.hue::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--now); border: 4px solid var(--card); box-shadow: 0 0 0 1px var(--edge); }
+.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--play); border: 4px solid var(--card); box-shadow: 0 0 0 1px var(--edge); }
+.hue::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--play); border: 4px solid var(--card); box-shadow: 0 0 0 1px var(--edge); }
 
 /* -------- profil -------- */
 .avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: var(--surface2); color: var(--ink); line-height: 1; font-weight: 600; }
@@ -797,6 +804,7 @@ a.opt { color: inherit; text-decoration: none; }
 .stat3 b { display: block; font-family: var(--num); font-size: 30px; line-height: 34px; font-weight: 600; }
 .stat3 span { font-size: 12px; color: var(--soft); }
 .trophy { color: var(--ac); }
+[data-night] .trophy { color: var(--play); }
 .sep-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .review { font-size: 13px; padding: 8px 0; border-top: 1px solid var(--line); word-break: break-word; }
 .review code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--surface2); padding: 1px 5px; border-radius: 4px; }
@@ -957,7 +965,7 @@ a.opt { color: inherit; text-decoration: none; }
 .body-tile[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink); }
 .body-part, .body-part i { display: block; width: 100%; height: 100%; }
 .body-part { background: url('./body-parts.webp') 0 0 / 600% 400%; }
-.body-part i { background: var(--now); -webkit-mask: url('./body-parts-on.webp') 0 0 / 600% 400%; mask: url('./body-parts-on.webp') 0 0 / 600% 400%; }
+.body-part i { background: var(--play); -webkit-mask: url('./body-parts-on.webp') 0 0 / 600% 400%; mask: url('./body-parts-on.webp') 0 0 / 600% 400%; }
 
 /* -------- passer d'un écran à l'autre (lib/move.ts) -------- */
 /* la page n'est pas photographiée : elle reste vivante et répond au doigt pendant que l'image voyage */
@@ -996,7 +1004,7 @@ a.opt { color: inherit; text-decoration: none; }
 @keyframes roll-down { from { transform: translateY(-100%); } }
 /* sous le doigt, la roue tourne déjà */
 .held .digits i { animation-duration: 0.01s; }
-.set-chips .set-chip { background: linear-gradient(var(--done), var(--done)) bottom / 100% 0 no-repeat; }
+.set-chips .set-chip { background: linear-gradient(var(--filled), var(--filled)) bottom / 100% 0 no-repeat; }
 .set-chips .set-chip.done { background-size: 100% 100%; }
 .set-chips .set-chip.cur { background-color: var(--now); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1007,7 +1015,7 @@ a.opt { color: inherit; text-decoration: none; }
 /* -------- le corps à plat -------- */
 .flat-body { display: block; width: 100%; height: auto; overflow: visible; }
 .flat-body .skin { fill: var(--skin, #d2cabb); }
-.flat-body .muscle { fill: var(--now); transition: opacity 0.45s; pointer-events: none; }
+.flat-body .muscle { fill: var(--play); transition: opacity 0.45s; pointer-events: none; }
 .flat-body image { pointer-events: none; opacity: 0.68; }
 .flat-body .hit { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
 .flat-body .hit.wide { stroke: transparent; stroke-width: 44px; stroke-linejoin: round; }
@@ -1026,7 +1034,7 @@ a.opt { color: inherit; text-decoration: none; }
 .story { position: fixed; inset: 0; z-index: 30; width: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--fond); color: var(--encre); transition: background-color 0.35s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .story.night { --fond: #111111; --encre: #f3eee3; --skin: #8f8674; }
 .story.sand { --fond: #cdc2ac; --encre: #111111; --skin: #f3eee3; }
-.story.accent { --fond: var(--now); --encre: #111111; }
+.story.accent { --fond: var(--play); --encre: #111111; }
 .story .ticks { position: absolute; z-index: 3; left: 12px; right: 12px; top: calc(10px + var(--safe-t)); display: flex; gap: 4px; pointer-events: none; }
 .story .ticks i { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--encre) 26%, transparent); }
 .story .ticks i::before { content: ''; display: block; height: 100%; background: var(--encre); transform-origin: left; transform: scaleX(0); }
@@ -1049,7 +1057,7 @@ a.opt { color: inherit; text-decoration: none; }
 .story .discs { display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: flex-start; gap: 10px; padding-bottom: 28px; }
 .story .discs i { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle, #111111 0 7px, #f3eee3 7.5px 15px, #a79d89 15.5px 17px, #f3eee3 17.5px); }
 .story .track { width: 260px; fill: none; stroke: #f3eee3; stroke-width: 22; }
-.story .track .lap { stroke: var(--now); stroke-linecap: round; stroke-dasharray: 1; }
+.story .track .lap { stroke: var(--play); stroke-linecap: round; stroke-dasharray: 1; }
 .story .sum { display: grid; gap: 4px; margin: 20px 0 28px; font-size: 22px; }
 .story .sum b { font-family: var(--num); font-size: 40px; line-height: 1.1; margin-right: 6px; }
 .story .page .btn { position: relative; z-index: 2; margin-top: 10px; background: #f3eee3; color: #111111; }
@@ -1073,16 +1081,44 @@ a.opt { color: inherit; text-decoration: none; }
 /* -------- la nuit : formes rondes, barre flottante -------- */
 .nav .go { display: none; }
 [data-night] .nav { background: linear-gradient(transparent, var(--bg) 62%); border: 0; padding: 26px 16px calc(14px + var(--safe-b)); pointer-events: none; }
-[data-night] .nav-inner { display: flex; align-items: center; justify-content: space-between; max-width: 448px; height: 64px; padding: 0 8px; border-radius: 32px; background: #1c1c1c; box-shadow: inset 0 0 0 1px #2c2c2c; pointer-events: auto; }
+[data-night] .nav-inner { display: flex; align-items: center; justify-content: space-between; max-width: 448px; height: 64px; padding: 0 8px; border-radius: 32px; background: linear-gradient(#242424, #171717); box-shadow: inset 0 0 0 1px #2e2e2e; pointer-events: auto; }
 [data-night] .nav a { width: 52px; height: 52px; min-height: 0; padding: 0; gap: 0; justify-content: center; border-radius: 26px; font-size: 0; }
 [data-night] .nav a svg { width: 23px; height: 23px; }
-[data-night] .nav a[aria-current='page'] { background: #303030; }
-[data-night] .nav .go { display: flex; background: var(--now); color: #111111; }
+[data-night] .nav a[aria-current='page'] { background: #3a3a3a; }
+[data-night] .nav .go { display: flex; background: var(--play); color: #111111; }
 [data-night] .screen:not(.no-nav) { padding-bottom: calc(120px + var(--safe-b)); }
 [data-night] .toast { bottom: calc(92px + var(--safe-b)); border-radius: 20px; }
 [data-night] :is(.btn, .icon-btn, .chip, .set-chip) { border-radius: 30px; }
-[data-night] .icon-btn:not(.plain), [data-night] .studio .btn { background: var(--panel2); }
+[data-night] .icon-btn:not(.plain), [data-night] .studio .btn { background: var(--surface2); }
+/* le noir a du relief : gris en haut de page, cartes éclairées du dessus, un filet. Jamais une teinte vers une autre */
+[data-night] body { background: linear-gradient(var(--panel), var(--bg) 360px) no-repeat var(--bg); }
+[data-night] .top:is(.hero, .band) { background: none; }
 [data-night] :is(.card, .opt) { border-radius: 22px; }
+[data-night] :is(.card, .home-last, .opt) { background: linear-gradient(#232323, #1a1a1a); box-shadow: inset 0 0 0 1px #2b2b2b; }
+[data-night] .opt { border-color: transparent; }
+[data-night] .opt.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+[data-night] .studio { background: linear-gradient(var(--panel), #161616); }
+/* l'accueil a déjà son bouton rond pour lancer : celui du haut se tait */
+[data-night] .hero .btn.primary { background: var(--surface2); color: var(--ink); }
+/* un lien de titre est une petite touche grise, un lien dans une phrase se souligne */
+[data-night] :is(.section-title > :is(a, .link), .sep-title a, .row.between > button.link) { padding: 6px 12px; border-radius: 16px; background: var(--surface2); font-size: 13px; }
+[data-night] :is(p, span, .empty, .plateau-tip):not(.sep-title) > a.link { text-decoration: underline; text-underline-offset: 3px; }
+/* la séance : le poids choisi en blanc, la goupille en couleur, le reste gris */
+[data-night] .set-chip.done { color: #d3dcc7; }
+[data-night] .set-chips .set-chip.cur { background-color: #333333; box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+[data-night] .reps-mode [aria-pressed='true'] span { background: #4a4a4a; color: var(--ink); }
+[data-night] .stack-wheel .pin { background: var(--play); }
+[data-night] .stack-wheel .slab.pale:not(.cur) { background: #232323; }
+[data-night] .reps-wheel.range .big > :not(.cur) { color: var(--soft); }
+/* un jour fait est une plaque de fonte, aujourd'hui est blanc */
+[data-night] .week-bar i { background-color: var(--c, var(--lift)); color: var(--onlift); }
+[data-night] .week-bar .today i { background: var(--now); color: var(--on); }
+[data-night] .week-bar :is(.upcoming, .missed) i { background: none; color: var(--soft); }
+[data-night] .delta.up { color: var(--done); }
 [data-night] .flat-body image { opacity: 0.85; }
-/* les figures gardent leur modelé, l'orange vif en moins */
-[data-night] :is(.pic, .figure, .room, .lens, .tile-first) > :is(img, canvas), [data-night] img.thumb { filter: saturate(0.72); }
+[data-night] .body-part { filter: brightness(0.85); }
+[data-night] body:has(.mannequin) { background: var(--bg); }
+/* les figures gardent leur modelé, sans éclat : l'orange vif tire vers le cuivre, le plâtre ne brille plus */
+[data-night] :is(.pic, .figure, .room, .lens, .tile-first) > :is(img, canvas), [data-night] img.thumb { filter: saturate(0.55) brightness(0.9); }
+/* en petit, les badges se fondent dans la page ; en grand, sur leur écran, ils gardent leurs couleurs */
+[data-night] :is(.home, .my-badges, .badge-strip, .list-row, .standings) .rank-badge { filter: saturate(0.6) brightness(0.92); }

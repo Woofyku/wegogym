@@ -70,8 +70,8 @@ function paint(palette: Palette): void {
   const { style, dataset } = document.documentElement;
   if ((dataset.palette ?? DEFAULT_PALETTE) === palette) return;
   dataset.palette = palette;
-  const { light, dark } = lookOf(palette);
-  for (const k of TOKENS) for (const [name, color] of [[`--l-${k}`, light[k]], [`--d-${k}`, dark[k]]] as const) {
+  const { light, play } = lookOf(palette);
+  for (const [name, color] of [...TOKENS.map((k) => [`--l-${k}`, light[k]] as const), ['--d-play', play] as const]) {
     if (palette === DEFAULT_PALETTE) style.removeProperty(name);
     else style.setProperty(name, color);
   }

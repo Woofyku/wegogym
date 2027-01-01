@@ -101,7 +101,7 @@ test.describe('corps de la semaine, équilibre, séance oubliée, année', () =>
   });
 });
 
-for (const [theme, top] of [['Light', '#cdc2ac'], ['Night', '#171717']] as const) test(`aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo, ${theme}`, async ({ page }) => {
+for (const [theme, top] of [['Light', '#cdc2ac'], ['Night', '#1a1a1a']] as const) test(`aucun écran ne finit sous la barre du bas, et le haut du téléphone suit la scène de l’accueil et de la fiche d’un exo, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await importNotebooks(page);
   await page.goto('/#/settings');

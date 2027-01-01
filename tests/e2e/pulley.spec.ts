@@ -34,7 +34,7 @@ test('poulie à Basic-Fit : les cylindres de 2,3 kg se posent sur la pile et sui
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   const logged = page.getByRole('button', { name: new RegExp(`^Set 1: .*${next}$`) });
   await page.getByRole('button', { name: new RegExp(`^Log .*${next}$`) }).click();
-  await expect(logged).toBeVisible(); // affichée une fois écrite dans la base
+  await expect(logged).toBeVisible();
   await page.reload();
   await expect(logged).toBeVisible();
   await expect(cylinder(page, 1)).toHaveAttribute('aria-pressed', 'true');
@@ -67,4 +67,24 @@ test('chronomètre : une série, son repos, et leurs durées dans la séance fin
   await page.getByRole('dialog').getByRole('button', { name: /finish/i }).last().click();
   await expect(page.locator('.done-sets .times').first()).toHaveText(/^0:0\d · rest 0:0\d$/);
   await expect(page.locator('.took')).toHaveCount(1);
+});
+
+test('fermer l’appli à l’instant où la série s’affiche ne la perd pas', async ({ page }) => {
+  test.setTimeout(90_000);
+  await pulldown(page);
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 }); // un téléphone moyen
+  for (const n of [1, 2, 3]) {
+    await expect(page.locator('.cta .primary')).toHaveText(/^Log /);
+    const again = page.waitForEvent('load');
+    await page.evaluate((count) => {
+      new MutationObserver((_, o) => {
+        if (document.querySelectorAll('.set-chips .done').length < count) return;
+        o.disconnect();
+        location.reload();
+      }).observe(document.body, { subtree: true, childList: true, attributes: true });
+      (document.querySelector('.cta .primary') as HTMLElement).click();
+    }, n);
+    await again;
+    await expect(page.locator('.set-chips .done')).toHaveCount(n);
+  }
 });

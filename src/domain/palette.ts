@@ -1,7 +1,8 @@
 /**
  * Couleurs. Le crème, le sable et l'encre ne bougent jamais ; on choisit seulement l'accent, celui qui dit où on en est
  * (série en cours, aujourd'hui, muscles qui travaillent). L'orange est écrit à la main ; les autres accents sont
- * déduits de leur teinte, puis foncés ou éclaircis jusqu'à rester lisibles. Fonctions pures.
+ * déduits de leur teinte, puis foncés ou éclaircis jusqu'à rester lisibles. La nuit, l'accent tient dans une seule
+ * nuance, `play` : lancer une séance, et les muscles qui travaillent. Tout le reste est gris ou blanc. Fonctions pures.
  */
 export const PALETTES = ['orange', 'ochre', 'green', 'turquoise', 'blue', 'violet', 'pink'] as const;
 export type PaletteName = (typeof PALETTES)[number];
@@ -11,16 +12,19 @@ export const DEFAULT_PALETTE: Palette = 'orange';
 
 /** Ce qui ne change pas d'un accent à l'autre : les mêmes valeurs que `styles.css` (un test le vérifie). */
 export const PAPER = {
-  light: { bg: '#f3eee3', card: '#fbf8f1', surface2: '#e6dfd0', line: '#ddd5c4', edge: '#a79d89', ink: '#111111', soft: '#4f4a41', btn: '#111111', on: '#f3eee3', off: '#d3c9b5', thumb: '#e6dfd0', panel: '#cdc2ac', panel2: '#dcd3c0', lift: '#111111', onlift: '#f3eee3' },
-  dark: { bg: '#0a0a0a', card: '#171717', surface2: '#202020', line: '#262626', edge: '#6a6865', ink: '#f4f2ef', soft: '#a8a5a0', btn: '#f4f2ef', on: '#0a0a0a', off: '#2e2e2e', thumb: '#171717', panel: '#171717', panel2: '#262626', lift: '#4a4744', onlift: '#f4f2ef' },
+  light: { bg: '#f3eee3', card: '#fbf8f1', surface2: '#e6dfd0', line: '#ddd5c4', edge: '#a79d89', ink: '#111111', soft: '#4f4a41', btn: '#111111', on: '#f3eee3', off: '#d3c9b5', thumb: '#e6dfd0', panel: '#cdc2ac', panel2: '#dcd3c0', lift: '#111111', onlift: '#f3eee3', done: '#111111' },
+  dark: { bg: '#0a0a0a', card: '#1c1c1c', surface2: '#2b2b2b', line: '#2a2a2a', edge: '#6e6e6e', ink: '#ffffff', soft: '#a0a0a0', btn: '#ffffff', on: '#0a0a0a', off: '#353535', thumb: '#1c1c1c', panel: '#1a1a1a', panel2: '#2b2b2b', lift: '#484848', onlift: '#ffffff', done: '#8fa377' },
 } as const;
 
-/** L'accent : `ac` s'écrit et se trace, `now` se remplit (texte à l'encre dessus), `rim` cerne un disque plein, `tint` est un fond pâle, `done` dit qu'une série est faite. */
-export const TOKENS = ['ac', 'now', 'rim', 'tint', 'done'] as const;
+/** Où on en est : `ac` s'écrit et se trace, `now` se remplit (texte à l'encre dessus), `rim` cerne un disque plein, `tint` est un fond pâle. */
+export const TOKENS = ['ac', 'now', 'rim', 'tint'] as const;
 export type Shades = Record<(typeof TOKENS)[number], string>;
+/** La nuit, c'est blanc, quel que soit l'accent. */
+export const NIGHT: Shades = { ac: '#ffffff', now: '#ffffff', rim: '#a0a0a0', tint: '#2b2b2b' };
 export interface Look {
   light: Shades;
-  dark: Shades;
+  /** La nuance de nuit. */
+  play: string;
   /** Muscles qui travaillent, sur les figures 3D. */
   muscle: string;
 }
@@ -28,8 +32,8 @@ export interface Look {
 export const INK = '#111111';
 
 export const ORANGE: Look = {
-  light: { ac: '#a3380c', now: '#d9541e', rim: '#8e330c', tint: '#f4dccb', done: '#111111' },
-  dark: { ac: '#ecb592', now: '#dd9a72', rim: '#8f5a3b', tint: '#2b211b', done: '#a3c592' },
+  light: { ac: '#a3380c', now: '#d9541e', rim: '#8e330c', tint: '#f4dccb' },
+  play: '#d9a184',
   muscle: '#f26a00',
 };
 
@@ -92,22 +96,16 @@ function legible([l, c, h]: Lch, on: readonly string[], ratio: number, step: num
 /** Un peu plus que le minimum (4,5) : l'arrondi d'un pixel ne le fait pas passer dessous. */
 const TEXT = 4.6;
 
-/** La nuit, une série faite est vert sauge ; blanche si l'accent est lui-même trop proche de ce vert. */
-const SAGE = ORANGE.dark.done;
-const APART = 0.12;
-
 function cook(hue: number, chroma: number): Look {
-  const { light, dark } = PAPER;
-  // la nuit, la même teinte en plus clair et plus doux : rien n'éblouit sur le noir
-  const dim = legible([0.74, Math.min(chroma, 0.095), hue], [INK], TEXT, 0.005);
+  const { light } = PAPER;
   // un jaune sombre vire au kaki : les teintes chaudes gardent un aplat plus clair
   const sun = Math.max(0, 1 - Math.abs(((hue - 88 + 540) % 360) - 180) / 45);
   const now = legible([0.62 + 0.14 * sun, chroma, hue], [INK], TEXT, 0.005);
   const rim = fromLch([toLch(now)[0] - 0.2, chroma, hue]);
-  const pale = { light: fromLch([0.91, 0.035, hue]), dark: fromLch([0.26, 0.022, hue]) };
+  const tint = fromLch([0.91, 0.035, hue]);
   return {
-    light: { ac: legible([0.52, chroma, hue], [light.bg, light.card, light.surface2, pale.light], TEXT, -0.005), now, rim, tint: pale.light, done: light.btn },
-    dark: { ac: legible([0.82, Math.min(chroma, 0.085), hue], [dark.bg, dark.card, dark.surface2, pale.dark], TEXT, 0.005), now: dim, rim: fromLch([toLch(dim)[0] - 0.2, 0.08, hue]), tint: pale.dark, done: gap(dim, SAGE) > APART ? SAGE : dark.btn },
+    light: { ac: legible([0.52, chroma, hue], [light.bg, light.card, light.surface2, tint], TEXT, -0.005), now, rim, tint },
+    play: fromLch([0.76, Math.min(chroma, 0.08), hue]),
     // plus vif que l'aplat : sur le plâtre éclairé des figures 3D, une couleur éteinte vire au gris
     muscle: fromLch([0.56 + 0.16 * sun, 0.21, hue]),
   };

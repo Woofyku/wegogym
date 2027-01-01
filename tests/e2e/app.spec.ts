@@ -479,7 +479,7 @@ test.describe('téléphone en français', () => {
     await expect(page.getByRole('button', { name: 'Comme le téléphone' })).toHaveAttribute('aria-pressed', 'true');
     expect(await bg()).toBe('rgb(10, 10, 10)');
     // le téléphone change pendant que l'appli est ouverte : elle suit, barre du haut comprise
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#171717');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#1a1a1a');
     await page.emulateMedia({ colorScheme: 'light' });
     await expect.poll(bg).toBe('rgb(243, 238, 227)');
     await page.getByRole('button', { name: 'English' }).click();

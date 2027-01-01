@@ -13,19 +13,21 @@ Du crème, de l'encre, un seul accent. Demandée par l'utilisateur avec sa palet
 | | Jour | Nuit |
 |---|---|---|
 | Fond | `#F3EEE3` | `#0A0A0A` |
-| Carte / filet | `#FBF8F1` / `#DDD5C4` | `#171717` / `#262626` |
-| Surface 2 | `#E6DFD0` | `#202020` |
-| À venir | `#D3C9B5` | `#2E2E2E` |
-| Encre / encre douce | `#111111` / `#4F4A41` | `#F4F2EF` / `#A8A5A0` |
-| **Haut de l'accueil et d'une playlist** | `#CDC2AC` | `#171717` |
-| Accent, texte et traits | `#A3380C` | `#ECB592` |
-| Accent, aplat (texte à l'encre dessus) | `#D9541E` | `#DD9A72` |
-| Série ou exo fait | encre | vert sauge `#A3C592` (blanc si l'accent est vert, ocre ou turquoise) |
-| Plaques, disques et haltères soulevés | encre | `#4A4744` |
+| Carte / filet | `#FBF8F1` / `#DDD5C4` | `#1C1C1C` / `#2A2A2A` |
+| Surface 2 | `#E6DFD0` | `#2B2B2B` |
+| À venir | `#D3C9B5` | `#353535` |
+| Encre / encre douce | `#111111` / `#4F4A41` | `#FFFFFF` / `#A0A0A0` |
+| **Haut de l'accueil et d'une playlist** | `#CDC2AC` | dégradé de gris `#1A1A1A` vers le fond |
+| Accent, texte et traits | `#A3380C` | blanc |
+| Accent, aplat (texte à l'encre dessus) | `#D9541E` | blanc ; **cuivre `#D9A184`** seulement pour lancer et pour les muscles |
+| Série ou exo fait | encre | sauge `#8FA377`, série sur fond `#30372A` |
+| Plaques, disques et haltères soulevés | encre | `#484848` |
 
 - **Le haut de l'accueil est crème foncé**, jamais orange ni de la couleur choisie : l'utilisateur trouve l'aplat vif trop agressif. Un test le vérifie.
 - **Clair par défaut**, même si le téléphone est en mode nuit ; Nuit ou Comme le téléphone se choisissent dans les réglages. `src/ui/styles.css` fait référence ; la nuit tient dans un seul bloc, `[data-night]`, que `applyLook` pose aussi quand le téléphone passe en sombre.
-- **La nuit a ses propres formes** : noir profond et gris neutres, accent adouci, boutons et séries tout ronds, cartes à 22 px, et une **barre flottante** d'icônes avec un bouton rond au milieu qui démarre ou reprend la séance. Les figures 3D perdent un peu de saturation. Le jour n'en reprend rien.
+- **La nuit, une couleur veut dire une seule chose** (demandé par l'utilisateur, d'après GymMane : plus épuré, moins de couleurs). Blanc : ce qui est choisi ou ce qu'on touche pour agir. Cuivre, ou l'accent choisi, adouci (`--play`) : lancer la séance, les muscles qui travaillent, la goupille de la pile et l'aiguille du cadran, le trophée d'un record. Sauge : ce qui est fait. Tout le reste est gris. Un test interdit à l'accent d'entrer ailleurs dans le bloc de nuit.
+- **Le noir a du relief** : gris en haut de page puis noir, cartes un peu plus claires en haut qu'en bas, un filet autour. Toujours du gris vers du gris.
+- **La nuit a ses propres formes** : boutons et séries tout ronds, cartes à 22 px, et une **barre flottante** d'icônes avec un bouton rond au milieu qui démarre ou reprend la séance. Les figures 3D et les petits badges perdent leur éclat ; un badge en grand garde ses couleurs. Le jour n'en reprend rien.
 - Contrastes vérifiés par axe (WCAG AA) sur tous les écrans, **de jour et de nuit** (`tests/e2e`).
 - **Police** : Instrument Sans, embarquée ; les chiffres dans la même, serrée à 80 % (`src/ui/fonts.css`). Graisses 400 à 600. La taille fait la hiérarchie : le nom de la séance prend toute la largeur qu'il peut (`titleSize`).
 - **La signature : le disque vu de face.** Les jours de la semaine (la date dedans), les haltères du râtelier, la couleur d'une playlist, les accents dans les réglages.

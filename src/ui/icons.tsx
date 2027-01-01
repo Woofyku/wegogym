@@ -68,8 +68,8 @@ export function Mark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="40 70 432 324" aria-hidden="true" focusable="false">
       <path d="M70 178H150L203 350L256 222L309 350L362 178H442" fill="none" stroke="currentColor" strokeWidth="44" strokeLinejoin="round" strokeLinecap="round" />
-      <rect x="88" y="92" width="42" height="172" rx="16" style={{ fill: 'var(--now)' }} />
-      <rect x="382" y="92" width="42" height="172" rx="16" style={{ fill: 'var(--now)' }} />
+      <rect x="88" y="92" width="42" height="172" rx="16" style={{ fill: 'var(--play)' }} />
+      <rect x="382" y="92" width="42" height="172" rx="16" style={{ fill: 'var(--play)' }} />
     </svg>
   );
 }

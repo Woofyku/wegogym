@@ -14,8 +14,8 @@ const RAINBOW = `conic-gradient(${[25, 90, 150, 230, 320].map(ownHue).map((p, i)
 /** Un disque dans la couleur, telle qu'elle sera de jour ou de nuit : la feuille de styles choisit. */
 function Preview({ p }: { p: Palette | null }) {
   if (!p) return <span className="look" style={{ background: RAINBOW }} aria-hidden="true" />;
-  const { light, dark } = lookOf(p);
-  return <span className="look" style={{ '--day': light.now, '--day-rim': light.rim, '--night': dark.now, '--night-rim': dark.rim } as CSSProperties} aria-hidden="true" />;
+  const { light, play } = lookOf(p);
+  return <span className="look" style={{ '--day': light.now, '--day-rim': light.rim, '--night': play } as CSSProperties} aria-hidden="true" />;
 }
 
 export function PalettePicker() {
