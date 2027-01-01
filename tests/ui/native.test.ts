@@ -32,6 +32,17 @@ describe('lien avec l’appli Android', () => {
     expect(vi.mocked(next.postMessage)).toHaveBeenCalledTimes(1);
     expect(Object.keys(sent[0].colors)).toEqual(['bg', 'card', 'ink', 'soft', 'line', 'accent', 'done', 'on']);
   });
+  it('les couleurs partent toujours en six chiffres, même abrégées par la mise en ligne', async () => {
+    const n = await import('../../src/ui/lib/native');
+    document.documentElement.style.setProperty('--ink', '#1a2');
+    document.documentElement.style.setProperty('--card', ' #fbf8f1');
+    n.listenToApp();
+    n.tellWidgets(STATE);
+    const port = fakePort();
+    hello('android-app://gym.woofyku.wf/wf.woofyku.wegogym', port);
+    expect(JSON.parse(vi.mocked(port.postMessage).mock.calls.at(-1)![0] as unknown as string).colors).toMatchObject({ ink: '#11aa22', card: '#fbf8f1' });
+    document.documentElement.removeAttribute('style');
+  });
   it.each([
     ['une page web', 'https://evil.example'],
     ['une page qui imite le nom', 'https://evil.example/wf.woofyku.wegogym'],

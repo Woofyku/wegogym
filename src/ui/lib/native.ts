@@ -30,9 +30,12 @@ export function listenToApp(): void {
 /** Ouvert dans l'appli Android, et pas dans le navigateur. */
 export const inApp = (): boolean => port !== null || document.referrer.startsWith(`android-app://${ANDROID_APP}`);
 
+/** La mise en ligne abrège « #111111 » en « #111 » ; les widgets ne lisent que la forme longue. */
+const longHex = (c: string): string => c.trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3');
+
 export function tellWidgets(state: WidgetState): void {
   const css = getComputedStyle(document.documentElement);
-  const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, css.getPropertyValue(v).trim()]));
+  const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, longHex(css.getPropertyValue(v))]));
   const text = JSON.stringify({ ...state, colors });
   if (text === last) return;
   last = text;

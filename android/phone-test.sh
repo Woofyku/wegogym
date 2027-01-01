@@ -75,6 +75,26 @@ echo "canal demandé $asked fois"
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
 see "Breakfast|Petit"
 shot repas
-[ "$(adb shell dumpsys appwidget | grep -oE "$APP/\.(Next|Food|Week)Widget" | sort -u | wc -l)" = 3 ]
+[ "$(adb shell dumpsys appwidget | grep -oE "$APP[./](Next|Food|Week)Widget" | sort -u | wc -l)" = 3 ] || { echo "widgets absents du téléphone"; adb shell dumpsys appwidget | grep -i wegogym | head; exit 1; }
+if state | grep -oE '(ink|card|soft|line|accent|done|on)&quot;:&quot;[^&]*' | grep -vE '#[0-9a-f]{6}$'; then echo "couleur illisible pour les widgets"; exit 1; fi
+
+# un vrai widget, posé à la main depuis l'écran d'accueil
+where() { screen | tr '>' '\n' | grep -E "$1" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+press() { # texte, durée d'appui
+  local at; at=$(where "$1"); [ -n "$at" ] || { echo "pas trouvé : $1"; return 1; }
+  local x=${at% *} y=${at#* }; adb shell input swipe "$x" "$y" "$x" "$y" "${2:-60}"; sleep 3
+}
+pin() {
+  adb shell input keyevent HOME; sleep 2
+  adb shell input swipe 540 1900 540 500 300; sleep 3
+  press 'text="WE GO GYM"' 1200 || return 1
+  press 'text="Widgets"|content-desc="Widgets"' || return 1
+  shot choix
+  press "$1" || return 1
+  press 'text="Add"|content-desc="Add' || true
+  sleep 3; shot "$2"
+}
+pin 'Next workout' widget || { screen | grep -oE '(text|content-desc)="[^"]+"' | head -30; shot pose; }
+adb shell dumpsys appwidget | grep -A4 -E "^  \[[0-9]+\] id=" | grep -B2 -A2 wegogym | head -12 || true
 if adb logcat -d | grep -A12 'FATAL EXCEPTION' | grep "$APP"; then exit 1; fi
 echo "tout est bon"
