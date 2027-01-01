@@ -22,8 +22,15 @@ jobs:
         working-directory: android
 
   phone:
-    name: Téléphone simulé, avec le vrai site
+    name: Téléphone simulé, avec le vrai site (Android ${{ matrix.android }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # le second a un Chrome récent, comme un téléphone à jour
+        android: ['36', '37.2']
+    env:
+      ANDROID_IMAGE: ${{ matrix.android }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

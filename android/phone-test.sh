@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 SITE=https://gym.woofyku.wf
 APP=wf.woofyku.wegogym
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-IMAGE="system-images;android-36;google_apis;x86_64"
+IMAGE="system-images;android-${ANDROID_IMAGE:-36};google_apis;x86_64"
 TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 
 # le serveur se met à jour tout seul quelques minutes après l'envoi
