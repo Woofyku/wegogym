@@ -1,4 +1,7 @@
-import { t, tr } from '../i18n';
+import { lang, t, tr } from '../i18n';
+import { widgetState } from '../domain/widget';
+import { tellWidgets } from './lib/native';
+import { todayISO } from './lib/time';
 import { importNotebooks } from '../domain/import/cleanup';
 import { dropHeld, holdSession, restoreHeld } from './lib/pending';
 import { protectStorage } from './lib/backup-file';
@@ -219,6 +222,10 @@ export function StoreProvider({ children, repo: given, seed }: { children: React
 
   const history = useMemo(() => (data?.sessions ?? []).filter(isFinished), [data?.sessions]);
   const active = useMemo(() => data?.sessions.find((s) => !isFinished(s)) ?? null, [data?.sessions]);
+  // les widgets de l'appli Android suivent ce qui est enregistré, et la couleur choisie
+  useEffect(() => {
+    if (data) tellWidgets(widgetState({ ...data, sessions: history, active, lang: lang(), today: todayISO() }));
+  }, [data, history, active]);
   const activeGym = active ? gymOf(active) : null;
   const gym = useMemo(() => (data ? ((activeGym !== null ? gymById(data.settings.gyms, activeGym) : null) ?? gymHere(data.settings.gyms)) : null), [data?.settings.gyms, activeGym]);
   const local = useMemo(() => (gym ? viewFrom(gym, data?.exercises ?? [], history) : null), [gym, data?.exercises, history]);

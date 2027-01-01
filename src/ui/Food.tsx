@@ -21,7 +21,6 @@ export function FoodPhoto({ id }: { id: string | null }) {
   return url ? <img className="food-photo" src={url} alt="" decoding="async" /> : null;
 }
 
-
 /** L'étoile des favoris. */
 export function Star({ on, name, onToggle }: { on: boolean; name: string; onToggle: () => void }) {
   return <button type="button" className={`star${on ? ' on' : ''}`} aria-pressed={on} aria-label={t('Favourite: {0}', name)} onClick={onToggle}><Icon name={on ? 'starred' : 'star'} size={22} /></button>;
@@ -44,7 +43,7 @@ function FactsFields({ value, onChange }: { value: Typed; onChange: (v: Typed) =
 }
 
 /** Combien on en mange : des grammes, et ce que ça donne. */
-export function PortionSheet({ food, slot, title, submit, onSave, onDelete, onClose, onBack }: {
+export function PortionSheet({ food, slot, title, submit, onSave, onDelete, onSwap, onClose, onBack }: {
   food: FoodPick & { photo?: Uint8Array | null };
   /** Absent : le moment n'est pas à choisir ici. */
   slot?: MealSlot;
@@ -52,6 +51,8 @@ export function PortionSheet({ food, slot, title, submit, onSave, onDelete, onCl
   submit: (slot: MealSlot | undefined) => string;
   onSave: (p: Portion, slot: MealSlot | undefined, food: FoodPick) => Promise<void>;
   onDelete?: () => void;
+  /** En prendre un autre à la place. */
+  onSwap?: () => void;
   onClose: () => void;
   onBack?: () => void;
 }) {
@@ -118,6 +119,7 @@ export function PortionSheet({ food, slot, title, submit, onSave, onDelete, onCl
         </div>
       )}
       <button type="button" className="btn primary big" disabled={busy} onClick={() => void save()}>{submit(at)}</button>
+      {onSwap && <button type="button" className="btn big" onClick={onSwap}>{t('Choose another product')}</button>}
       {onDelete && <button type="button" className="btn big ghost danger" onClick={onDelete}>{t('Remove this food')}</button>}
       {onBack && <button type="button" className="btn big ghost" onClick={onBack}>{t('Back')}</button>}
       {food.product && <p className="muted small" style={{ margin: 0 }}>{t('Source: {0}', 'Open Food Facts')}</p>}
@@ -138,11 +140,11 @@ function FoodRow({ food, onPick, onStar }: { food: FoodPick; onPick: () => void;
 }
 
 /** Trouver un aliment, le scanner ou le créer, puis dire combien. */
-export function FoodPicker({ start = 'search', slot, submit, onAdd, onLabel, onClose }: { start?: 'search' | 'scan'; slot?: MealSlot; submit: (slot: MealSlot | undefined) => string; onAdd: (p: Portion, slot: MealSlot | undefined) => Promise<void>; /** Produit inconnu : photographier l'étiquette. */ onLabel?: () => void; onClose: () => void }) {
+export function FoodPicker({ start = 'search', query = '', title, slot, submit, onAdd, onLabel, onClose }: { start?: 'search' | 'scan'; /** Recherche déjà tapée. */ query?: string; title?: string; slot?: MealSlot; submit: (slot: MealSlot | undefined) => string; onAdd: (p: Portion, slot: MealSlot | undefined) => Promise<void>; /** Produit inconnu : photographier l'étiquette. */ onLabel?: () => void; onClose: () => void }) {
   const { data, repo, reload } = useStore();
   const [view, setView] = useState<'search' | 'scan' | 'create'>(start);
   const [food, setFood] = useState<(FoodPick & { photo?: Uint8Array | null }) | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(query);
   const [only, setOnly] = useState(false);
   const all = useMemo(() => allFoods(data.foods, lang()), [data.foods]);
   const stars = all.filter((f) => f.favorite);
@@ -161,7 +163,7 @@ export function FoodPicker({ start = 'search', slot, submit, onAdd, onLabel, onC
   const shown = new Set([...stars, ...recent].map((f) => f.ref));
   const part = (title: string, list: readonly FoodPick[]): ReactNode => list.length > 0 && <section aria-label={title}><h3 className="sub-title">{title}</h3>{rows(list)}</section>;
   return (
-    <Sheet title={t('Add a food')} onClose={onClose} tall>
+    <Sheet title={title ?? t('Add a food')} onClose={onClose} tall>
       <div className="row" style={{ gap: 8 }}>
         <div className="search grow"><Icon name="search" size={18} /><input className="input" type="search" enterKeyHint="search" autoComplete="off" placeholder={t('What did you eat?')} aria-label={t('What did you eat?')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></div>
         <button type="button" className="icon-btn" aria-label={t('Scan a product')} onClick={() => setView('scan')}><Icon name="barcode" /></button>

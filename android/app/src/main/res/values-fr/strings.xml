@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_next">Prochaine séance</string>
+  <string name="widget_food">Calories</string>
+  <string name="widget_week">Cette semaine</string>
+  <string name="start">Démarrer une séance</string>
+  <string name="meal">Noter un repas</string>
+  <string name="weight">Noter mon poids</string>
+  <string name="today">Aujourd\'hui</string>
+  <string name="tomorrow">Demain</string>
+  <string name="in_progress">En cours</string>
+  <string name="resume">Reprendre</string>
+  <string name="nothing">Aucune séance prévue</string>
+  <string name="open_once">Ouvre l\'appli une fois pour remplir ce widget</string>
+  <string name="kcal_left">kcal restantes</string>
+  <string name="kcal_over">kcal en trop</string>
+  <string name="kcal_eaten">kcal mangées</string>
+  <string name="protein">%1$d g protéines</string>
+  <string name="protein_of">%1$d/%2$d g protéines</string>
+  <string name="week_done">%1$d séances cette semaine</string>
+  <string name="week_of">%1$d séances sur %2$d cette semaine</string>
+  <plurals name="exercises"><item quantity="one">%d exo</item><item quantity="many">%d exos</item><item quantity="other">%d exos</item></plurals>
+</resources>

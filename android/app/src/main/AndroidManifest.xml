@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- Toute l'appli est le site, montré par Chrome sans sa barre d'adresse : mêmes données, mêmes mises à jour. -->
+  <application
+      android:allowBackup="false"
+      android:icon="@mipmap/icon"
+      android:label="@string/app_name"
+      android:supportsRtl="false"
+      android:theme="@style/App"
+      tools:ignore="DataExtractionRules">
+
+    <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:screenOrientation="portrait"
+        tools:ignore="DiscouragedApi,LockedOrientationActivity">
+      <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://gym.woofyku.wf/" />
+      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/top" />
+      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/page" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/page" />
+      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="200" />
+      <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="wf.woofyku.wegogym.files" />
+      <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="portrait" />
+      <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/share_target" />
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- liens d'amis : seulement la page de l'appli, pas le reste du site -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" android:host="gym.woofyku.wf" android:path="/" />
+      </intent-filter>
+      <!-- « Partager → WE GO GYM » : photo d'un repas, course, archive Strava -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="application/gpx+xml" />
+        <data android:mimeType="application/zip" />
+        <data android:mimeType="application/x-zip-compressed" />
+      </intent-filter>
+    </activity>
+
+    <!-- Chrome s'y accroche tant que l'appli est ouverte : c'est ce qui garde le lien avec les widgets -->
+    <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" tools:ignore="ExportedService" />
+
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="wf.woofyku.wegogym.files"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
+    </provider>
+
+    <receiver android:name=".NextWidget" android:exported="false" android:label="@string/widget_next">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next" />
+    </receiver>
+    <receiver android:name=".FoodWidget" android:exported="false" android:label="@string/widget_food">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_food" />
+    </receiver>
+    <receiver android:name=".WeekWidget" android:exported="false" android:label="@string/widget_week">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week" />
+    </receiver>
+  </application>
+</manifest>

@@ -20,8 +20,8 @@ import { LAST_STEP, RANK_GROUPS, SCALES, type Scale } from '../domain/rank';
 import { IMAGE_MAX_BASE64, IMAGE_MAX_BYTES, IMAGE_MIMES, fromBase64, sniffImage, type ImageMime } from '../domain/media';
 
 /** v17 : durée des séries et repos. v16 : séances corrigées après coup. v15 : salles. v14 : photo, description et détails du profil. v13 : serveur d'amis. v12 : amis, profil, séances à plusieurs. v11 : couleur des playlists. v10 : objectif de course, semaines légères. v9 : chaussures. v8 : détails des courses (Strava). v7 : détail des repas, produits, compléments. v6 : repas. v5 : poids du corps et mensurations. v4 : séries de référence, position de la séance. Les fichiers à partir de la v3 restent lisibles. */
-export const BACKUP_VERSION = 18 as const;
-const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
+export const BACKUP_VERSION = 19 as const;
+const READABLE_VERSIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
 export const BACKUP_MAX_BYTES = 60 * 1024 * 1024;
 /** Place réservée aux photos (base64) dans une sauvegarde : au-delà, les photos de repas les plus anciennes n'y sont pas. */
 export const BACKUP_PHOTO_BUDGET = 45 * 1024 * 1024;
@@ -357,9 +357,10 @@ const target = (k: keyof DayTarget) => z.number().int().min(TARGET_LIMITS[k][0])
 export const TargetSchema = z.object({ kcal: target('kcal'), protein: target('protein'), carbs: target('carbs'), fat: target('fat') }).strict();
 
 export const IntakeSchema = z
-  .object({ id, date: isoDate, creatine: z.boolean(), whey: z.boolean() })
+  .object({ id, date: isoDate, creatine: z.boolean(), whey: z.boolean(), shake: PortionSchema.optional() })
   .strict()
-  .refine((x) => x.id === `intake-${x.date}`, 'id must match date');
+  .refine((x) => x.id === `intake-${x.date}`, 'id must match date')
+  .refine((x) => x.whey || !x.shake, 'a shake needs whey');
 
 export const MealSchema = z
   .object({

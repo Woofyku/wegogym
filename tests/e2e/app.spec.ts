@@ -49,6 +49,10 @@ test.describe('smoke', () => {
     await expect(page.getByRole('navigation')).toBeVisible();
     const manifest = await page.request.get('/manifest.webmanifest').then((r) => r.json());
     expect(manifest).toMatchObject({ name: 'WE GO GYM', display: 'fullscreen' });
+    // l'appli Android et le lien qui la relie au site
+    const apk = await page.request.get('/wegogym.apk');
+    expect([apk.status(), (await apk.body()).subarray(0, 2).toString()]).toEqual([200, 'PK']);
+    expect(await page.request.get('/.well-known/assetlinks.json').then((r) => r.json())).toMatchObject([{ target: { package_name: 'wf.woofyku.wegogym' } }]);
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toContain('unsafe-eval');
@@ -577,6 +581,28 @@ test.describe('journal des repas', () => {
       await noViolation(page, 'repas');
       await page.goto('/');
       await expect(page.getByRole('region', { name: 'Meals' })).toContainText('178');
+      // le premier shaker demande ce qu'il contient, puis il compte ; le lendemain comme après rechargement, plus de question
+      const whey = page.getByRole('button', { name: 'Whey shake' });
+      await whey.click();
+      const shake = page.getByRole('dialog', { name: 'What is in your shake?' });
+      await noViolation(page, 'shaker');
+      await fits('shaker');
+      await shake.getByRole('button', { name: /^Whey protein/ }).click();
+      await page.getByRole('dialog', { name: 'Whey protein' }).getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByRole('region', { name: 'Meals' })).toContainText('284');
+      await page.reload();
+      await expect(whey).toHaveAttribute('aria-pressed', 'true');
+      await page.goto('/#/meals');
+      await expect(page.getByRole('region', { name: 'Whey shake' })).toContainText('106');
+      // ce qu'il reste de protéines : un aliment proposé, ajouté en deux touchers
+      const left = page.getByRole('region', { name: 'Protein left' });
+      const before = Number((await left.getByRole('heading').innerText()).split(' ')[0]);
+      expect(before).toBeGreaterThan(100);
+      await noViolation(page, 'protéines');
+      await fits('protéines');
+      await left.getByRole('button').first().click();
+      await page.getByRole('dialog').getByRole('button', { name: /^Add to/ }).click();
+      await expect.poll(async () => Number((await left.getByRole('heading').innerText()).split(' ')[0])).toBeLessThan(before);
       expect([net.external, net.errors]).toEqual([[], []]);
     });
   }

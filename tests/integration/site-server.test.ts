@@ -17,6 +17,9 @@ beforeEach(async () => {
   writeFileSync(join(site, 'index.html'), '<!doctype html><title>WE GO GYM</title>');
   writeFileSync(join(site, 'sw.js'), 'self');
   writeFileSync(join(site, 'manifest.webmanifest'), '{}');
+  mkdirSync(join(site, '.well-known'));
+  writeFileSync(join(site, '.well-known', 'assetlinks.json'), '[]');
+  writeFileSync(join(site, 'wegogym.apk'), 'PK');
   writeFileSync(join(site, 'assets', 'index-abc.js'), 'let a');
   server = createFriendsServer({ file: ':memory:', origin: 'https://gym.example', site, rateMax: 3 });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -42,6 +45,9 @@ describe('l’appli servie par le serveur d’amis', () => {
     for (const path of ['/', '/index.html', '/?x=1']) expect(await ask(path)).toMatchObject({ status: 200, body: expect.stringContaining('WE GO GYM'), headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'" } });
     expect((await ask('/assets/index-abc.js')).headers['content-type']).toContain('text/javascript');
     expect((await ask('/manifest.webmanifest')).headers['content-type']).toContain('application/manifest+json');
+    // Android vérifie le lien avec l'appli à cette adresse, et refuse un autre type
+    expect(await ask('/.well-known/assetlinks.json')).toMatchObject({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    expect((await ask('/wegogym.apk')).headers['content-type']).toBe('application/vnd.android.package-archive');
     expect(await ask('/', { method: 'HEAD' })).toMatchObject({ status: 200, body: '' });
   });
   it('une mise à jour arrive : la page et le service worker sont revérifiés, seuls les fichiers au nom daté sont gardés', async () => {

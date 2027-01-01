@@ -507,7 +507,7 @@ describe('amis, profil, séances à plusieurs', () => {
   it('la sauvegarde reste lisible si la photo n’est plus là ou n’y tient pas', async () => {
     const mine = await repo.saveProfile(me, JPEG);
     const { json } = await repo.exportAll(10);
-    expect(JSON.parse(json)).toMatchObject({ version: 18, media: [], profile: me });
+    expect(JSON.parse(json)).toMatchObject({ version: 19, media: [], profile: me });
     expect(JSON.parse(json).profile).not.toHaveProperty('photoId');
     await db.media.delete(mine.photoId!);
     expect(await createRepo(new WegogymDB(freshDbName())).importBackup(await repo.exportBackup(), 'replace')).toMatchObject({ ok: true });
@@ -618,7 +618,7 @@ describe('mise à jour d’un téléphone déjà rempli (migrate)', () => {
   it('une ancienne sauvegarde (v3) est nettoyée à la restauration, une v4 est reprise telle quelle', async () => {
     await oldDevice();
     const raw = JSON.parse(await repo.exportBackup());
-    expect(raw.version).toBe(18);
+    expect(raw.version).toBe(19);
     await repo.importBackup(JSON.stringify({ ...raw, version: 3 }), 'replace');
     expect(await db.exercises.get('ex-nyan')).toBeUndefined();
     await repo.importBackup(JSON.stringify(raw), 'replace');
@@ -798,6 +798,8 @@ describe('aliments, calories et favoris', () => {
     await repo.saveFood(SKYR, JPEG);
     await repo.saveTarget(TARGET);
     await repo.saveMeal(lunch);
+    const shaker = { id: 'intake-2026-03-02', date: '2026-03-02', creatine: false, whey: true, shake: lunch.portions![0]! };
+    await repo.saveIntake(shaker);
     await repo.upsertExercise(toggleFavorite((await repo.listExercises()).find((e) => e.id === 'lib-bench-press')!));
     const json = await repo.exportBackup();
     await repo.wipeAll();
@@ -806,7 +808,7 @@ describe('aliments, calories et favoris', () => {
     const [food] = await repo.listFoods();
     expect(food).toMatchObject({ ...SKYR, imageId: expect.any(String) });
     expect([...(await repo.getImage(food!.imageId!))!.data]).toEqual([...JPEG]);
-    expect([await repo.getTarget(), await repo.listMeals()]).toEqual([TARGET, [lunch]]);
+    expect([await repo.getTarget(), await repo.listMeals(), await repo.listIntakes()]).toEqual([TARGET, [lunch], [shaker]]);
     expect((await repo.listExercises()).filter((e) => e.favorite).map((e) => e.id)).toEqual(['lib-bench-press']);
   });
   it('une sauvegarde d’avant les calories (v17) se restaure sans rien perdre', async () => {
@@ -822,6 +824,7 @@ describe('aliments, calories et favoris', () => {
     ['deux fois le même aliment', { foods: [SKYR, SKYR] }],
     ['photo absente du fichier', { foods: [{ ...SKYR, imageId: 'nulle-part' }] }],
     ['portion énorme', { meals: [{ ...lunch, portions: [{ ...lunch.portions![0], grams: 1e9 }] }] }],
+    ['shaker sans whey', { intakes: [{ id: 'intake-2026-03-02', date: '2026-03-02', creatine: true, whey: false, shake: lunch.portions![0] }] }],
     ['objectif absurde', { target: { ...TARGET, kcal: 1e6 } }],
   ])('sauvegarde piégée refusée, rien n’est touché : %s', async (_, bad) => {
     const { repo } = await fresh();

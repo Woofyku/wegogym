@@ -2,7 +2,7 @@
 import { cleanLine } from './meals';
 import type { Aim } from './profile';
 import type { Scale } from './rank';
-import type { Meal, MealTag, Per100, Portion } from './types';
+import type { Intake, Meal, MealTag, Per100, Portion } from './types';
 
 export const NUTRIENTS = ['carbs', 'protein', 'fat'] as const;
 export type Nutrient = (typeof NUTRIENTS)[number];
@@ -57,8 +57,10 @@ export interface DayFacts extends Per100 {
   counted: number;
 }
 
-export function dayFacts(meals: readonly Meal[], date: string): DayFacts {
-  let total = NOTHING;
+/** Les repas et le shaker du jour. */
+export function dayFacts(meals: readonly Meal[], date: string, intakes: readonly Intake[] = []): DayFacts {
+  const shake = intakes.find((x) => x.date === date)?.shake;
+  let total = shake ? portionFacts(shake) : NOTHING;
   let [counted, uncounted] = [0, 0];
   for (const m of meals) {
     if (m.date !== date) continue;
@@ -70,8 +72,8 @@ export function dayFacts(meals: readonly Meal[], date: string): DayFacts {
 }
 
 /** Moyenne par jour, sur les seuls jours où des calories sont notées. null = aucun. */
-export function averageDay(meals: readonly Meal[], dates: readonly string[]): (Per100 & { days: number }) | null {
-  const days = dates.map((d) => dayFacts(meals, d)).filter((d) => d.counted > 0);
+export function averageDay(meals: readonly Meal[], dates: readonly string[], intakes: readonly Intake[] = []): (Per100 & { days: number }) | null {
+  const days = dates.map((d) => dayFacts(meals, d, intakes)).filter((d) => d.counted > 0);
   if (days.length === 0) return null;
   const sum = days.reduce<Per100>(add, NOTHING);
   const n = days.length;

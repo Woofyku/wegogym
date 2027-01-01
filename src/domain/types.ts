@@ -447,6 +447,8 @@ export interface Intake {
   date: string;
   creatine: boolean;
   whey: boolean;
+  /** Ce que contenait le shaker ; absent = coché sans calories. */
+  shake?: Portion;
 }
 
 /** Un repas : une photo, des cases cochées, des aliments pesés. Rien n'est obligatoire. */

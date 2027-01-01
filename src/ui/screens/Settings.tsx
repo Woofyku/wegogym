@@ -14,6 +14,7 @@ import { MyAvatar } from '../Avatar';
 import { PalettePicker } from '../PalettePicker';
 import { go, href } from '../router';
 import { useStore } from '../store';
+import { inApp } from '../lib/native';
 import { protectStorage, useBackup } from '../lib/backup-file';
 import { THEMES } from '../lib/settings';
 import { dayMonth, nowISO, toISODate } from '../lib/time';
@@ -81,6 +82,7 @@ export function Settings() {
         {([['friends', 'users', t('Friends')], ['home', 'home', t('My home screen')], ['outfit', 'shirt', t('My character')]] as const).map(([to, icon, label]) => (
           <a key={to} className="list-row" href={href(to)}><Icon name={icon} /><b className="meta">{label}</b><Icon name="chevron" size={18} /></a>
         ))}
+        {/Android/.test(navigator.userAgent) && !inApp() && <a className="list-row" href={`${import.meta.env.BASE_URL}wegogym.apk`} download><Icon name="download" /><b className="meta">{t('Android app with widgets')}</b><Icon name="chevron" size={18} /></a>}
       </section>
       <CloudSettings />
       <AiSettings />

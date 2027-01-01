@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name" translatable="false">WE GO GYM</string>
+  <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://gym.woofyku.wf\" } }]</string>
+  <string name="share_target" translatable="false">{ \"action\": \"https://gym.woofyku.wf/share\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": { \"files\": [{ \"name\": \"files\", \"accept\": [\"image/*\", \"application/gpx+xml\", \".gpx\", \"application/zip\", \"application/x-zip-compressed\", \".zip\"] }] } }</string>
+  <string name="widget_next">Next workout</string>
+  <string name="widget_food">Calories</string>
+  <string name="widget_week">This week</string>
+  <string name="start">Start workout</string>
+  <string name="meal">Log a meal</string>
+  <string name="weight">Log body weight</string>
+  <string name="today">Today</string>
+  <string name="tomorrow">Tomorrow</string>
+  <string name="in_progress">In progress</string>
+  <string name="resume">Resume</string>
+  <string name="nothing">No workout planned</string>
+  <string name="open_once">Open the app once to fill this widget</string>
+  <string name="kcal_left">kcal left</string>
+  <string name="kcal_over">kcal over</string>
+  <string name="kcal_eaten">kcal eaten</string>
+  <string name="protein">%1$d g protein</string>
+  <string name="protein_of">%1$d/%2$d g protein</string>
+  <string name="week_done">%1$d workouts this week</string>
+  <string name="week_of">%1$d of %2$d workouts this week</string>
+  <plurals name="exercises"><item quantity="one">%d exercise</item><item quantity="other">%d exercises</item></plurals>
+</resources>

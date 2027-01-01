@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="start" android:shortcutShortLabel="@string/start" android:icon="@mipmap/icon"><intent android:action="android.intent.action.VIEW" android:targetPackage="wf.woofyku.wegogym" android:targetClass="wf.woofyku.wegogym.MainActivity" android:data="https://gym.woofyku.wf/#/start" /></shortcut>
+  <shortcut android:shortcutId="meal" android:shortcutShortLabel="@string/meal" android:icon="@mipmap/icon"><intent android:action="android.intent.action.VIEW" android:targetPackage="wf.woofyku.wegogym" android:targetClass="wf.woofyku.wegogym.MainActivity" android:data="https://gym.woofyku.wf/#/meals" /></shortcut>
+  <shortcut android:shortcutId="weight" android:shortcutShortLabel="@string/weight" android:icon="@mipmap/icon"><intent android:action="android.intent.action.VIEW" android:targetPackage="wf.woofyku.wegogym" android:targetClass="wf.woofyku.wegogym.MainActivity" android:data="https://gym.woofyku.wf/#/body" /></shortcut>
+</shortcuts>

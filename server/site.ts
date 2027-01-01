@@ -7,7 +7,7 @@ import { extname, join, relative, sep } from 'node:path';
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.bin': 'application/octet-stream',
+  '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.apk': 'application/vnd.android.package-archive',
 };
 
 /** Le nom des fichiers d'« assets » change avec leur contenu : gardés un an. Le reste est revérifié à chaque fois, sinon une mise à jour n'arriverait pas (Cloudflare compris). */

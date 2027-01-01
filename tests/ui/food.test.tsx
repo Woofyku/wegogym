@@ -82,6 +82,56 @@ describe('calories', () => {
   });
 });
 
+describe('whey et protéines qui restent', () => {
+  it('premier shaker : on dit une fois ce qu’il contient ; il compte, se corrige, et revient le lendemain', async () => {
+    const repo = await setup();
+    const today = todayISO();
+    mount(repo);
+    await user.click(await screen.findByRole('button', { name: 'Whey shake' }));
+    const picker = within(await dialog('What is in your shake?'));
+    expect(picker.getByRole('searchbox')).toHaveValue('whey');
+    await user.click(picker.getByRole('button', { name: /^Whey protein/ }));
+    await user.click(within(await dialog('Whey protein')).getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await repo.listIntakes()).toMatchObject([{ whey: true, shake: { name: 'Whey protein', grams: 30 } }]));
+    expect(await screen.findByText('106 kcal')).toBeInTheDocument();
+    // décoché puis recoché : plus de question
+    await user.click(screen.getByRole('button', { name: 'Whey shake' }));
+    await waitFor(async () => expect(await repo.listIntakes()).toEqual([]));
+  });
+  it('sur la journée : la dose se change, ou le shaker s’enlève', async () => {
+    const repo = await setup();
+    const today = todayISO();
+    await repo.saveIntake({ id: `intake-${today}`, date: today, creatine: true, whey: true });
+    mount(repo, '#/meals');
+    await user.click(await screen.findByRole('button', { name: /What is in your shake/ }));
+    await user.click(within(await dialog('What is in your shake?')).getByRole('button', { name: /^Whey protein/ }));
+    await user.click(within(await dialog('Whey protein')).getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: /Whey protein.*30 g.*106/ }));
+    const dose = within(await dialog('Whey shake'));
+    await user.clear(dose.getByLabelText('Grams'));
+    await user.type(dose.getByLabelText('Grams'), '40');
+    await user.click(dose.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: /Whey protein.*40 g.*141/ }));
+    expect(within(await dialog('Whey shake')).getByRole('button', { name: 'Choose another product' })).toBeInTheDocument();
+    await user.click(within(await dialog('Whey shake')).getByRole('button', { name: 'Remove this food' }));
+    await waitFor(async () => expect(await repo.listIntakes()).toEqual([{ id: `intake-${today}`, date: today, creatine: true, whey: false }]));
+  });
+  it('« il reste N g de protéines » : un toucher propose la bonne quantité', async () => {
+    const repo = await setup();
+    const today = todayISO();
+    await repo.saveTarget({ kcal: 2000, protein: 60, carbs: 200, fat: 60 });
+    await repo.saveMeal({ id: 'm', date: today, time: '08:00', tags: [], name: null, imageId: null, detail: null, product: null, portions: [{ ref: null, name: 'Bread', grams: 100, per100: { kcal: 250, protein: 10, carbs: 50, fat: 2 } }] });
+    mount(repo, '#/meals');
+    const box = within(await screen.findByRole('region', { name: 'Protein left' }));
+    expect(box.getByRole('heading', { name: '50 g of protein left' })).toBeInTheDocument();
+    await user.click(box.getByRole('button', { name: 'Add Chicken breast, 160 g, 50 g of protein' }));
+    const sheet = within(await dialog('Chicken breast'));
+    expect(sheet.getByLabelText('Grams')).toHaveValue('160');
+    await user.click(sheet.getByRole('button', { name: /^Add to/ }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Protein left' })).not.toBeInTheDocument());
+  });
+});
+
 describe('exos favoris', () => {
   it('l’étoile sur la fiche ; le filtre dans la liste', async () => {
     const repo = await setup();

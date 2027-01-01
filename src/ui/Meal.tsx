@@ -285,11 +285,11 @@ export function HomeMeals() {
   const { data } = useStore();
   const [shot, setShot] = useState<Shot | null>(null);
   const picker = usePhotoPicker(setShot);
-  const day = dayFacts(data.meals, todayISO());
+  const day = dayFacts(data.meals, todayISO(), data.intakes);
   const eaten = data.meals.filter((m) => m.date === todayISO()).sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
   return (
     <section aria-label={t('Meals')}>
-      <HomeLine icon="meal" label={t('Meals')} to={href('meals')} value={day.counted > 0 ? (data.target ? `${round(day.kcal)} / ${round(data.target.kcal)} kcal` : `${round(day.kcal)} kcal`) : eaten.length > 0 ? tn(eaten.length, '{0} meal', '{0} meals') : ''} action={{ icon: 'camera', label: t('Photograph a meal'), disabled: picker.busy, go: picker.camera }}>
+      <HomeLine icon="meal" label={t('Meals')} to={href('meals')} value={day.kcal > 0 ? (data.target ? `${round(day.kcal)} / ${round(data.target.kcal)} kcal` : `${round(day.kcal)} kcal`) : eaten.length > 0 ? tn(eaten.length, '{0} meal', '{0} meals') : ''} action={{ icon: 'camera', label: t('Photograph a meal'), disabled: picker.busy, go: picker.camera }}>
         {eaten.some((m) => m.imageId) && <span className="line-shots">{eaten.filter((m) => m.imageId).slice(-3).map((m) => <LineShot key={m.id} id={m.imageId!} />)}</span>}
       </HomeLine>
       <TodayIntake />

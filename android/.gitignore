@@ -1,0 +1,7 @@
+.gradle
+build
+local.properties
+# la clé qui signe l'appli ne va jamais dans le dépôt
+*.jks
+*.keystore
+signing.properties

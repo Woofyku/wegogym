@@ -103,3 +103,7 @@ Les deux grands nombres (reps à gauche, kg à droite) restent à la même place
 | Salle en poids libre | Un champ, et les derniers poids de cet exo en raccourcis |
 
 Toucher un chiffre ouvre le clavier. La courbe d'un exo n'est en plaques que pour une poulie ; ailleurs, des barres pleines.
+
+## Widgets Android
+
+Mêmes couleurs que l'appli au moment où elle a été ouverte (jour, nuit, accent choisi). Carte arrondie de 24, une seule touche d'accent par widget : le bouton lecture, l'arc des calories, le jour en cours. Fait = disque plein coché, prévu = cercle, libre = la date seule.

@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// la clé de signature est hors du dépôt : SIGNING=/chemin/signing.properties (file, password, alias)
+def signing = new Properties()
+def signingFile = System.getenv('SIGNING')
+if (signingFile) new File(signingFile).withInputStream { signing.load(it) }
+
+android {
+  namespace 'wf.woofyku.wegogym'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'wf.woofyku.wegogym'
+    minSdk 26
+    targetSdk 36
+    versionCode 1
+    versionName '1.0'
+  }
+  signingConfigs {
+    if (signingFile) release {
+      storeFile new File(new File(signingFile).parentFile, signing.file)
+      storePassword signing.password
+      keyAlias signing.alias
+      keyPassword signing.password
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+      signingConfig signingFile ? signingConfigs.release : signingConfigs.debug
+    }
+  }
+  androidResources { localeFilters += ['en', 'fr'] }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  testOptions { unitTests { includeAndroidResources = true; all { it.systemProperty 'shots', System.getenv('SHOTS') ?: '' } } }
+  lint { abortOnError true; warningsAsErrors false }
+  dependenciesInfo { includeInApk = false }
+}
+
+dependencies {
+  implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.robolectric:robolectric:4.18.1'
+}

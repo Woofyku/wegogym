@@ -85,7 +85,7 @@ export default defineConfig({
           ],
           globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2,json}'],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/models\//, /\/badges\//],
+          navigateFallbackDenylist: [/\/models\//, /\/badges\//, /\.apk$/],
           cleanupOutdatedCaches: true,
         },
       }),

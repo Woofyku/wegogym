@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Sur un téléphone simulé : l'APK du dépôt ouvre le vrai site sans barre d'adresse, et les widgets reçoivent leurs données.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SITE=https://gym.woofyku.wf
+APP=wf.woofyku.wegogym
+IMAGE="system-images;android-36;google_apis;x86_64"
+TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+
+# le serveur se met à jour tout seul quelques minutes après l'envoi
+for i in $(seq 1 50); do
+  curl -fsS "$SITE/.well-known/assetlinks.json" 2>/dev/null | cmp -s - public/.well-known/assetlinks.json && break
+  [ "$i" = 50 ] && { echo "le site n'a pas encore cette version"; exit 1; }
+  sleep 30
+done
+
+(yes || true) | "$TOOLS/sdkmanager" --licenses >/dev/null || true
+"$TOOLS/sdkmanager" --install "$IMAGE" emulator platform-tools | grep -v '%' || true
+echo no | "$TOOLS/avdmanager" create avd -f -n phone -k "$IMAGE" -d pixel_6
+PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+adb wait-for-device
+timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+adb shell am set-debug-app --persistent com.android.chrome
+adb shell dumpsys package com.android.chrome | grep -m1 versionName
+
+shot() { # petite image dans le journal : base64 -d > x.png
+  adb exec-out screencap -p > "$1.png"
+  convert "$1.png" -resize 360x "$1-s.jpg"
+  echo "IMAGE $1 $(base64 -w0 "$1-s.jpg")"
+}
+screen() { adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/w.xml 2>/dev/null || true; }
+see() { # attend un texte à l'écran
+  for _ in $(seq 1 30); do screen | grep -qiE "$1" && return 0; sleep 2; done
+  echo "jamais vu : $1"; screen | grep -oE 'text="[^"]+"' | head -40; shot echec; adb logcat -d | grep -iE "cr_Origin|cr_PostMessage|$APP|TWA|AndroidRuntime" | tail -60; exit 1
+}
+state() { adb shell cat "/data/data/$APP/shared_prefs/widgets.xml" 2>/dev/null || true; }
+
+adb install -r public/wegogym.apk
+adb shell am start -W -n "$APP/.MainActivity"
+see "Next workout|Prochaine"
+if screen | grep -q 'com.android.chrome:id/url_bar'; then echo "barre d'adresse visible"; shot barre; exit 1; fi
+shot accueil
+for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
+state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb logcat -d | grep -iE "cr_|$APP" | tail -80; exit 1; }
+state | sed 's/&quot;/"/g'
+
+adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
+see "Breakfast|Petit"
+shot repas
+[ "$(adb shell dumpsys appwidget | grep -oE "$APP/\.(Next|Food|Week)Widget" | sort -u | wc -l)" = 3 ]
+if adb logcat -d | grep -A12 'FATAL EXCEPTION' | grep "$APP"; then exit 1; fi
+echo "tout est bon"

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "wf.woofyku.wegogym",
+      "sha256_cert_fingerprints": ["41:04:13:86:CA:6A:C3:9B:08:C7:C8:66:CA:17:03:AC:A1:7A:E7:B1:59:D4:33:43:E5:94:2E:B9:79:B6:6C:45"]
+    }
+  }
+]

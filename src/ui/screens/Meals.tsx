@@ -1,15 +1,17 @@
 import { dec, lang, t } from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
-import { allFoods, pickOf } from '../../domain/foods';
+import { allFoods, pickOf, recentFoods, type FoodPick } from '../../domain/foods';
+import { intakeOf } from '../../domain/intakes';
 import { mealFacts, newMeal, usualMeals, weekMeals, type UsualMeal } from '../../domain/meals';
 import { addPortions, averageDay, dayFacts, isBlank, MEAL_SLOTS, mealFactsOf, NUTRIENTS, NUTRIENT_LABEL, portionFacts, SLOT_LABEL, slotOf, sumPortions, withPortions, type MealSlot } from '../../domain/nutrition';
 import { addDays } from '../../domain/planning';
 import { weekStartOf } from '../../domain/stats';
+import { proteinLeft, topUps } from '../../domain/top-up';
 import type { Meal } from '../../domain/types';
 import { BackButton } from '../components';
 import { FoodPhoto, FoodPicker, PortionSheet, round, TargetSheet } from '../Food';
 import { Icon } from '../icons';
-import { WeekIntake } from '../Intake';
+import { ShakeSheet, WeekIntake } from '../Intake';
 import { MealFactRows, MealRow, MealSheet, MealWeekRows, usePhotoPicker, type Draft } from '../Meal';
 import { Ring } from '../Ring';
 import { href } from '../router';
@@ -19,6 +21,8 @@ import { dayOfMonth, longDay, timeOf, todayISO, uid, weekdayInitials } from '../
 
 /** Un repas fait seulement d'aliments : ses lignes se touchent une par une. */
 const onlyFoods = (m: Meal): boolean => !!m.portions?.length && !m.name && !m.imageId && !m.detail && !m.product;
+
+const STAPLES: ReadonlySet<string> = new Set(['greek-yogurt-0', 'tuna-canned', 'chicken-breast', 'cottage-cheese', 'egg', 'tofu']);
 
 /** Les repas d'une journée : ce qui reste à manger, puis chaque moment. */
 export function Meals() {
@@ -35,6 +39,8 @@ export function Meals() {
   const closeSheet = () => { setSheet(sharedSheet()); setTurn(turn + 1); dropShot(); };
   const [adding, setAdding] = useState<null | { slot: MealSlot; start: 'search' | 'scan' }>(null);
   const [editing, setEditing] = useState<null | { meal: Meal; at: number }>(null);
+  const [filling, setFilling] = useState<FoodPick | null>(null);
+  const [mixing, setMixing] = useState(false);
   const [goal, setGoal] = useState(false);
   const picker = usePhotoPicker((shot) => { setAdding(null); setSheet({ meal: null, draft: { shot } }); });
   const week = useMemo(() => weekMeals(data.meals, start), [data.meals, start]);
@@ -42,9 +48,10 @@ export function Meals() {
   const usual = useMemo(() => usualMeals(data.meals), [data.meals]);
   const foods = useMemo(() => allFoods(data.foods, lang()), [data.foods]);
   const dates = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const average = averageDay(data.meals, dates);
+  const average = averageDay(data.meals, dates, data.intakes);
   const eaten = week.days.find((d) => d.date === day)?.meals ?? [];
-  const sum = dayFacts(data.meals, day);
+  const sum = useMemo(() => dayFacts(data.meals, day, data.intakes), [data.meals, day, data.intakes]);
+  const shake = intakeOf(data.intakes, day);
   const now = day === today ? timeOf(new Date()) : null;
   const slotNow = now ? slotOf(now) : 'lunch';
   const initials = weekdayInitials();
@@ -67,6 +74,16 @@ export function Meals() {
   const kg = data.body.find((b) => b.date === day)?.weightKg;
   const { target } = data;
   const left = target ? Math.round(target.kcal) - Math.round(sum.kcal) : 0;
+
+  // ce qu'on mange d'habitude d'abord ; au début, quelques aliments simples de la table
+  const missing = day === today ? proteinLeft(sum, target) : null;
+  const ideas = useMemo(() => {
+    if (missing === null) return [];
+    const recent = recentFoods(data.meals, foods);
+    const seen = new Set(recent.map((f) => f.ref));
+    const mine = topUps(sum, target, [...foods.filter((f) => f.favorite && !seen.has(f.ref)), ...recent]);
+    return mine.length > 0 ? mine : topUps(sum, target, foods.filter((f) => STAPLES.has(f.ref)));
+  }, [missing, sum, target, foods, data.meals]);
 
   return (
     <div className="screen">
@@ -123,6 +140,19 @@ export function Meals() {
         </div>
       )}
 
+      {ideas.length > 0 && (
+        <section className="slot" aria-label={t('Protein left')}>
+          <header><h2>{t('{0} g of protein left', missing!)}</h2></header>
+          {ideas.map((x) => (
+            <button key={x.food.ref} type="button" className="meal-row" aria-label={`${t('Add {0}', x.food.name)}, ${dec(x.grams)} g, ${t('{0} g of protein', x.protein)}`} onClick={() => setFilling({ ...x.food, grams: x.grams })}>
+              <FoodPhoto id={x.food.imageId} />
+              <span className="grow"><b>{x.food.name}</b><span className="muted small">{dec(x.grams)} g · {dec(x.kcal)} kcal</span></span>
+              <span className="kcal">+{x.protein} g</span>
+            </button>
+          ))}
+        </section>
+      )}
+
       {MEAL_SLOTS.map((slot) => {
         const meals = eaten.filter((m) => slotOf(m.time) === slot);
         const kcal = meals.reduce((n, m) => n + (mealFactsOf(m)?.kcal ?? 0), 0);
@@ -148,6 +178,17 @@ export function Meals() {
           </section>
         );
       })}
+
+      {shake.whey && (
+        <section className="slot" aria-label={t('Whey shake')}>
+          <header><h2>{t('Whey shake')}</h2>{shake.shake?.per100 && <span className="muted">{round(portionFacts(shake.shake).kcal)} kcal</span>}</header>
+          <button type="button" className="meal-row" onClick={() => setMixing(true)}>
+            {shake.shake && <FoodPhoto id={pickOf(shake.shake, foods).imageId} />}
+            <span className="grow"><b>{shake.shake ? pickOf(shake.shake, foods).name : t('What is in your shake?')}</b>{shake.shake && <span className="muted small">{dec(shake.shake.grams)} g</span>}</span>
+            <span className="kcal">{shake.shake?.per100 ? round(portionFacts(shake.shake).kcal) : '–'}</span>
+          </button>
+        </section>
+      )}
 
       <div className="grid2 meal-more">
         <button type="button" className="btn" disabled={picker.busy} onClick={picker.gallery}><Icon name="image" size={20} />{t('Gallery')}</button>
@@ -179,6 +220,16 @@ export function Meals() {
           onAdd={async (p, s) => {
             await repo.saveMeal(addPortions(data.meals, { date: day, slot: s ?? adding.slot, portions: [p], now, id: uid('meal') }));
             setAdding(null);
+          }}
+        />
+      )}
+      {mixing && <ShakeSheet date={day} onClose={() => setMixing(false)} />}
+      {filling && (
+        <PortionSheet
+          food={filling} slot={slotNow} submit={(s) => t('Add to {0}', t(SLOT_LABEL[s ?? slotNow]).toLowerCase())} onClose={() => setFilling(null)}
+          onSave={async (p, s) => {
+            await repo.saveMeal(addPortions(data.meals, { date: day, slot: s ?? slotNow, portions: [p], now, id: uid('meal') }));
+            setFilling(null);
           }}
         />
       )}
