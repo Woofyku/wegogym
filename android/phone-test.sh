@@ -10,7 +10,7 @@ TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 
 # le serveur se met à jour tout seul quelques minutes après l'envoi
 for i in $(seq 1 50); do
-  curl -fsS "$SITE/.well-known/assetlinks.json" 2>/dev/null | cmp -s - public/.well-known/assetlinks.json && break
+  curl -fsS "$SITE/wegogym.apk" 2>/dev/null | cmp -s - public/wegogym.apk && break
   [ "$i" = 50 ] && { echo "le site n'a pas encore cette version"; exit 1; }
   sleep 30
 done
@@ -67,6 +67,10 @@ page 'window.seen=[];addEventListener("message",e=>seen.push([e.origin,String(e.
 for _ in $(seq 1 20); do state | grep -q 'food' && break; sleep 2; done
 state | grep -q 'food' || { echo "les widgets n'ont rien reçu"; adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"; sleep 12; page 'JSON.stringify([location.href, window.seen])'; logs; exit 1; }
 state | sed 's/&quot;/"/g'
+sleep 10
+asked=$(adb logcat -d | grep -c 'WeGoGym.*channel asked')
+echo "canal demandé $asked fois"
+[ "$asked" -le 3 ] || { echo 'le canal est redemandé en boucle'; exit 1; }
 
 timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$SITE/#/meals'" -n "$APP/.MainActivity"
 see "Breakfast|Petit"

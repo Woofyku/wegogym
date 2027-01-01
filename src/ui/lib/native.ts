@@ -5,7 +5,6 @@
 import type { WidgetState } from '../../domain/widget';
 
 export const ANDROID_APP = 'wf.woofyku.wegogym';
-const HELLO = 'wegogym:widgets';
 /** Les couleurs du moment : les widgets prennent celles de l'appli. */
 const COLORS = { bg: '--bg', card: '--card', ink: '--ink', soft: '--soft', line: '--line', accent: '--play', done: '--done', on: '--on' } as const;
 
@@ -15,13 +14,16 @@ let last: string | null = null;
 /** Chrome donne cette origine aux messages d'une appli dont le lien avec le site est vérifié. Aucune page web ne peut la prendre. */
 const fromApp = (origin: string): boolean => origin.startsWith('android-app://') && origin.endsWith(`/${ANDROID_APP}`);
 
-/** À appeler avant le premier affichage : l'appli Android peut saluer très tôt. */
+const send = () => { if (last) port?.postMessage(last); };
+
+/** À appeler avant le premier affichage. Chrome donne d'abord le port, avec un message vide ; l'appli parle ensuite par ce port, et chaque salut demande l'état du moment. */
 export function listenToApp(): void {
   window.addEventListener('message', (e) => {
-    if (e.data !== HELLO || !fromApp(e.origin) || !e.ports[0]) return;
+    if (!fromApp(e.origin) || !e.ports[0]) return;
+    port?.close();
     port = e.ports[0];
-    port.start();
-    if (last) port.postMessage(last);
+    port.onmessage = send; // démarre aussi le port
+    send();
   });
 }
 
@@ -34,5 +36,5 @@ export function tellWidgets(state: WidgetState): void {
   const text = JSON.stringify({ ...state, colors });
   if (text === last) return;
   last = text;
-  port?.postMessage(text);
+  send();
 }

@@ -72,7 +72,7 @@ final class Link {
       CustomTabsSession session = client.newSession(talk, sessionId);
       if (session != null) {
         talk.session = session;
-        Log.i(TAG, "session, link check asked: " + session.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, SITE, null));
+        session.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, SITE, null);
       }
       Callback to = waiting;
       waiting = null;
@@ -91,13 +91,17 @@ final class Link {
     @Nullable private CustomTabsSession session;
     private boolean trusted;
     private boolean loaded;
+    /** Une demande par page chargée : Chrome revérifie le lien à chaque demande, et y répondre par une demande tournerait sans fin. */
+    private boolean asked;
 
     Talk(@Nullable CustomTabsCallback outer) {
       this.outer = outer != null ? outer : new CustomTabsCallback();
     }
 
     private void open() {
-      if (trusted && loaded && session != null) Log.i(TAG, "channel asked: " + session.requestPostMessageChannel(SITE, SITE, new Bundle()));
+      if (!trusted || !loaded || asked || session == null) return;
+      asked = true;
+      Log.i(TAG, "channel asked: " + session.requestPostMessageChannel(SITE, SITE, new Bundle()));
     }
 
     @Override
@@ -105,14 +109,13 @@ final class Link {
       outer.onRelationshipValidationResult(relation, origin, result, extras);
       if (relation != CustomTabsService.RELATION_USE_AS_ORIGIN) return;
       trusted = result;
-      Log.i(TAG, "link checked: " + result);
       open();
     }
 
     @Override
     public void onNavigationEvent(int event, @Nullable Bundle extras) {
       outer.onNavigationEvent(event, extras);
-      Log.i(TAG, "navigation " + event);
+      if (event == NAVIGATION_STARTED) asked = loaded = false;
       if (event != NAVIGATION_FINISHED) return;
       loaded = true;
       open(); // à chaque page chargée : une mise à jour du site recharge la page, et l'ancien port meurt avec elle
@@ -121,7 +124,7 @@ final class Link {
     @Override
     public void onMessageChannelReady(@Nullable Bundle extras) {
       outer.onMessageChannelReady(extras);
-      if (session != null) Log.i(TAG, "channel ready, hello: " + session.postMessage(HELLO, null));
+      if (session != null) session.postMessage(HELLO, null);
     }
 
     @Override
